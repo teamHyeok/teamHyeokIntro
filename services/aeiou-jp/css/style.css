@@ -719,3 +719,43 @@
         animation: none !important;
     }
 }
+
+/* Android policy / support documents (android/privacy/, android/support/) ------ */
+.jp-doc {
+    position: relative;
+    z-index: 1;
+    width: min(760px, 92vw);
+    margin: 0 auto;
+    padding: 96px 0 72px;
+}
+.jp-doc__eyebrow { color: var(--jp-cyan); font-weight: 700; font-size: 0.9rem; letter-spacing: 0.04em; }
+.jp-doc__title {
+    margin: 12px 0 8px;
+    font-family: 'Gmarket Sans', 'Space Grotesk', sans-serif;
+    font-weight: 700;
+    font-size: clamp(1.7rem, 4vw, 2.4rem);
+}
+.jp-doc__meta { margin: 0 0 22px; color: var(--jp-muted); font-size: 0.92rem; }
+.jp-doc__langs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 28px; }
+.jp-doc__langs a {
+    padding: 7px 16px;
+    border-radius: 999px;
+    border: 1px solid var(--jp-line);
+    color: var(--jp-cyan);
+    font-weight: 700;
+    font-size: 0.88rem;
+    text-decoration: none;
+}
+.jp-doc section {
+    margin-bottom: 22px;
+    padding: 28px clamp(20px, 4vw, 36px);
+    border-radius: 22px;
+    background: var(--jp-surface);
+    border: 1px solid var(--jp-line);
+    scroll-margin-top: 24px;
+}
+.jp-doc h2 { margin: 0 0 14px; font-size: 1.25rem; }
+.jp-doc p, .jp-doc li { line-height: 1.75; }
+.jp-doc ol, .jp-doc ul { padding-left: 1.3em; margin: 0; }
+.jp-doc li + li { margin-top: 8px; }
+.jp-doc a { color: var(--jp-cyan); font-weight: 700; }
