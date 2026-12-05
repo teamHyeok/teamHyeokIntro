@@ -556,3 +556,44 @@
     .kr-stroke { stroke-dashoffset: 0; }
     .service-body--krlearn [data-animate] { opacity: 1; transform: none; transition: none; }
 }
+
+/* policy / support documents (privacy/, support/) ------------------------ */
+.kr-doc {
+    width: min(760px, 92vw);
+    margin: 0 auto;
+    padding: 96px 0 72px;
+}
+.kr-doc__title {
+    margin: 12px 0 8px;
+    font-family: 'Gmarket Sans', 'Space Grotesk', sans-serif;
+    font-weight: 700;
+    font-size: clamp(1.7rem, 4vw, 2.4rem);
+    letter-spacing: -0.01em;
+}
+.kr-doc__meta { margin: 0 0 22px; color: var(--kr-ink-soft); font-size: 0.92rem; }
+.kr-doc__langs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 28px; }
+.kr-doc__langs a {
+    padding: 7px 16px;
+    border-radius: 999px;
+    border: 1px solid var(--kr-line);
+    background: #fff;
+    color: var(--kr-violet);
+    font-weight: 700;
+    font-size: 0.88rem;
+    text-decoration: none;
+}
+.kr-doc__langs a:hover { border-color: var(--kr-violet); }
+.kr-doc section {
+    margin-bottom: 22px;
+    padding: 28px clamp(20px, 4vw, 36px);
+    border-radius: 22px;
+    background: var(--kr-card);
+    border: 1px solid var(--kr-line);
+    box-shadow: var(--kr-shadow);
+    scroll-margin-top: 24px;
+}
+.kr-doc h2 { margin: 0 0 14px; font-size: 1.25rem; }
+.kr-doc p, .kr-doc li { line-height: 1.75; color: var(--kr-ink); }
+.kr-doc ol, .kr-doc ul { padding-left: 1.3em; margin: 0; }
+.kr-doc li + li { margin-top: 8px; }
+.kr-doc a { color: var(--kr-violet); font-weight: 700; }
