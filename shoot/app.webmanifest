@@ -1,0 +1,14 @@
+{
+  "name": "골목노트 촬영 체크리스트",
+  "short_name": "촬영 노트",
+  "lang": "ko",
+  "display": "standalone",
+  "theme_color": "#0953ce",
+  "background_color": "#eaf3ff",
+  "start_url": "./",
+  "scope": "./",
+  "icons": [
+    { "src": "192.png", "type": "image/png", "sizes": "192x192" },
+    { "src": "512.png", "type": "image/png", "sizes": "512x512" }
+  ]
+}

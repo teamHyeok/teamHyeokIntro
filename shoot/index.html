@@ -1,0 +1,886 @@
+<!doctype html>
+<html lang="ko">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="robots" content="noindex,nofollow,noarchive" />
+  <meta name="referrer" content="no-referrer" />
+  <meta name="theme-color" content="#0953ce" />
+  <link rel="manifest" href="./app.webmanifest" />
+  <link rel="apple-touch-icon" href="./192.png" />
+  <title>을지로 촬영 노트 · 골목노트</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #eaf3ff;
+      color: #132c4c;
+      font:
+        16px/1.5 "Pretendard Variable",
+        -apple-system,
+        "Apple SD Gothic Neo",
+        "Malgun Gothic",
+        sans-serif;
+      word-break: keep-all;
+      overflow-wrap: anywhere;
+      letter-spacing: -0.018em;
+    }
+    button,
+    a,
+    input,
+    textarea {
+      font: inherit;
+      color: inherit;
+    }
+    button,
+    a,
+    label {
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    button,
+    a {
+      background: #edf4ff;
+      color: #164eae;
+      border: 0;
+      border-radius: 13px;
+      font-weight: 660;
+      padding: 10px 14px;
+      min-height: 44px;
+      text-decoration: none;
+      text-align: center;
+    }
+    main {
+      max-width: 560px;
+      margin: auto;
+      background: linear-gradient(#0953ce, #469bfa 215px, #edf5ff 470px);
+      min-height: 100vh;
+      padding: 20px 15px 114px;
+    }
+    header {
+      color: white;
+      padding: 0 6px 15px;
+    }
+    header div,
+    .line,
+    footer,
+    nav,
+    .actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    header div {
+      font-size: 13px;
+      font-weight: 650;
+      letter-spacing: 0.02em;
+    }
+    h1 {
+      margin: 14px 0 4px;
+      font-size: 29px;
+      line-height: 1.3;
+      letter-spacing: -0.04em;
+    }
+    header p {
+      margin: 0 0 15px;
+      font-size: 14px;
+    }
+    progress {
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      overflow: hidden;
+      background: #ffffff45;
+      border: 0;
+      border-radius: 5px;
+    }
+    progress::-webkit-progress-bar {
+      background: transparent;
+    }
+    progress::-webkit-progress-value {
+      background: #fff;
+      border-radius: 5px;
+    }
+    progress::-moz-progress-bar {
+      background: white;
+    }
+    nav {
+      gap: 4px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    nav button {
+      padding: 4px 2px;
+      flex: 1 1 auto;
+      background: #00429673;
+      color: white;
+      font-size: 14px;
+    }
+    nav .on {
+      background: white;
+      color: #124caa;
+    }
+    article,
+    aside {
+      background: #fff;
+      padding: 20px;
+      border-radius: 23px;
+      box-shadow: 0 8px 24px #214d9712;
+      margin-bottom: 14px;
+    }
+    .eyebrow {
+      color: #155ac5;
+      font-size: 14px;
+      font-weight: 720;
+      letter-spacing: 0.015em;
+    }
+    h2 {
+      font-size: 24px;
+      line-height: 1.3;
+      letter-spacing: -0.04em;
+      margin: 6px 0;
+    }
+    p {
+      margin: 6px 0 12px;
+    }
+    small,
+    .muted {
+      font-size: 14px;
+      color: #475f7d;
+      line-height: 1.52;
+    }
+    h3 {
+      font-size: 18px;
+      margin: 0 0 9px;
+    }
+    a.map,
+    .primary {
+      color: white;
+      background: #125fd6;
+    }
+    a.map {
+      display: block;
+      margin: 12px 0;
+    }
+    label {
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+      padding: 14px 0;
+      border-top: 1px solid #e1eaf6;
+    }
+    input[type="checkbox"] {
+      width: 23px;
+      height: 23px;
+      flex: none;
+      accent-color: #1262da;
+      margin: 1px 0;
+    }
+    label span,
+    small {
+      display: block;
+    }
+    label b {
+      font-weight: 690;
+    }
+    label small {
+      margin-top: 4px;
+    }
+    label:has(:checked) b {
+      text-decoration: line-through;
+      color: #526781;
+    }
+    label:has(:checked) {
+      background: #f6fbff;
+    }
+    .tag {
+      font-size: 12px;
+      background: #e9f2ff;
+      color: #1453b7;
+      padding: 4px 6px;
+      border-radius: 7px;
+      margin-right: 7px;
+      display: inline-block;
+      vertical-align: 2px;
+      letter-spacing: 0;
+    }
+    .tag.r {
+      color: #913731;
+      background: #fff0ea;
+    }
+    .tag.p {
+      color: #07665e;
+      background: #e1f6ee;
+    }
+    .tip {
+      font-size: 14px;
+      color: #214e88;
+      padding: 12px 14px;
+      background: #eef6ff;
+      border-radius: 14px;
+      margin: 6px 0 0;
+    }
+    .line {
+      margin-bottom: 10px;
+    }
+    footer {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      width: min(100%, 560px);
+      transform: translateX(-50%);
+      background: white;
+      padding: 12px 15px calc(12px + env(safe-area-inset-bottom));
+      box-shadow: 0 -2px 16px #12386512;
+      z-index: 3;
+    }
+    footer button:last-child {
+      flex: 1;
+    }
+    button:disabled {
+      opacity: 0.48;
+      cursor: default;
+    }
+    textarea {
+      resize: vertical;
+      min-height: 110px;
+      border: 1px solid #bccfe9;
+      border-radius: 12px;
+      padding: 10px;
+      width: 100%;
+    }
+    .actions {
+      flex-wrap: wrap;
+      margin: 9px 0;
+    }
+    .actions > * {
+      flex: 1;
+    }
+    .times {
+      font-size: 14px;
+      font-variant-numeric: tabular-nums;
+    }
+    .times input {
+      min-width: 0;
+      width: 100%;
+      font-size: 16px;
+      padding: 5px;
+      border: 1px solid #c7d7eb;
+      border-radius: 9px;
+      background: white;
+    }
+    #files {
+      display: flex;
+      gap: 6px;
+      margin-top: 14px;
+    }
+    #files a {
+      flex: 1;
+      font-size: 14px;
+    }
+    summary {
+      cursor: pointer;
+      font-weight: 650;
+      padding: 6px 0;
+    }
+    pre {
+      white-space: pre-wrap;
+      font-family: inherit;
+      font-size: 14px;
+      line-height: 1.55;
+      max-height: 320px;
+      overflow: auto;
+    }
+    #paper {
+      display: none;
+    }
+    @page {
+      size: 420px 910px;
+      margin: 0;
+    }
+    body.paper {
+      print-color-adjust: exact;
+      -webkit-print-color-adjust: exact;
+    }
+    body.paper main,
+    body.paper footer {
+      display: none;
+    }
+    body.paper #paper {
+      display: block;
+    }
+    .sheet {
+      width: 420px;
+      height: 910px;
+      break-after: page;
+      background: linear-gradient(#0e55c5, #519ff6 230px, #e9f3ff 490px);
+      padding: 22px 14px;
+      position: relative;
+    }
+    .sheet:last-child {
+      break-after: auto;
+    }
+    .sheet article {
+      padding: 18px;
+      margin: 0;
+    }
+    .sheet label {
+      padding: 8px 0;
+    }
+    .sheet header {
+      padding: 0 6px 16px;
+    }
+    .sheet header h1 {
+      font-size: 25px;
+      margin: 8px 0 0;
+    }
+    .sheet .foot {
+      position: absolute;
+      bottom: 16px;
+      left: 23px;
+      right: 23px;
+      color: #28557e;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .sheet .box {
+      height: 18px;
+      width: 18px;
+      border: 1.6px solid #729dcf;
+      border-radius: 6px;
+      flex: none;
+      margin-top: 3px;
+    }
+    .sheet a.map {
+      margin: 9px 0;
+    }
+    .sheet h2 {
+      font-size: 23px;
+    }
+  </style>
+  <main>
+    <header>
+      <div><span>골목노트　/　촬영 01</span><span>12월 15일 화요일</span></div>
+      <h1>을지로, 낮부터 밤까지</h1>
+      <p>가로 유튜브 3분 · 세로 릴스 30초 · 사진 32장</p>
+      <div><span id="status"></span><span id="pct"></span></div>
+      <progress id="bar" aria-label="전체 진행률"></progress>
+    </header>
+    <nav aria-label="촬영 순서"></nav>
+    <div id="current"></div>
+    <aside>
+      <h3>휴대폰에 보관</h3>
+      <small id="offline">오프라인 사용을 준비하고 있어요. 연결이 불안하면 PDF를 저장하세요.</small>
+      <details>
+        <summary>홈 화면에 추가하는 방법</summary>
+        <small
+          >iPhone은 Safari 공유 메뉴, Android는 Chrome 메뉴에서 홈 화면에 추가를 선택하세요. 추가한 아이콘으로 열고 나서
+          기록을 시작하세요. 브라우저와 홈 화면, 다른 도메인 사이에 기록이 자동으로 옮겨지지 않습니다.</small
+        >
+      </details>
+    </aside>
+    <aside>
+      <h3>기록 보관</h3>
+      <small id="save"></small>
+      <div class="actions"><button id="export">기록 파일 저장</button><button id="copy">전체 복사</button></div>
+      <details>
+        <summary>기록 내용 확인</summary>
+        <pre id="report"></pre>
+      </details>
+      <div id="files">
+        <a href="euljiro.pdf" download>휴대폰용 PDF ↓</a><a href="cards.zip" download>사진첩용 7장 ↓</a>
+      </div>
+    </aside>
+  </main>
+  <footer><button id="prev">이전</button><button class="primary" id="next"></button></footer>
+  <div id="paper"></div>
+  <script>
+    const pages = [
+      {
+        tab: "준비",
+        time: "13:30",
+        title: "을지로3가역 1번 출구",
+        lead: "출구 번호가 보이는 곳에서 시작. 오늘의 질문은 “간판만 보고 이 골목 카페를 찾을 수 있을까?”",
+        map: "을지로3가역 1번출구",
+        tasks: [
+          ["준비", "배터리·저장 공간 확인", "보조 배터리, 케이블, 렌즈 닦을 천. 렌즈를 닦고 방해 금지 모드를 켠다."],
+          [
+            "설정",
+            "후면 1배 · 1080p · 30fps",
+            "격자선 켜기. 필터와 디지털 줌은 끄고 가로·세로로 5초씩 찍어 소리와 초점을 재생 확인.",
+          ],
+          [
+            "가로",
+            "출구 번호 → 첫 갈림길",
+            "유튜브 16:9. 출구 번호와 거리 전경을 각각 10초 고정. 말은 집에서 녹음해도 된다.",
+          ],
+          [
+            "세로",
+            "1번 출구에서 길 찾기",
+            "릴스 9:16. 번호를 위쪽 중앙에 두고 7초. 한 걸음 물러나 첫 골목도 7초 고정.",
+          ],
+          [
+            "기록",
+            "첫 구간의 출발 시각 남기기",
+            "역에서 출발하면 명동 출발로 적지 않는다. 다음 탭에서 지도 열기. 도착하면 도착 시각을 기록.",
+          ],
+        ],
+        tip: "모든 컷은 앞뒤 2초를 가만히. 장소마다 가로를 먼저 찍고, 촬영을 끊은 뒤 세로로 돌린다. 시간은 촬영 목표이며 도보 예상치가 아니다.",
+      },
+      {
+        tab: "카페",
+        time: "14:00",
+        title: "커피한약방",
+        map: "커피한약방 을지로",
+        lead: "중구 삼일대로12길 16-6 · 큰길에서 골목으로 꺾기 전 잠시 멈춘다. 처음 방문할 때 놓칠 만한 표지를 찾는다.",
+        tasks: [
+          [
+            "가로",
+            "Y1　어떻게 들어가나요?",
+            "가슴 높이 1배. ① 큰길에서 본 입구 ② 꺾는 지점의 간판 ③ 문 전체 ④ 커피를 내려놓는 손. 각각 12초 고정.",
+          ],
+          [
+            "세로",
+            "R1　숨은 입구를 보여주기",
+            "① 골목 끝에 문이 보이게 ② 간판을 중앙에 ③ 컵을 화면 아래에서 가운데로. 각 7초. 손은 한 번만 움직인다.",
+          ],
+          [
+            "사진",
+            "P1　입구와 카페 8장",
+            "큰길·갈림길·문·커피를 각 가로 1장 + 세로 1장. 문 사진에는 위쪽 여백을 둔다.",
+          ],
+          [
+            "소리",
+            "10초 동안 말하지 않기",
+            "허락받은 공간에서 컵 소리나 바깥 골목 소리. 음악이나 대화가 크면 밖에서 녹음한다.",
+          ],
+          [
+            "확인",
+            "처음 온 사람에게 쓸 한 문장",
+            "실제 길잡이, 영업 안내, 주문한 메뉴와 가격을 기록. 확인하지 못한 항목은 비운다.",
+          ],
+        ],
+        tip: "실내 촬영 전 “여행 안내용 유튜브와 릴스에 올릴 건데, 손님 없이 제 커피와 공간을 찍어도 될까요?” 거절·휴무 시 외부 문패와 길 안내로 대체.",
+      },
+      {
+        tab: "인쇄",
+        time: "15:00",
+        title: "인현동 인쇄골목",
+        map: "인현시장",
+        lead: "중구 인현시장 주변 · 시장은 지도 기준점이다. 실제 인쇄골목 초입에서 위치와 골목 이름을 따로 기록한다.",
+        tasks: [
+          [
+            "가로",
+            "Y2　낮에만 보이는 풍경",
+            "① 시장 표지 ② 골목의 소실점 ③ 나란한 한글 간판 ④ 종이의 질감이나 셔터. 벽 쪽에 서서 각각 12초.",
+          ],
+          [
+            "세로",
+            "R2　간판에서 골목 안으로",
+            "① 겹친 간판을 위아래로 ② 멀리 이어지는 길을 중앙에 ③ 종이 또는 셔터의 반복 무늬. 각 7초 고정.",
+          ],
+          [
+            "사진",
+            "P2　길과 질감 8장",
+            "골목 입구·다음 모퉁이·한글 간판·셔터를 각 가로와 세로로. 전경 하나는 왼쪽에 자막 여백.",
+          ],
+          [
+            "소리",
+            "골목 소리만 10초",
+            "통행을 막지 않는 곳에서 녹음. 기계 소리가 안 들리면 그때 들리는 거리 소리를 담는다.",
+          ],
+          [
+            "확인",
+            "길을 잃을 지점 한 곳 표시",
+            "실제 들어간 길 이름, 기준 간판, 지나기 어려운 구간을 적고 지도 핀을 저장한다.",
+          ],
+        ],
+        tip: "일하는 골목이다. 작업장 안, 주문서와 개인정보, 사람 얼굴은 담지 않는다. 운반 차량이 오면 촬영을 멈추고 길을 내준다.",
+      },
+      {
+        tab: "세운",
+        time: "16:00",
+        title: "세운상가",
+        map: "세운상가 청계천로 159",
+        lead: "종로구 청계천로 159 · 건물 이름과 입구가 한 화면에 들어오는 공공 보행 공간에서 시작한다.",
+        tasks: [
+          [
+            "가로",
+            "Y3　좁은 골목에서 넓은 풍경으로",
+            "① 건물 전체 ② 출입구 ③ 길게 이어지는 구조물 ④ 청계천 쪽 전경. 수평선을 격자에 맞춰 각각 12초.",
+          ],
+          [
+            "세로",
+            "R3　선과 높이를 강조하기",
+            "① 건물 이름 ② 기둥이 반복되는 구도 ③ 물 위에 비친 풍경. 수직선을 격자에 맞추고 각 7초 고정.",
+          ],
+          [
+            "사진",
+            "P3　썸네일 후보 8장",
+            "건물 전경·입구 표지·기둥·청계천을 각 가로와 세로로. 가로 전경은 한쪽을 비워 글자 자리 확보.",
+          ],
+          ["소리", "물소리 또는 거리 소리 10초", "보행로에 멈춰 녹음한다. 난간 밖으로 휴대폰을 내밀지 않는다."],
+          [
+            "확인",
+            "지금 실제로 갈 수 있는 길",
+            "통행 가능 입구, 계단·승강기 위치, 공사나 우회 안내를 기록. 점포별 시간은 구분한다.",
+          ],
+        ],
+        tip: "옥상이나 연결 통로 개방은 미확인. 막혀 있으면 무리하지 말고 건물 외부와 청계천 보행로에서 대신 찍는다.",
+      },
+      {
+        tab: "야경",
+        time: "18:00",
+        title: "을지로 노가리골목",
+        map: "을지로 노가리골목",
+        lead: "중구 충무로9길 12 일대 · 불이 들어온 간판과 골목이 겹쳐 보이는 가장자리에서 시작한다.",
+        tasks: [
+          [
+            "가로",
+            "Y4　오늘의 마지막 골목",
+            "① 골목 입구 ② 불 켜진 간판 ③ 허락받은 내 테이블 또는 가게 외관 ④ 출구 방향 야경. 각 12초 고정.",
+          ],
+          [
+            "세로",
+            "R4　첫 2초에 쓸 대표 컷",
+            "① 네온 간판이 겹친 골목 ② 간판 글씨 ③ 음식 또는 골목 끝 불빛. 각 7초. 밝은 간판을 눌러 노출을 살짝 낮춘다.",
+          ],
+          [
+            "사진",
+            "P4　대표 사진 8장",
+            "골목 전경·간판·메뉴 또는 외관·돌아가는 길을 가로와 세로로. 불빛이 하얗게 날아가면 노출을 낮춰 다시.",
+          ],
+          ["소리", "밤거리 소리 10초", "간판 아래서 녹음. 손님 대화와 매장 음악이 선명한 소리는 영상에서 제외한다."],
+          [
+            "확인",
+            "겨울 저녁에 실제로 보인 것",
+            "방문 시각, 야외 좌석 여부, 대기, 귀가 방향과 출구 번호. 결제한 경우에만 실제 주문 금액을 적는다.",
+          ],
+        ],
+        tip: "술을 주문할 필요는 없다. 야외 테이블이 없으면 겨울 거리 자체가 결말이다. 돌아가기 전 3번 출구 방향을 직접 확인한다.",
+      },
+      {
+        tab: "점검",
+        time: "18:40",
+        title: "집에 가기 전 5분",
+        lead: "오늘의 기본 분량은 출구 포함 가로 18컷, 세로 14컷, 사진 32장, 현장음 4개. 실패 컷은 제외한다.",
+        tasks: [
+          [
+            "검수",
+            "장소별로 한 번씩 재생",
+            "초점, 흔들림, 손가락, 주변 사람과 반사된 얼굴을 확인한다. 부족하면 같은 자리에서 한 번 더.",
+          ],
+          [
+            "필수",
+            "시간이 부족하면 이것부터",
+            "장소마다 가로 전경과 입구 각 12초, 세로 대표 컷 7초, 길 찾기 사진 2장. 분량이 적으면 짧게 편집한다.",
+          ],
+          [
+            "기록",
+            "4개 구간의 시각 확인",
+            "출구→카페→인쇄골목→세운상가→야경. 대기·촬영이 섞이면 메모에 표시하고 순수 도보 시간은 비워둔다.",
+          ],
+          [
+            "목소리",
+            "내가 헤맨 지점을 말로 기록",
+            "“여기는 ○○가 보일 때 꺾어야 해요.” 직접 확인한 내용만 1문장씩. 얼굴 출연은 필요 없다.",
+          ],
+          [
+            "백업",
+            "원본과 기록을 한 번 더 보관",
+            "앨범을 01 카페 / 02 인쇄 / 03 세운 / 04 야경으로 나눈다. 기록 파일을 저장하고 원본은 복사 확인 후 보관한다.",
+          ],
+        ],
+        tip: "PDF로 보는 경우 휴대폰 메모에 장소별로 도착·출발, 지도 핀, 길 안내, 영업 안내, 허가 여부, 대표 파일 번호를 남긴다.",
+      },
+      {
+        tab: "편집",
+        time: "귀가 후",
+        title: "촬영 번호대로 편집하기",
+        lead: "유튜브는 16:9, 릴스와 쇼츠는 9:16. 각 번호 뒤의 ①~④는 현장 체크리스트 순서다. 편집 시간은 목표치다.",
+        tasks: [
+          [
+            "세로",
+            "0–8초　야경으로 시작",
+            "0–2초 R4① → 2–4초 출구 번호 → 4–8초 R1①③. 첫 자막 “ソウル、路地裏の午後。”",
+          ],
+          [
+            "세로",
+            "8–30초　길을 저장하게 하기",
+            "8–13초 R2①② → 13–19초 R3②③ → 19–26초 R4②③ → 26–30초 R4①. 끝 자막 “保存して、次のソウル旅に。”",
+          ],
+          [
+            "가로",
+            "0:00–1:30　카페를 찾아서",
+            "0–8초 Y4①·Y1③ 예고 → 8–20초 출구와 첫 갈림길 → 20–55초 Y1 → 55–90초 Y2. 헤맨 곳은 사진을 멈춰 보여준다.",
+          ],
+          [
+            "가로",
+            "1:30–3:00　해가 진 뒤까지",
+            "1:30–2:05 Y3 → 2:05–2:40 Y4 → 2:40–3:00 장소별 사진 4장과 한 줄 소감. 각 장면에 현장음을 짧게 남긴다.",
+          ],
+          [
+            "검수",
+            "비공개 초안으로 저장",
+            "얼굴·대화·음악·촬영 허가·자막을 확인. 일본어는 검수 전 초안이다. 실제 확인한 코스가 게시되고 별도 승인된 뒤에만 공개.",
+          ],
+        ],
+        tip: "제목 후보 “을지로3가역에서 시작한 오후, 작은 카페에서 밤 골목까지”. 프로필 링크 안내는 실제 코스가 연결된 뒤에만 추가한다.",
+      },
+    ];
+    const $ = (id) => document.getElementById(id),
+      key = "alley.shoot.20261215.v1";
+    let state = { page: 0, done: {}, notes: {}, times: {} },
+      saved = true;
+    try {
+      state = JSON.parse(localStorage.getItem(key)) || state;
+    } catch {
+      saved = false;
+    }
+    const esc = (s) =>
+      String(s).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
+    function card(p, i, paper = false) {
+      return (
+        '<article><div class="line"><span class="eyebrow">' +
+        p.time +
+        "　·　" +
+        (i > 0 && i < 5 ? "장소 0" + i : p.tab) +
+        '</span><small id="' +
+        (paper ? "count" + i : "count") +
+        '">' +
+        (paper ? "할 일 5개" : "") +
+        "</small></div><h2>" +
+        p.title +
+        '</h2><p class="muted">' +
+        p.lead +
+        "</p>" +
+        (p.map
+          ? '<a class="map" target="_blank" rel="noopener noreferrer" href="https://map.naver.com/p/search/' +
+            encodeURIComponent(p.map) +
+            '">네이버 지도 · ' +
+            p.map +
+            " ↗</a>"
+          : "") +
+        p.tasks
+          .map(
+            ([tag, t, d], j) =>
+              "<label>" +
+              (paper
+                ? '<span class="box"></span>'
+                : '<input type="checkbox" data-id="' +
+                  i +
+                  "-" +
+                  j +
+                  '" ' +
+                  (state.done[i + "-" + j] ? "checked" : "") +
+                  ">") +
+              '<span><b><span class="tag ' +
+              (tag === "세로" ? "r" : tag === "사진" ? "p" : "") +
+              '">' +
+              tag +
+              "</span>" +
+              t +
+              "</b><small>" +
+              d +
+              "</small></span></label>",
+          )
+          .join("") +
+        '<p class="tip">' +
+        p.tip +
+        "</p></article>"
+      );
+    }
+    const stages = ["출구", "카페", "인쇄골목", "세운상가", "야경"];
+    function timeLine(n) {
+      const t = state.times;
+      let a = t["s" + n],
+        b = t["e" + n],
+        minutes = (x) => +x.slice(0, 2) * 60 + +x.slice(3),
+        diff = a && b ? minutes(b) - minutes(a) : null;
+      return (
+        stages[n] +
+        " → " +
+        stages[n + 1] +
+        "　" +
+        (a || "--:--") +
+        " ~ " +
+        (b || "--:--") +
+        "　" +
+        (diff === null ? "미기록" : diff < 0 ? "시각 확인 필요" : "경과 " + diff + "분")
+      );
+    }
+    function leg(n) {
+      return (
+        '<div class="times"><b id="leg' +
+        n +
+        '">' +
+        timeLine(n) +
+        '</b><div class="actions">' +
+        ["s", "e"]
+          .map(
+            (k, j) =>
+              '<div><button style="width:100%" data-time="' +
+              k +
+              n +
+              '">' +
+              (j ? "도착" : "출발") +
+              ' 찍기</button><input type="time" aria-label="' +
+              stages[n] +
+              " 구간 " +
+              (j ? "도착" : "출발") +
+              '" data-clock="' +
+              k +
+              n +
+              '" value="' +
+              esc(state.times[k + n] || "") +
+              '"></div>',
+          )
+          .join("") +
+        "</div></div>"
+      );
+    }
+    function log() {
+      return [
+        "을지로 촬영 노트 · 2026-12-15",
+        "경과 시간은 대기와 촬영을 포함할 수 있음",
+        ...[0, 1, 2, 3].map(timeLine),
+        ...pages.map(
+          (p, i) =>
+            "\n" +
+            p.title +
+            "\n" +
+            p.tasks.map((t, j) => (state.done[i + "-" + j] ? "☑ " : "☐ ") + t[1]).join("\n") +
+            "\n" +
+            (state.notes[i] || "메모 없음"),
+        ),
+      ].join("\n");
+    }
+    function update() {
+      try {
+        localStorage.setItem(key, JSON.stringify(state));
+        saved = true;
+      } catch {
+        saved = false;
+      }
+      $("save").textContent = saved
+        ? "이 브라우저에 자동 저장됩니다. 기기를 바꾸거나 탭을 닫기 전에 기록을 내려받으세요."
+        : "자동 저장을 사용할 수 없어요. 닫기 전에 전체 복사로 기록을 보관하세요.";
+      const done = Object.values(state.done).filter(Boolean).length,
+        total = pages.length * 5;
+      $("bar").max = total;
+      $("bar").value = done;
+      $("status").textContent = "완료 " + done + " / " + total + "　·　남은 일 " + (total - done);
+      $("pct").textContent = Math.round((done * 100) / total) + "%";
+      $("count").textContent =
+        "완료 " + pages[state.page].tasks.filter((t, j) => state.done[state.page + "-" + j]).length + " / 5";
+      $("report").textContent = log();
+      document.querySelectorAll("nav button").forEach((el, i) => {
+        el.textContent = pages[i].tasks.every((t, j) => state.done[i + "-" + j]) ? "✓ " + pages[i].tab : pages[i].tab;
+      });
+    }
+    function show(i) {
+      state.page = i;
+      document.querySelector("nav").innerHTML = pages
+        .map(
+          (p, n) =>
+            '<button data-go="' +
+            n +
+            '" ' +
+            (n === i ? 'aria-current="step" class="on"' : "") +
+            ">" +
+            p.tab +
+            "</button>",
+        )
+        .join("");
+      $("current").innerHTML =
+        (i > 0 && i < 5 ? "<aside><h3>도착했으면 먼저 기록</h3>" + leg(i - 1) + "</aside>" : "") +
+        card(pages[i], i) +
+        "<aside><h3>현장 메모 · " +
+        pages[i].tab +
+        '</h3><textarea aria-label="현장 메모" placeholder="갈림길 표지, 주소, 시간, 휴무, 허가, 대표 컷 번호, 우회·대기 등">' +
+        esc(state.notes[i] || "") +
+        "</textarea></aside>" +
+        (i < 4
+          ? "<aside><h3>다음 장소로 출발</h3>" +
+            leg(i) +
+            "<small>버튼은 지금 시각을 기록합니다. 아래 시간을 직접 고칠 수 있어요. 경과 시간과 실제로 걸은 시간은 구분하세요.</small></aside>"
+          : "");
+      $("prev").disabled = !i;
+      $("next").textContent = i < 6 ? "다음　" + pages[i + 1].tab + " →" : "기록 파일 저장 ↓";
+      update();
+      scrollTo(0, 0);
+    }
+    document.addEventListener("input", (e) => {
+      const x = e.target;
+      if (x.matches("[data-id]")) state.done[x.dataset.id] = x.checked;
+      else if (x.matches("textarea")) state.notes[state.page] = x.value;
+      else if (x.dataset.clock) {
+        const k = x.dataset.clock;
+        state.times[k] = x.value;
+        $("leg" + k[1]).textContent = timeLine(+k[1]);
+      } else return;
+      update();
+    });
+    document.addEventListener("click", (e) => {
+      const x = e.target;
+      if (x.dataset.go) show(+x.dataset.go);
+      if (x.dataset.time) {
+        let k = x.dataset.time;
+        if (state.times[k] && !confirm("기존 시각을 지금 시각으로 바꿀까요?")) return;
+        let input = document.querySelector('[data-clock="' + k + '"]');
+        input.value = new Date().toTimeString().slice(0, 5);
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+    });
+    $("prev").onclick = () => show(state.page - 1);
+    $("next").onclick = () => (state.page < 6 ? show(state.page + 1) : $("export").click());
+    $("export").onclick = () => {
+      let a = document.createElement("a");
+      a.download = "을지로-촬영기록.txt";
+      a.href = URL.createObjectURL(new Blob([log()], { type: "text/plain;charset=utf-8" }));
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+    };
+    $("copy").onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(log());
+        $("copy").textContent = "복사 완료";
+      } catch {
+        $("report").parentElement.open = true;
+        $("copy").textContent = "아래 기록 직접 복사";
+      }
+    };
+    if (location.protocol === "file:") $("files").remove();
+    const fallback = () => {
+      $("offline").textContent = "오프라인 준비가 완료되지 않았어요. 출발 전에 PDF를 저장하세요.";
+    };
+    if ("serviceWorker" in navigator && location.protocol !== "file:") {
+      navigator.serviceWorker
+        .register("./sw.js")
+        .then(() => navigator.serviceWorker.ready)
+        .then(() => {
+          $("offline").textContent = "체크리스트 오프라인 준비 완료. 지도와 파일 다운로드는 인터넷 연결이 필요합니다.";
+        })
+        .catch(fallback);
+    } else fallback();
+    if (location.search === "?paper") {
+      document.body.className = "paper";
+      $("paper").innerHTML = pages
+        .map(
+          (p, i) =>
+            '<section class="sheet"><header><div><span>골목노트　/　2026. 12. 15</span><span>0' +
+            (i + 1) +
+            "　/　07</span></div><h1>을지로, 낮부터 밤까지</h1></header>" +
+            card(p, i, true) +
+            '<div class="foot">' +
+            (i < 6
+              ? "다음　" + pages[i + 1].time + "　" + pages[i + 1].title + "　→"
+              : "골목노트　·　현장 확인 전 비공개 초안") +
+            "</div></section>",
+        )
+        .join("");
+    } else show(state.page);
+  </script>
+</html>
