@@ -1479,6 +1479,11 @@ a.feature-card:hover .feature-card__cta {
     border-color: rgba(143, 198, 255, 0.4);
 }
 
+.detail__platform--android {
+    color: #86df9f;
+    border-color: rgba(134, 223, 159, 0.4);
+}
+
 .detail__dev {
     font-family: var(--font-mono);
     font-size: 12px;

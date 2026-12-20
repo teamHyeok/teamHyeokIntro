@@ -152,7 +152,7 @@ const openAppModal = app => {
     if (siteLink && webFirst) links.push(siteLink);
     if (app.appStoreId) links.push(`<a class="app-modal__btn${webFirst ? '' : ' app-modal__btn--primary'}" href="https://apps.apple.com/kr/app/id${app.appStoreId}" target="_blank" rel="noopener">App Store에서 받기</a>`);
     if (app.androidUrl) links.push(`<a class="app-modal__btn" href="${app.androidUrl}" target="_blank" rel="noopener">Google Play</a>`);
-    if (app.platform === 'Web' && app.page) links.push(`<a class="app-modal__btn app-modal__btn--primary" href="${app.page}" target="_blank" rel="noopener">사이트 방문 →</a>`);
+    if (app.platform === 'Web' && app.page && !app.detail) links.push(`<a class="app-modal__btn app-modal__btn--primary" href="${app.page}" target="_blank" rel="noopener">사이트 방문 →</a>`);
     if (siteLink && !webFirst) links.push(siteLink);
     if (app.detail && app.page) links.push(`<a class="app-modal__btn" href="${app.page}">자세히 보기 →</a>`);
     appModalEl.querySelector('.app-modal__panel').innerHTML = `
@@ -195,7 +195,7 @@ const createAppCard = (app, index) => {
 
     const ctaLabel = isSoon
         ? '준비중 · 미리보기 →'
-        : app.platform === 'Web'
+        : app.platform === 'Web' && !app.detail
             ? '사이트 방문 →'
             : '자세히 보기 →';
 

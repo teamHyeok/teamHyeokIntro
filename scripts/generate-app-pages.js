@@ -133,6 +133,7 @@ ${featureList.map((f) => `                        <li>${esc(f)}</li>`).join('\n'
         ...platforms.map(
             (p) => `<span class="detail__platform detail__platform--${esc(p.toLowerCase())}">${esc(p)}</span>`
         ),
+        ...(app.android ? ['<span class="detail__platform detail__platform--android">Android</span>'] : []),
         `<span class="detail__group">${esc(app.groupLabel)}</span>`,
         `<span class="detail__dev"><span aria-hidden="true">// </span>개발 ${esc(developers(app).join(' · '))}</span>`
     ].join('\n                        ');
@@ -317,7 +318,7 @@ const homeCard = (app, index) => {
         (p) => `<span class="app-card__platform app-card__platform--${p === 'iOS' ? 'ios' : 'web'}">${esc(p)}</span>`
     );
     if (app.android) pills.push('<span class="app-card__platform app-card__platform--android">Android</span>');
-    const cta = isSoon ? '준비중 · 미리보기 →' : app.platform === 'Web' ? '사이트 방문 →' : '자세히 보기 →';
+    const cta = isSoon ? '준비중 · 미리보기 →' : app.platform === 'Web' && !app.detail ? '사이트 방문 →' : '자세히 보기 →';
     const ind = '                    ';
     return [
         `<a class="app-card${isSoon ? ' app-card--soon' : ''}" href="${esc(app.page)}" data-group="${esc(app.group)}"${external ? ' target="_blank" rel="noopener"' : ''}>`,
