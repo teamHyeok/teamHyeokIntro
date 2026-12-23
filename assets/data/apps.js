@@ -513,10 +513,32 @@ const TEAMHYEOK_APPS = [
             '캘린더에 넣기(하루 전 알림) · 네이버 지도·카카오맵 · 공유'
         ],
         keywords: '혁명가들, 전국 집회 일정, 오늘 집회, 서울 집회 일정, 주말 집회, 시위 일정, 행진·문화제 일정, 팀혁'
+    },
+    {
+        slug: 'ppallae-mystery',
+        developer: ['최찬혁'],
+        name: '빨래가 끝나기 전에',
+        tagline: '종이 자료 10장과 사건 사이트를 맞춰 보며 푸는 무료 추리게임. 빨래방 주인이 쓰러진 밤, 다섯 사람 가운데 누가 거짓말을 했을까요.',
+        description: '빨래가 끝나기 전에는 집에서 혼자 또는 둘이서 푸는 무료 종이 추리게임입니다. 진술서, 세탁기 운전 기록, 수첩과 영수증을 PDF로 받아 인쇄하거나 화면으로 읽고, 사건 사이트에서 단서를 찾아 답을 넣으면 새 자료가 열립니다.',
+        group: 'web',
+        groupLabel: '웹',
+        platform: 'Web',
+        category: 'GameApplication',
+        icon: 'assets/images/apps/ppallae-mystery.jpg',
+        page: 'mystery/',
+        detail: false,
+        shots: [],
+        features: [
+            'PDF로 받아 인쇄하거나 휴대폰 화면으로 읽는 사건 자료 10장',
+            '답을 맞히면 새 자료가 열리는 사건 사이트',
+            '막힐 때 한 단계씩 여는 힌트',
+            '가입 없이 무료'
+        ],
+        keywords: '무료 추리게임, 종이 추리게임, 추리게임 PDF, 방구석 추리게임, 혼자 하는 추리게임, 빨래가 끝나기 전에, 팀혁'
     }
 ];
 
-const APP_ORDER = ['yesulgadeul', 'kkangtong-phone', 'hyeokmyeonggadeul', 'study-timer', 'sowa-filter', 'yusulga', 'please-sleep', 'donelog', 'self-affirm', 'nyangnyang-tuner', 'geuljaengideul', 'jomooljomool', 'sojung-filter', 'dare30', 'aeiou-kr', 'aeiou-jp', 'jiujitsu', 'black-white-chef'];
+const APP_ORDER = ['yesulgadeul', 'kkangtong-phone', 'hyeokmyeonggadeul', 'study-timer', 'sowa-filter', 'yusulga', 'ppallae-mystery', 'please-sleep', 'donelog', 'self-affirm', 'nyangnyang-tuner', 'geuljaengideul', 'jomooljomool', 'sojung-filter', 'dare30', 'aeiou-kr', 'aeiou-jp', 'jiujitsu', 'black-white-chef'];
 TEAMHYEOK_APPS.sort((a, b) => {
     const ia = APP_ORDER.indexOf(a.slug), ib = APP_ORDER.indexOf(b.slug);
     return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
