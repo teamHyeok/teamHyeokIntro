@@ -53,6 +53,7 @@ const robots = `User-agent: *
 Allow: /
 Disallow: /admin/
 Sitemap: ${baseUrl}/sitemap.xml
+Sitemap: ${baseUrl}/art/sitemap.xml
 `;
 
 fs.writeFileSync(path.join(rootDir, 'sitemap.xml'), sitemap.trim() + '\n');
