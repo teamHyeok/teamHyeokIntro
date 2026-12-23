@@ -152,6 +152,8 @@ ${featureList.map((f) => `                        <li>${esc(f)}</li>`).join('\n'
         }
         if (play) buttons.push({ href: play, label: 'Google Play에서 다운로드 →' });
         if (site && !webFirst) buttons.push(site);
+        // a page on this site that belongs to the product, e.g. { href: '/art/', label: '...' }
+        if (app.related) buttons.push({ href: app.related.href, label: `${app.related.label} →` });
     }
     const action = isSoon
         ? '<span class="cta-button cta-button--disabled">준비중 · 곧 출시</span>'

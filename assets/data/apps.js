@@ -403,6 +403,7 @@ const TEAMHYEOK_APPS = [
         icon: 'assets/images/apps/yesulgadeul.jpg',
         page: 'services/yesulgadeul/',
         website: 'https://yesulgadeul.com/',
+        related: { href: '/art/', label: '해마다 열리는 공모 일정 보기' },
         appStoreId: '6824825275',
         detail: true,
         shots: [
