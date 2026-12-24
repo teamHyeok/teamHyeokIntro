@@ -948,6 +948,160 @@ a.app-card:hover .app-card__cta {
     background: var(--surface-2);
 }
 
+/* ---------- more sites ----------
+   One quiet panel of links to the team's information sites, under the product
+   cards. It is plain HTML in index.html; no script draws or animates it. */
+.more-sites {
+    margin: 56px 0;
+}
+
+.more-sites__title {
+    margin: 12px 0 6px;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: clamp(22px, 2.4vw, 28px);
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+}
+
+.more-sites p {
+    font-size: 15px;
+    line-height: 1.7;
+    word-break: keep-all;
+}
+
+.more-sites__list {
+    list-style: none;
+    margin: 22px 0 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+    overflow: hidden;
+}
+
+/* each cell draws its own right + bottom hairline (the panel clips the right
+   edge), so a row that isn't full stays clean */
+.more-sites__list li {
+    display: flex;
+    margin-right: -1px;
+    border: solid var(--line);
+    border-width: 0 1px 1px 0;
+}
+
+.more-sites__link {
+    position: relative;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 15px 18px;
+    color: inherit;
+    text-decoration: none;
+    transition: background 0.18s ease;
+}
+
+.more-sites__link::after {
+    content: "→";
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--text-dim);
+    transition: color 0.18s ease, transform 0.18s ease;
+}
+
+.more-sites__name {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 16px;
+    letter-spacing: -0.01em;
+    transition: color 0.18s ease;
+}
+
+.more-sites__about {
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--text-muted);
+    word-break: keep-all;
+}
+
+.more-sites__link:hover,
+.more-sites__link:active {
+    background: var(--surface-2);
+}
+
+.more-sites__link:hover .more-sites__name,
+.more-sites__link:hover::after {
+    color: var(--accent);
+}
+
+.more-sites__link:hover::after {
+    transform: translateX(3px);
+}
+
+/* the panel clips its overflow, so the focus ring goes inside the cell */
+.more-sites__link:focus-visible {
+    outline-offset: -3px;
+}
+
+/* 예술 공모 일정 is a page of this site, not a site of its own: a full-width row
+   that closes the panel, so it needs no hairlines */
+.more-sites__list .more-sites__wide {
+    grid-column: 1 / -1;
+    margin-right: 0;
+    border: 0;
+}
+
+.more-sites__wide .more-sites__link {
+    flex-flow: row wrap;
+    align-items: baseline;
+    column-gap: 12px;
+}
+
+@media (max-width: 1024px) {
+    .more-sites__list {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}
+
+@media (max-width: 768px) {
+    .more-sites {
+        margin: 40px 0 32px;
+    }
+
+    .more-sites p {
+        font-size: 13.5px;
+        line-height: 1.6;
+    }
+
+    .more-sites__list {
+        grid-template-columns: 1fr 1fr;
+        margin-top: 18px;
+        border-radius: 18px;
+    }
+
+    .more-sites__link {
+        padding: 13px 14px;
+    }
+
+    .more-sites__link::after {
+        top: 13px;
+        right: 13px;
+    }
+
+    .more-sites__name {
+        font-size: 15px;
+    }
+
+    .more-sites__about {
+        font-size: 12px;
+    }
+}
+
 /* ---------- editor's picks ---------- */
 .feature-grid {
     display: grid;
