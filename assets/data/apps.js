@@ -515,6 +515,51 @@ const TEAMHYEOK_APPS = [
         keywords: '혁명가들, 전국 집회 일정, 오늘 집회, 서울 집회 일정, 주말 집회, 시위 일정, 행진·문화제 일정, 팀혁'
     },
     {
+        slug: 'sajupinggye',
+        developer: ['최찬혁'],
+        android: true,
+        androidUrl: 'https://play.google.com/store/apps/details?id=com.teamhyeok.sajupinggye',
+        name: '사주핑계',
+        tagline: '오늘 안 풀린 건 네 탓이 아니라 사주 탓. 생일 하나로 오늘의 핑계부터 나와 관계의 사주까지 가볍게 읽습니다.',
+        description: '사주핑계는 태어난 날의 글자를 바탕으로 나와 관계, 오늘 하루를 읽는 명리 해석 콘텐츠입니다. 웹에서 생일만 넣으면 오늘 써도 되는 핑계와 짧은 개인 풀이를 바로 무료로 읽을 수 있고, Android 앱에서는 성격·연애·시험 같은 깊은 풀이를 구독 없이 필요한 것만 한 번씩 구매해 봅니다.',
+        longDescription: [
+            '사주핑계는 사주를 핑계 삼아 오늘을 웃어넘기는 서비스입니다. 오늘 일이 잘 풀리지 않아도 모두 내 탓일 필요는 없다는 생각으로, 태어난 날의 글자를 바탕으로 오늘 써도 되는 핑계와 잠시 넣어 둘 핑계, 나에게 맞는 하루의 문장을 보여 줍니다.',
+            '웹사이트에서는 생일 하나만 넣으면 회원가입 없이 짧은 개인 풀이를 먼저 읽을 수 있습니다. 태어난 시간과 별명은 원할 때만 더 넣고, 오늘의 풀이는 한국어·일본어·영어로 공유할 수 있습니다. 성씨와 생일로 한국 이름 후보를 비교해 보는 무료 작명도 있습니다.',
+            'Android 앱에서는 성격과 연애 스타일, 시험과 일상에서 나를 방해하는 요소를 여러 관점으로 살펴보고, 운명 별자리와 관계 풀이로 가까운 사람을 다른 시선에서 바라봅니다. 태어난 시간을 몰라도 읽을 수 있는 풀이가 있습니다. 깊은 풀이는 Google Play 인앱결제로 하나씩 사며, 구독이나 자동 갱신은 없습니다. 구매한 풀이는 보관함에서 다시 보고, 복구 코드로 기기를 바꿔도 이어 볼 수 있습니다.',
+            '모든 풀이 문장은 서비스 안에 준비된 해석 콘텐츠로 만들며, 입력한 정보를 외부 생성형 AI 서비스에 보내지 않습니다. 사주핑계는 미래를 단정하지 않으며, 의학·법률·투자 같은 중요한 판단의 근거가 아닌 하루를 가볍게 읽는 콘텐츠로 써 주세요.'
+        ],
+        seoTitle: '사주핑계 — 생일 하나로 읽는 오늘의 핑계, 무료 사주 풀이 웹·Android 앱 | 팀혁',
+        metaDescription: '사주핑계는 생일 하나로 오늘의 핑계와 짧은 사주 풀이를 무료로 읽는 웹 서비스이자 Android 앱입니다. 성격·연애·시험·관계 풀이를 구독 없이 필요한 것만 구매하고, 입력 정보는 외부 AI에 보내지 않습니다.',
+        group: 'web',
+        groupLabel: '웹',
+        platform: 'Web',
+        category: 'EntertainmentApplication',
+        icon: 'assets/images/apps/sajupinggye.jpg',
+        page: 'services/sajupinggye/',
+        website: 'https://saju.teamhyeok.com/',
+        websiteLabel: '무료 풀이 보기',
+        detail: true,
+        shots: [
+            'assets/images/apps/shots/sajupinggye-1.webp',
+            'assets/images/apps/shots/sajupinggye-2.webp',
+            'assets/images/apps/shots/sajupinggye-3.webp',
+            'assets/images/apps/shots/sajupinggye-4.webp'
+        ],
+        shotAlts: [
+            '사주핑계 홈 화면 — “오늘의 나쁜 일, 당신 탓이 아니에요” 문구와 열두 지지가 그려진 사주 카드',
+            '오늘 탭 — 오늘의 기운과 오늘 써도 되는 핑계, 넣어 둘 핑계',
+            '시험 핑계 — 이번 시험에서 나를 방해하는 운명적 요소를 풀어 주는 카드',
+            '내 성격 사주 — 네 기둥의 음양 짜임으로 읽는 성격 풀이'
+        ],
+        features: [
+            '생일 하나로 바로 읽는 오늘의 핑계 · 무료 웹 풀이',
+            '성격·연애·시험 풀이와 운명 별자리·관계 풀이 (Android 앱)',
+            '구독 없이 필요한 풀이만 한 번씩 구매 · 보관함과 복구 코드',
+            '입력 정보는 외부 생성형 AI에 보내지 않는 자체 해석 콘텐츠'
+        ],
+        keywords: '사주핑계, 무료 사주, 오늘의 운세, 사주 풀이, 생일 사주, 연애 사주, 궁합, 작명, 명리, 팀혁'
+    },
+    {
         slug: 'ppallae-mystery',
         developer: ['최찬혁'],
         name: '빨래가 끝나기 전에',
@@ -538,7 +583,7 @@ const TEAMHYEOK_APPS = [
     }
 ];
 
-const APP_ORDER = ['yesulgadeul', 'kkangtong-phone', 'hyeokmyeonggadeul', 'study-timer', 'sowa-filter', 'yusulga', 'ppallae-mystery', 'please-sleep', 'donelog', 'self-affirm', 'nyangnyang-tuner', 'geuljaengideul', 'jomooljomool', 'sojung-filter', 'dare30', 'aeiou-kr', 'aeiou-jp', 'jiujitsu', 'black-white-chef'];
+const APP_ORDER = ['yesulgadeul', 'kkangtong-phone', 'hyeokmyeonggadeul', 'sajupinggye', 'study-timer', 'sowa-filter', 'yusulga', 'ppallae-mystery', 'please-sleep', 'donelog', 'self-affirm', 'nyangnyang-tuner', 'geuljaengideul', 'jomooljomool', 'sojung-filter', 'dare30', 'aeiou-kr', 'aeiou-jp', 'jiujitsu', 'black-white-chef'];
 TEAMHYEOK_APPS.sort((a, b) => {
     const ia = APP_ORDER.indexOf(a.slug), ib = APP_ORDER.indexOf(b.slug);
     return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
