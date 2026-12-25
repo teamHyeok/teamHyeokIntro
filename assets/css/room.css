@@ -27,7 +27,7 @@
 /* 1. standing on the roof */
 .room__intro { position: absolute; left: clamp(20px, 5vw, 72px); bottom: clamp(28px, 8vh, 84px); max-width: 440px; color: #fff; }
 .room.is-in .room__intro { opacity: 0; visibility: hidden; transition: opacity .3s, visibility 0s .3s; }
-.room__intro h1 { margin: 0; font-family: 'Gmarket Sans', var(--font-sans); font-weight: 700; font-size: clamp(30px, 4.1vw, 52px); line-height: 1.24; letter-spacing: -.02em; word-break: keep-all; text-wrap: balance; }
+.room__intro h2 { margin: 0; font-family: 'Gmarket Sans', var(--font-sans); font-weight: 700; font-size: clamp(30px, 4.1vw, 52px); line-height: 1.24; letter-spacing: -.02em; word-break: keep-all; text-wrap: balance; }
 .room__intro p { margin: 14px 0 24px; font-size: clamp(16px, 1.3vw, 18px); line-height: 1.6; word-break: keep-all; }
 .room__intro div { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; }
 .room .room__enter { min-height: 54px; padding: 0 28px; font-size: 18px; color: var(--ink); }
@@ -106,7 +106,7 @@
 @media (max-width: 480px) { .room__intro { right: 20px; } }
 @media (max-height: 480px) and (min-width: 600px) {
     .room__panel { left: auto; right: 12px; top: 10px; bottom: 10px; width: 340px; max-height: calc(100% - 20px); border-width: 2px; border-radius: 10px; }
-    .room__intro h1 { font-size: 28px; } .room__intro p { margin: 8px 0 14px; }
+    .room__intro h2 { font-size: 28px; } .room__intro p { margin: 8px 0 14px; }
 }
 @media (prefers-reduced-motion: reduce) { .room *, .room *::before { animation: none !important; transition-duration: .01s !important; transition-delay: 0s !important; } }
 
