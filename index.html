@@ -40,10 +40,56 @@
     <link rel="preload" as="font" type="font/woff2" href="assets/fonts/GmarketSansBold.woff2" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap">
     <link rel="stylesheet" href="assets/css/main.css?v=20261224">
-    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2370970936034063"
-        crossorigin="anonymous"></script>
+    <link rel="stylesheet" href="assets/css/room.css?v=20261226">
+    <!-- The home page opens as the 옥탑방. Any hash (#list, #apps, #about) or a browser
+         without WebGL2 gets the list page instead. Ads load on the list page only,
+         so none is ever covered by the room. -->
+    <script>
+        (function () {
+            var gl = false;
+            try { gl = !!document.createElement('canvas').getContext('webgl2'); } catch (e) { }
+            window.thRoom = gl && !location.hash;
+            if (window.thRoom) document.documentElement.classList.add('room-on');
+            else {
+                var ad = document.createElement('script');
+                ad.async = true; ad.crossOrigin = 'anonymous';
+                ad.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2370970936034063';
+                document.head.appendChild(ad);
+            }
+            window.addEventListener('hashchange', function () { if (gl && window.thRoom === !!location.hash) location.reload(); });
+        })();
+    </script>
 </head>
 <body class="is-loading">
+    <div class="room" id="room">
+        <canvas class="room__canvas" aria-hidden="true"></canvas>
+        <div class="room__marks"></div>
+        <div class="room__shade" aria-hidden="true"></div>
+        <div class="room__intro">
+            <h1>팀혁은 옥탑방에 살아요.</h1>
+            <p>기타리스트, 혁명가, 유술가, 소설가가 같이 써요. 지금은 다들 나갔으니 마음껏 만져 보세요.</p>
+            <div>
+                <button class="room-btn room-btn--main room__enter" type="button">들어가기</button>
+                <a class="room__skip" href="#list">목록으로 보기</a>
+            </div>
+        </div>
+        <div class="room__bar">
+            <p class="room__count">찾은 물건 <b>0</b><i>/ 20</i></p>
+            <button class="room-btn room__sound" type="button" aria-pressed="true">소리 끄기</button>
+            <a class="room-btn" href="#list">목록</a>
+        </div>
+        <div class="room__foot">
+            <p class="room__hint">끌어서 둘러보고, 물건을 눌러 보세요</p>
+            <button class="room-btn room__door" type="button">옥상으로 나가기</button>
+        </div>
+        <div class="room__panel" role="dialog" aria-label="물건 정보" hidden>
+            <button class="room__close" type="button" aria-label="닫기">&times;</button>
+            <div class="room__body" aria-live="polite"></div>
+            <button class="room-btn room__again" type="button"></button>
+        </div>
+        <div class="room__tip" hidden></div>
+        <div class="room__toast" role="status"></div>
+    </div>
     <div class="loading-screen" role="status" aria-live="polite">
         <div class="loading-screen__inner">
             <span class="loading-screen__logo">TEAMHYEOK</span>
@@ -71,6 +117,7 @@
                     <span>최찬혁</span><span>최연재</span><span>임우주</span><span>신예나</span>
                 </span>
                 <nav class="nav" aria-label="Primary">
+                    <a href="./" class="nav__room">옥탑방</a>
                     <a href="#about">About</a>
                     <a href="#apps">Works</a>
                 </nav>
@@ -501,8 +548,19 @@
     </div>
 
     <script src="assets/data/apps.js?v=20261109b"></script>
-    <script src="assets/js/main.js?v=20261109b"></script>
-    <script src="assets/js/interactions.js?v=20261109b"></script>
+    <script>
+        // the room and the list page never run at the same time
+        if (window.thRoom) {
+            document.querySelector('.page-frame').inert = true;
+            import('./assets/js/room/room.js?v=20261226').then(function (m) { return m.start(); }).catch(function (e) {
+                console.error(e); location.hash = 'list';
+            });
+        } else {
+            ['main.js?v=20261109b', 'interactions.js?v=20261109b'].forEach(function (f) {
+                document.write('<script src="assets/js/' + f + '"><\/script>');
+            });
+        }
+    </script>
     <!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "55b749929b84457693b15d46b55032e4"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
 </html>
