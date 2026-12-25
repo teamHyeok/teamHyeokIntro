@@ -300,7 +300,7 @@ out vec2 vQ; void main(){ vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2); vQ=p; g
 const FS_Q = `#version 300 es
 precision highp float; in vec2 vQ; out vec4 o;
 uniform sampler2D uC,uG,uD; uniform mat4 uIVP; uniform vec2 uRes; uniform vec3 uEye,uTop,uHor,uInk,uAcc,uMoonDir;
-uniform float uT,uHover,uPx,uNight,uMood,uFlash,uParty,uCell,uStill;
+uniform float uT,uHover,uPx,uNight,uMood,uFlash,uParty,uPartyYaw,uCell,uStill;
 float hash(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
 float noise(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y); }
 vec3 dec(vec2 e){ e=e*2.-1.; vec3 n=vec3(e,1.-abs(e.x)-abs(e.y)); if(n.z<0.) n.xy=(1.-abs(n.yx))*vec2(n.x>=0.?1.:-1.,n.y>=0.?1.:-1.); return normalize(n); }
@@ -312,17 +312,17 @@ vec3 sky(vec3 r){
     vec2 g=vec2(atan(r.z,r.x)*16.,r.y*19.); vec2 i=floor(g); vec2 f=fract(g)-.5; float k=hash(i);
     if(k>.86&&r.y>.05){ vec2 o=(vec2(hash(i+3.),hash(i+7.))-.5)*.6; float tw=.6+.4*sin(uT*2.+k*60.); c=mix(c,vec3(1.,.97,.86),step(length(f-o),.05*tw)); }
   } else {
-    vec2 g=vec2(atan(r.z,r.x)*2.6+uT*.006,r.y*7.); float n=noise(g)*.6+noise(g*2.3)*.3+noise(g*5.)*.12; float m=step(.6,n)*step(.08,r.y);
+    vec2 g=vec2(atan(r.z,r.x)*2.6+uT*.006,r.y*7.); vec2 g2=vec2(atan(-r.z,-r.x)*2.6+uT*.006+40.,g.y); float hx=smoothstep(-.35,.35,r.x/max(length(r.xz),.001)); float n=mix(noise(g2)*.6+noise(g2*2.3)*.3+noise(g2*5.)*.12,noise(g)*.6+noise(g*2.3)*.3+noise(g*5.)*.12,hx); float m=step(.6,n)*step(.08,r.y);
     c=mix(c,vec3(1.),m); c=mix(c,uTop*.96+.04,step(.6,n)*step(n,.625)*step(.08,r.y)*.5);
   }
   float md=dot(r,uMoonDir); float mr=.9987;
   if(md>mr-.00022) c=uInk; if(md>mr){ c=uNight>.5?vec3(1.,.95,.72):vec3(1.,.86,.3); if(uNight>.5&&dot(r,normalize(uMoonDir+vec3(.008,.015,.036)))>mr) c=vec3(.93,.84,.55); }
   if(uParty>0.) for(int i=0;i<7;i++){
     float fi=float(i), t=uT*.7+fi*.37, c0=floor(t), a=fract(t);
-    vec3 d=normalize(vec3(-.4-hash(vec2(c0,fi))*1.2,.35+hash(vec2(fi,c0))*.5,hash(vec2(c0+4.,fi))*2.4-1.2));
-    d.x*=hash(vec2(fi,c0+9.))>.5?1.:-1.; vec3 v=r-d; float l=length(v), ra=a*.34; float an=atan(v.y,length(v.xz)*sign(dot(cross(d,vec3(0,1,0)),v)));
-    float sp=step(.55,abs(cos(an*7.))); float on=step(l,ra)*step(ra*.72,l)*sp*step(a,.9);
-    vec3 fc=i%3==0?uAcc:(i%3==1?vec3(1.,.45,.36):vec3(.45,.9,1.)); c=mix(c,fc,on*uParty);
+    float yaw=uParty>1.5?uPartyYaw+(hash(vec2(c0+4.,fi))-.5)*1.1:(fi+hash(vec2(c0+4.,fi)))*.8976; float el=uParty>1.5?.17+hash(vec2(fi,c0))*.16:.22+hash(vec2(fi,c0))*.34;
+    vec3 d=vec3(sin(yaw)*cos(el),sin(el),-cos(yaw)*cos(el)), rt=vec3(cos(yaw),0.,sin(yaw)), up=cross(rt,d); vec3 v=r-d; float l=length(v), ra=.02+a*.11; float an=atan(dot(v,up),dot(v,rt));
+    float sp=step(.55,abs(cos(an*7.))); float on=step(l,ra)*step(ra*mix(.2,.78,a),l)*sp*step(a,.86);
+    vec3 fc=i%3==0?uAcc:(i%3==1?vec3(1.,.45,.36):vec3(.45,.9,1.)); c=mix(c,fc,on);
   }
   return c;
 }
@@ -350,7 +350,7 @@ void main(){
   c=mix(c,uAcc,hov);
   float gr=hash(floor(gl_FragCoord.xy/uPx)+tick)-.5; c+=gr*.035;
   if(uMood>.5){ float l=dot(c,vec3(.3,.59,.11));
-    if(uMood<1.5) c=mix(c,vec3(l)*vec3(1.16,.98,.72),.45)*1.03+vec3(.03,.012,-.02);
+    if(uMood<1.5) c=mix(c,vec3(l)*vec3(1.2,.92,.86),.3)*1.08+vec3(.05,.0,.015);
     else if(uMood<2.5) c=mix(c,vec3(l)*vec3(.74,1.,1.2),.5);
     else if(uMood<3.5) c=vec3(smoothstep(.02,.92,l));
     else if(uMood<4.5) c=mix(c,vec3(l),.35)*vec3(1.1,.93,1.)+vec3(.09,.03,.07);
@@ -488,7 +488,7 @@ export class Engine {
         gl.uniform1i(w.uC, 0); gl.uniform1i(w.uG, 1); gl.uniform1i(w.uD, 2);
         gl.uniformMatrix4fv(w.uIVP, false, M.inv(cam.vp)); gl.uniform2f(w.uRes, this.w, this.h);
         for (const [k, v] of [['uEye', cam.eye], ['uTop', E.top], ['uHor', E.hor], ['uInk', E.ink], ['uAcc', E.acc], ['uMoonDir', E.moon]]) gl.uniform3fv(w[k], v);
-        for (const [k, v] of [['uT', t], ['uHover', this.hover || 0], ['uPx', css], ['uNight', E.night], ['uMood', E.mood || 0], ['uFlash', E.flash || 0], ['uParty', E.party || 0], ['uCell', cell], ['uStill', E.still ? 1 : 0]]) gl.uniform1f(w[k], v);
+        for (const [k, v] of [['uT', t], ['uHover', this.hover || 0], ['uPx', css], ['uNight', E.night], ['uMood', E.mood || 0], ['uFlash', E.flash || 0], ['uParty', E.party || 0], ['uPartyYaw', E.partyYaw || 0], ['uCell', cell], ['uStill', E.still ? 1 : 0]]) gl.uniform1f(w[k], v);
         gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindVertexArray(null);
     }
 }

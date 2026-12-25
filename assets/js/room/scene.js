@@ -160,7 +160,7 @@ export function buildScene(E) {
     add(rules, b => b.quad([-.53, .05, .03], [.53, .05, .03], [.53, .71, .03], [-.53, .71, .03]), { pos: [-2.97, 1.43, 0], rot: [0, W, 0], tex: ruleTex });
 
     // 작심 한달 — calendar and the bear
-    const cal = item('dare30', 'room', [-1.72, 1.62, -1.24], [-3, 1.72, -1.55], [-2.9, 1.9, -1.0]);
+    const cal = item('dare30', 'room', [-1.2, 1.66, -1.6], [-3, 1.7, -1.5], [-2.9, 1.9, -1.0]);
     cal.n.tex = tex(512, 640, (g, w, h) => fill(g, '#fff', w, h));
     add(cal, b => { b.col('#fff').box(0, 0, 0, .52, .66, .015); b.col('#e0503c').box(0, .6, .004, .52, .07, .02); b.col(STEEL); for (let i = 0; i < 6; i++) b.ring(-.2 + i * .08, .665, .008, .014, .004, 0, PI * 2, 10, 5); }, { pos: [-2.98, 1.32, -1.2], rot: [0, W, 0] });
     cal.n.page = add(cal, b => b.quad([-.255, .005, .012], [.255, .005, .012], [.255, .6, .012], [-.255, .6, .012]), { pos: [-2.98, 1.32, -1.2], rot: [0, W, 0], tex: cal.n.tex });
@@ -199,7 +199,7 @@ export function buildScene(E) {
     pick.n.mega = add(pick, b => { b.push().rx(PI / 2); b.col('#f6f3ea').lathe(0, 0, 0, [[.03, -.16], [.045, -.06], [.05, 0], [.14, .2], [.15, .2], [.13, .19], [.0, .02]], 20); b.col('#e0503c').lathe(0, 0, 0, [[.143, .19], [.16, .2], [.16, .22], [.14, .22]], 20); b.pop(); b.col('#2b2b33').box(0, -.15, -.06, .04, .12, .05); }, { pos: [-2.2, .18, -2.3], rot: [.12, .7, 0] });
 
     // 예술가들 — easel
-    const art = item('yesulgadeul', 'room', [-.62, 1.35, -.95], [-.72, 1.12, -2.2], [-.72, 1.52, -2.1]);
+    const art = item('yesulgadeul', 'room', [-.62, 1.4, -.5], [-.68, 1.12, -2.2], [-.72, 1.52, -2.1]);
     art.n.tex = tex(512, 512, (g, w, h) => fill(g, '#101c28', w, h));
     add(art, b => {
         b.col('#b98046'); const leg = (x0, z0, x1, z1, y1) => b.tube([[x0, 0, z0], [x1, y1, z1]], .02, 6);
@@ -210,7 +210,7 @@ export function buildScene(E) {
     art.n.canvas = add(art, b => b.push().at(0, 1.06, .076).rx(-.08).quad([-.36, -.34, 0], [.36, -.34, 0], [.36, .34, 0], [-.36, .34, 0]).pop(), { pos: [-.72, 0, -2.1], rot: [0, .06, 0], tex: art.n.tex });
 
     /* ================================================== north wall: 부엌 */
-    const chef = item('black-white-chef', 'room', [1.95, 1.5, -1.2], [2.05, .95, -2.35], [2.3, 1.22, -2.25]);
+    const chef = item('black-white-chef', 'room', [2.2, 1.62, -.75], [2.32, 1.02, -2.35], [2.3, 1.22, -2.25]);
     add(null, b => {
         b.col('#e9e2d2').box(1.85, .06, -2.3, 2.2, .76, .58); b.col('#3a2b2b').box(1.85, 0, -2.32, 2.16, .06, .5); b.col('#b9c0c4').box(1.85, .82, -2.29, 2.24, .045, .62);
         b.col('#d7cdb8'); [1.12, 1.6, 2.08, 2.58].forEach(x => { b.box(x, .12, -2.0, .43, .64, .02); }); b.col(CHERRY); [1.28, 1.44, 2.24, 2.42].forEach(x => b.box(x, .42, -1.985, .025, .14, .02));
@@ -237,7 +237,7 @@ export function buildScene(E) {
 
     /* ================================================== south side */
     // 언제자요 — bedding, sprout, alarm clock
-    const bed = item('please-sleep', 'room', [-1.15, 1.15, .75], [-1.85, .28, 1.95], [-1.45, .52, 1.6]);
+    const bed = item('please-sleep', 'room', [-.85, 1.0, .7], [-1.62, .22, 1.7], [-1.45, .52, 1.6]);
     const quiltTex = tex(512, 512, (g, w, h) => { const c = ['#e9e4d6', '#5d84b8', '#e0664d', '#f0c04e']; for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { g.fillStyle = c[(i * 3 + j * 2 + (i * j) % 3) % 4]; g.fillRect(i * 128, j * 128, 128, 128); g.strokeStyle = 'rgba(27,22,34,.55)'; g.setLineDash([9, 8]); g.lineWidth = 3; g.strokeRect(i * 128 + 9, j * 128 + 9, 110, 110); g.setLineDash([]); } });
     add(bed, b => {
         b.col('#f3efe4').push().at(0, .08, 0).rx(PI / 2).slab(rrect(1.75, .95, .1), .14, true).pop();
@@ -283,13 +283,13 @@ export function buildScene(E) {
     cat.n.tail = add(cat, b => b.col('#f08a4b').tube([[0, 0, 0], [.1, .0, -.02], [.17, .05, -.01], [.18, .14, 0], [.14, .2, 0]], t => .028 - t * .01, 8), { pos: [.08, .03, -.07], parent: cat.n.body });
 
     // 아에이오우 KR — blackboard
-    const kr = item('aeiou-kr', 'room', [1.12, 1.42, 1.25], [1.2, 1.42, 2.6], [1.2, 1.62, 2.5]);
+    const kr = item('aeiou-kr', 'room', [1.12, 1.42, .55], [1.14, 1.42, 2.6], [1.2, 1.62, 2.5]);
     kr.n.tex = tex(1024, 640, (g, w, h) => fill(g, '#23513f', w, h));
     add(kr, b => { b.col('#b98046').box(0, 0, 0, 1.26, .82, .035); b.box(0, -.02, .05, 1.1, .02, .07); b.col('#fff').box(-.2, 0, .06, .07, .015, .015); b.col('#f3a0a0').box(-.05, 0, .055, .06, .015, .015); b.col('#3f6ea8').box(.3, 0, .055, .13, .04, .05); }, { pos: [1.2, 1.06, 2.58], rot: [0, S, 0] });
     kr.n.board = add(kr, b => b.quad([-.59, .04, .02], [.59, .04, .02], [.59, .78, .02], [-.59, .78, .02]), { pos: [1.2, 1.06, 2.58], rot: [0, S, 0], tex: kr.n.tex });
 
     // 팀혁 매거진 — a low chest with magazines
-    const mag = item('magazine', 'room', [1.18, 1.3, 1.3], [1.25, .6, 2.35], [1.5, .78, 2.25]);
+    const mag = item('magazine', 'room', [1.4, 1.2, 1.35], [1.56, .6, 2.3], [1.5, .78, 2.25]);
     const najeon = tex(512, 384, (g, w, h) => {
         fill(g, '#26222f', w, h); const P = ['#bfe9dc', '#e7cdea', '#cfe3ff', '#f4f0dc']; const p = () => { g.fillStyle = P[Math.floor(rnd() * 4)]; };
         g.fillStyle = '#e9e6d4'; g.beginPath(); g.arc(392, 96, 46, 0, 7); g.fill();
@@ -307,7 +307,7 @@ export function buildScene(E) {
     add(null, b => { b.col('#5b8f8a').push().at(.95, .66, 2.36).ry(PI + .15).slab(rrect(.4, .22, .04), .13); b.col('#eadfc6').box(-.08, -.07, .066, .18, .14, .008); b.col(INK); for (let i = 0; i < 5; i++) b.box(-.08, -.055 + i * .026, .072, .15, .006, .006); b.col('#e8b23c').push().at(.12, .02, .07).rx(PI / 2).cyl(0, 0, 0, .035, .02, .035, 14).pop(); b.col(STEEL).tube([[.17, .1, 0], [.3, .42, -.03]], .005, 5); b.pop(); });
 
     // 갓생로그 — duck and mirror
-    const gat = item('donelog', 'room', [1.35, 1.12, 1.0], [2.5, .78, 2.1], [2.42, 1.25, 2.0]);
+    const gat = item('donelog', 'room', [1.1, 1.12, .75], [2.45, .66, 2.05], [2.42, 1.25, 2.0]);
     const mirTex = tex(384, 768, (g, w, h) => {
         fill(g, '#fbf0dc', w, h); g.fillStyle = '#fff8ea'; g.beginPath(); g.moveTo(60, 0); g.lineTo(170, 0); g.lineTo(20, 420); g.lineTo(0, 420); g.lineTo(0, 160); g.fill();
         g.lineWidth = 9; g.strokeStyle = INK; g.fillStyle = '#fbe6b4'; const P = f => { g.beginPath(); f(); g.fill(); g.stroke(); };
@@ -322,7 +322,7 @@ export function buildScene(E) {
     gat.n.duck = add(gat, b => {
         b.col('#fbe6b4').fuse(() => { b.ball(0, .17, 0, .12, .15, .13); b.ball(0, .36, .02, .1, .095, .095); b.ball(0, .13, -.12, .05, .04, .06); }); b.ball(-.115, .18, 0, .03, .075, .07); b.ball(.115, .18, 0, .03, .075, .07);
         b.col('#f2a03a').ball(0, .35, .12, .045, .018, .045); b.ball(-.05, .015, .05, .04, .015, .055); b.ball(.05, .015, .05, .04, .015, .055); b.col(INK).ball(-.045, .385, .1, .012); b.ball(.045, .385, .1, .012);
-    }, { pos: [2.12, 0, 1.78], rot: [0, .82, 0] });
+    }, { pos: [2.1, 0, 1.72], rot: [0, -.75, 0] });
     gat.n.rec = add(gat, b => b.col('#ff4b3a').ball(0, 0, 0, .03), { pos: [2.3, 1.36, 1.98], emis: 1, vis: false, cast: false });
 
     /* ================================================== the low table */
@@ -358,8 +358,8 @@ export function buildScene(E) {
     saju.n.face = add(saju, b => { b.quad([.075, -.105, -.002], [-.075, -.105, -.002], [-.075, .105, -.002], [.075, .105, -.002]); }, { parent: saju.n.card, tex: saju.n.tex });
 
     /* ================================================== by the door */
-    const crew = item('crew', 'room', [1.35, 1.35, 1.2], [2.55, .1, 1.5], [2.62, .25, 1.35]);
-    ['#e2523b', '#d4ff3f', '#3d62ff', '#f3ead6'].forEach((c, i) => add(crew, b => [-.065, .065].forEach(x => { b.col('#2b2b33').push().at(x, .012, 0).rx(-PI / 2).slab(circle(.045, 18, .125), .024).pop(); b.col(c).push().at(x, .02, .045); b.ball(0, .012, 0, .048, .04, .055); b.pop(); }), { pos: [2.72, 0, 1.0 + i * .34], rot: [0, EA + [.1, -.15, .05, .2][i], 0] }));
+    const crew = item('crew', 'room', [1.75, .95, 1.25], [2.7, .04, 1.42], [2.62, .25, 1.35]);
+    ['#e2523b', '#d4ff3f', '#3d62ff', '#f3ead6'].forEach((c, i) => add(crew, b => [-.062, .062].forEach(x => { b.col('#4a4753').push().at(x, .02, 0).rx(-PI / 2).slab(circle(.05, 22, .13), .026).pop(); b.col(c).push().at(x, .03, .02).sc(1, .92, 1.5).rx(PI / 2).rz(PI); b.ring(0, 0, 0, .047, .0085, PI, PI * 2, 14, 6); b.pop(); b.push().at(x, .03, .052).sc(1, .92, 1.5).rx(PI / 2).rz(PI); b.ring(0, 0, 0, .047, .0085, PI, PI * 2, 14, 6); b.pop(); }), { pos: [2.72, 0, 1.0 + i * .34], rot: [0, EA + [.1, -.15, .05, .2][i], 0] }));
     add(null, b => { b.col('#5b4636').box(2.72, 0, 1.52, .46, .008, 1.5); });
     // poster + switch
     const postTex = tex(384, 540, (g, w, h) => { fill(g, '#15131b', w, h); g.fillStyle = LIME; g.font = `700 88px ${FONT}`; g.fillText('25일', 34, 120); g.fillStyle = '#fbf7ec'; g.font = `700 44px ${FONT}`; ['안에', '만들고', '싶은 걸', '만든다'].forEach((t, i) => g.fillText(t, 34, 210 + i * 64)); g.fillStyle = '#e2523b'; g.fillRect(34, 462, 316, 40); });
@@ -416,7 +416,7 @@ export function buildScene(E) {
     [[5.25, .48, .85, '#f0c04e', '#fff'], [7.35, .5, .7, '#7fc4c0', '#fff'], [7.95, .42, .95, '#e88f7d', '#fbf0dc']].forEach(([x, w, h, a, c], i) => add(null, b => b.cloth(0, 0, 0, w, h, 8, 8), { pos: [x, 1.87, -4.2], tex: towel(a, c), wave: [.07, 5, 1.6 + i * .3, 1] }));
 
     // 주짓수 대회 — mats on the 평상, a cup and medals
-    const mat = item('jiujitsu', 'roof', [6.25, 1.35, 1.0], [7.35, .42, 2.75], [7.35, .92, 2.75]);
+    const mat = item('jiujitsu', 'roof', [5.7, 1.3, .55], [7.3, 1.12, 2.75], [7.35, .92, 2.75]);
     add(null, b => { b.col('#b98046').fuse(() => { for (let i = 0; i < 9; i++) b.box(7.35, .16, 1.93 + i * .205, 2.1, .05, .185); }); b.col('#8a5b36'); [[6.45, 2.0], [8.25, 2.0], [6.45, 3.5], [8.25, 3.5]].forEach(([x, z]) => b.box(x, RY, z, .1, .35, .1)); b.box(7.35, .08, 1.9, 2.0, .08, .04); });
     add(mat, b => {
         b.col('#3f6ea8').box(6.98, .21, 2.75, .7, .045, 1.4); b.col('#f0c04e').box(7.69, .21, 2.75, .7, .045, 1.4);

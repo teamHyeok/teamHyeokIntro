@@ -27,7 +27,7 @@ const THINGS = {
     'yusulga': ['도복', '파란 띠예요. 아직 덜 말랐어요.', '툭 치기'],
     'ppallae-mystery': ['세탁기', '다 돌아가기 전에 범인을 찾아야 해요.', '돌리기'],
     'please-sleep': ['자명종', '', '불 끄고 켜기'],
-    'donelog': ['거울', '오리는 매일 확인해요. 어제보다 낫대요.', '3초 찍기'],
+    'donelog': ['거울', '오리는 매일 거울을 봐요. 어제보다 낫대요.', '3초 찍기'],
     'self-affirm': ['나무', '', '한 잎 더'],
     'nyangnyang-tuner': ['고양이', '방금 그 울음은 라(A), 440Hz예요.', '한 번 더 울리기'],
     'geuljaengideul': ['타자기', '소설가가 쓰다 만 첫 문장이에요.', '한 줄 더'],
@@ -55,7 +55,7 @@ const hm = d => `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMi
 
 /* ---------- light ---------- */
 const c3 = (...a) => a, SKY = {
-    day: { night: 0, lampOn: 0, ambIn: c3(.63, .64, .7), ambInOff: c3(.63, .64, .7), ambOut: c3(.62, .67, .78), sunDir: V.norm([.72, .56, .36]), sunCol: c3(.46, .4, .25), neon: c3(0, 0, 0), top: hex('#63b3d6'), hor: hex('#d9eeec'), fog: hex('#bfdce2'), moon: V.norm([-.8, .5, -.52]) },
+    day: { night: 0, lampOn: 0, ambIn: c3(.98, .97, .93), ambInOff: c3(.98, .97, .93), ambOut: c3(.62, .67, .78), sunDir: V.norm([.72, .56, .36]), sunCol: c3(.46, .4, .25), neon: c3(0, 0, 0), top: hex('#63b3d6'), hor: hex('#d9eeec'), fog: hex('#bfdce2'), moon: V.norm([-.8, .5, -.52]) },
     dusk: { night: 1, lampOn: 1, ambIn: c3(.47, .4, .55), ambInOff: c3(.34, .27, .44), ambOut: c3(.56, .42, .56), sunDir: V.norm([-.8, .3, .42]), sunCol: c3(.5, .28, .12), neon: c3(.2, .28, .06), top: hex('#54478f'), hor: hex('#ff9e6b'), fog: hex('#d98872'), moon: V.norm([-.8, .13, -.6]) },
     night: { night: 1, lampOn: 1, ambIn: c3(.4, .39, .58), ambInOff: c3(.17, .19, .38), ambOut: c3(.27, .32, .55), sunDir: V.norm([-.5, .7, .45]), sunCol: c3(.2, .25, .36), neon: c3(.42, .58, .12), top: hex('#121839'), hor: hex('#3c4a86'), fog: hex('#28336a'), moon: V.norm([-.83, .5, -.5]) }
 };
@@ -65,7 +65,7 @@ const skyOf = h => h >= 7 && h < 17 ? 'day' : (h >= 17 && h < 19) || (h >= 5 && 
 /* ---------- start ---------- */
 let E, S, P;
 const cam = { eye: [9.0, 1.42, 1.9], yaw: 0, pitch: 0, fov: 52, ox: 0, oy: 0 };
-const HOME = { room: { eye: [1.3, 1.52, .12], yaw: -PI / 2, pitch: -.2 }, roof: { eye: [5.75, 1.55, .15], yaw: PI * .32, pitch: -.12 } };
+const HOME = { room: { eye: [1.3, 1.52, .12], yaw: -PI / 2, pitch: -.2 }, roof: { eye: [4.7, 1.6, .1], yaw: PI * .5, pitch: -.12 } };
 let zone = 'roof', focus = null, state = 'intro', enteredAt = 0, lamp = 1, sky = 'night', dark = false, mood = 0, party = 0, t0 = performance.now(), now = 0;
 const tweens = new Set();
 const tween = (d, fn, done, e = ease) => { if (still) d = Math.min(d, .01); const o = { t: 0, d, fn, done, e }; tweens.add(o); fn(0); return o; };
@@ -108,13 +108,15 @@ const draw = {
 };
 
 /* ---------- hands: what happens when you touch it ---------- */
-const memo = { phone: true }; const hop = (n, h = .08, d = .45) => { const y = n._y ??= n.pos[1]; tween(d, k => { n.pos[1] = y + Math.sin(k * PI) * h; }, null, x => x); };
+const memo = { phone: true };
+const facing = (from, to) => { const d = V.norm(V.sub(to, from)); return [Math.asin(d[1]), Math.atan2(-d[0], -d[2]), 0]; }; const hop = (n, h = .08, d = .45) => { const y = n._y ??= n.pos[1]; tween(d, k => { n.pos[1] = y + Math.sin(k * PI) * h; }, null, x => x); };
 const swing = (n, axis, amp, d = 1.4, f = 4) => { const b = (n._r ??= n.rot.slice()); tween(d, k => { n.rot[axis] = b[axis] + Math.sin(k * PI * f) * amp * (1 - k); }, null, x => x); };
 const ACT = {
     'yesulgadeul'() { sound.play('paint'); draw.art(); },
-    'kkangtong-phone'(p) { sound.play('flip'); draw.phone(); const a = p.n.lid.rot[0], to = memo.phone ? 1.45 : -.35; memo.phone = !memo.phone; tween(.5, k => { p.n.lid.rot[0] = a + (to - a) * k; }); },
+    'kkangtong-phone'(p) { sound.play('flip'); draw.phone(); const a = p.n.lid.rot[0], to = memo.phone && memo.dialed ? 1.45 : -.38; memo.phone = to < 0; memo.dialed = true; tween(.5, k => { p.n.lid.rot[0] = a + (to - a) * k; }); },
     'hyeokmyeonggadeul'(p) { sound.play('siren'); swing(p.n.sign, 2, .16, 1.6, 6); swing(p.n.mega, 0, .12, 1.2, 12); },
-    'sajupinggye'(p) { const t = memo.ex = pickOne(EXCUSES, memo.ex); draw.card(t); sound.play('card'); const n = p.n.card; tween(1, k => { n.pos = [-.86 + .1 * k, .316 + Math.sin(k * PI) * .06 + .16 * k, -.02]; n.rot = [-PI / 2 + (PI * .5 - .35) * k, .9 + (PI * 1.0 + .67) * k, 0]; }); say(`“${t}”`); },
+    'sajupinggye'(p) { const t = memo.ex = pickOne(EXCUSES, memo.ex); draw.card(t); sound.play('card'); const n = p.n.card; const up = V.add(p.eye, V.mul(V.norm(V.sub(p.look, p.eye)), .5)), r = facing(up, p.eye), a = [-.86, .316, -.02], ry = nearYaw(.9, r[1]); p.n.face.emis = .5;
+        tween(1, k => { n.pos = V.mix(a, up, k); n.rot = [-PI / 2 + (r[0] + PI / 2) * k, ry + (.9 - ry) * (1 - k), 0]; }); say(`“${t}”`); },
     'study-timer'() { sound.play('beep'); draw.timer(); },
     'sowa-filter'(p) { sound.play('shutter'); hop(p.n.body, .03, .3); memo.shot = true; if (!still) tween(.5, k => { E.env.flash = (1 - k) * .9; }, () => { E.env.flash = 0; }, x => x); },
     'yusulga'(p) { sound.play('cloth'); swing(p.n.gi, 2, .16, 2.4, 5); swing(p.n.gi, 1, .3, 2.4, 3); },
@@ -184,6 +186,7 @@ async function touch(key, from) {
     if (key === 'lamp' || key === 'sign') { ACT[key](p); return; }
     if (focus === key) { ACT[key](p); return; }
     lastBtn = from || null;
+    if (focus) putBack(focus); if (key !== 'sojung-filter') mood = 0;
     if (p.zone !== zone) await walk(p.zone);
     focus = key; root.classList.add('is-focus'); found(key); openPanel(key);
     const w = wide(), port = innerWidth / innerHeight < .8;
@@ -192,13 +195,17 @@ async function touch(key, from) {
     wait(still ? .02 : .5, () => { if (focus === key) ACT[key](p); });
     if (from) $('.room__close').focus({ preventScroll: true });
 }
+function putBack(key) {
+    if (key === 'sajupinggye') { const n = P[key].n.card, p0 = n.pos.slice(), r0 = n.rot.slice(); tween(.6, k => { n.pos = V.mix(p0, [-.86, .316, -.02], k); n.rot = V.mix(r0, [-PI / 2, .9, 0], k); }); }
+    if (key === 'please-sleep' && dark) { dark = false; setLamp(1); }
+}
 function release() {
-    if (!focus) return; const h = HOME[zone], look = P[focus].look; focus = null; root.classList.remove('is-focus'); panel.classList.remove('is-open'); setTimeout(() => { if (!focus) panel.hidden = true; }, 260);
+    if (!focus) return; const h = HOME[zone], look = P[focus].look; putBack(focus); focus = null; root.classList.remove('is-focus'); panel.classList.remove('is-open'); setTimeout(() => { if (!focus) panel.hidden = true; }, 260);
     const g = aim(h.eye, look); fly({ eye: h.eye, yaw: g.yaw, pitch: clamp(g.pitch * .6, -.5, .3), fov: baseFov() }, .8);
     if (lastBtn) { lastBtn.focus({ preventScroll: true }); lastBtn = null; }
 }
 async function walk(to) {
-    if (zone === to || state !== 'free') return; if (focus) { focus = null; root.classList.remove('is-focus'); panel.classList.remove('is-open'); panel.hidden = true; }
+    if (zone === to || state !== 'free') return; if (focus) { putBack(focus); focus = null; root.classList.remove('is-focus'); panel.classList.remove('is-open'); panel.hidden = true; }
     state = 'walk'; sound.play('steps'); const h = HOME[to];
     await fly({ eye: [3.05, 1.52, 0], yaw: to === 'roof' ? PI / 2 : -PI / 2, pitch: -.08, fov: baseFov() + 4 }, 1.0);
     zone = to; await fly({ ...h, fov: baseFov() }, 1.0); state = 'free'; hud();
@@ -274,7 +281,7 @@ function frame(ts) {
         S.bulbs.forEach((b, i) => { const v = sky === 'day' ? .8 : .82 + .18 * Math.sin(now * 1.3 + i * 1.7); b.tint = [v, v, v]; });
     }
     const K = SKY[dark ? 'night' : sky], e = E.env, on = lamp * (K.lampOn || dark ? 1 : (memo.dayLamp || 0)), L = sky === 'day' && !dark ? 1 - lamp : lamp;
-    const signOn = !memo.signOff; Object.assign(e, { lampPos: [0, 2.12, 0], lampCol: c3(.72, .62, .36), lamp: L, night: K.night, ambIn: V.mix(K.ambInOff, K.ambIn, L), ambOut: K.ambOut, sunDir: K.sunDir, sunCol: K.sunCol, neon: signOn ? K.neon : c3(0, 0, 0), top: K.top, hor: K.hor, fog: K.fog, moon: K.moon, ink: hex(ink), acc: hex('#d4ff3f'), mood, still, party: party > 0 ? 1 : 0 });
+    const signOn = !memo.signOff; Object.assign(e, { lampPos: [0, 2.12, 0], lampCol: c3(.72, .62, .36), lamp: L, night: K.night, ambIn: V.mix(K.ambInOff, K.ambIn, L), ambOut: K.ambOut, sunDir: K.sunDir, sunCol: K.sunCol, neon: signOn ? K.neon : c3(0, 0, 0), top: K.top, hor: K.hor, fog: K.fog, moon: K.moon, ink: hex(ink), acc: hex('#d4ff3f'), mood, still, party: party > 0 ? (focus === 'jiujitsu' ? 2 : 1) : 0, partyYaw: cam.yaw - (wide() ? .18 : 0) });
     party = Math.max(0, party - dt); P.lamp.n.glow.emis = L; P.lamp.n.glow.tint = L > .5 ? [1, 1, 1] : [.86, .84, .8]; P.sign.n.lit.emis = K.night ? 1 : .55; S.crosses.emis = K.night; S.bulbs.forEach(b => { b.emis = K.night ? 1 : .2; });
     // camera
     const bob = still || focus ? 0 : Math.sin(now * .9) * .006, eye = [cam.eye[0], cam.eye[1] + bob, cam.eye[2]], cp = Math.cos(cam.pitch), dir = [Math.sin(cam.yaw) * cp, Math.sin(cam.pitch), -Math.cos(cam.yaw) * cp];
@@ -292,6 +299,7 @@ function marks() {
     for (const b of marksEl.children) { const p = P[b.dataset.key], q = M.pt(mats, p.mark), vis = show && p.zone === zone && q[3] > 0 && Math.abs(q[0]) < 1.05 && Math.abs(q[1]) < 1.05; b.style.visibility = vis || document.activeElement === b ? '' : 'hidden'; if (vis) b.style.transform = `translate(${(q[0] * .5 + .5) * w}px,${(.5 - q[1] * .5) * h}px)`; }
 }
 export async function start() {
+    let early = false; const eb = $('.room__enter'); eb.onclick = () => { early = true; eb.textContent = '문 여는 중'; };
     E = new Engine(canvas);
     await Promise.race([Promise.all([`700 40px 'Gmarket Sans'`, `600 40px 'Pretendard'`].map(f => document.fonts.load(f, '팀혁가나다 TEAM 123'))), new Promise(r => setTimeout(r, 2500))]);
     S = buildScene(E); P = S.picks; sky = skyOf(hourNow()); if (sky === 'day') lamp = 1;
@@ -299,6 +307,6 @@ export async function start() {
     draw.timer(); draw.clock(); draw.phone(); draw.crt(); draw.paper(LINES[0]); draw.cal(); draw.board(); draw.art(true); draw.card('');
     for (const k of Object.keys(P)) { const b = el('button', 'room-mark'); b.type = 'button'; b.dataset.key = k; b.setAttribute('aria-label', APPS[k] ? `${THINGS[k][0]}: ${APPS[k].name}` : EXTRA[k]); b.onclick = e => touch(k, e.detail === 0 ? b : null); b.onfocus = () => { if (state !== 'free' || focus || !b.matches(':focus-visible')) return; if (P[k].zone !== zone) { walk(P[k].zone); return; } const g = aim(cam.eye, P[k].look); fly({ eye: cam.eye, ...g, fov: cam.fov }, .4); }; marksEl.append(b); }
     Object.assign(cam, aim(cam.eye, [3.2, 2.35, .25]), wide() ? { ox: -.3 } : {}); if (innerWidth / innerHeight < .8) { cam.eye = [10, 1.5, .5]; Object.assign(cam, aim(cam.eye, [3.2, 2.0, 0]), { fov: 62 }); }
-    bind(); hud(); requestAnimationFrame(ts => { last = ts; t0 = ts; frame(ts); root.classList.add('is-ready'); });
+    bind(); hud(); requestAnimationFrame(ts => { last = ts; t0 = ts; frame(ts); root.classList.add('is-ready'); if (early) wait(.4, enter); });
     if (qs.has('debug')) window.__room = { E, S, P, cam, touch, walk, release, enter, HOME, get state() { return state; }, get scale() { return scale; }, set(o) { Object.assign(cam, o); }, sky: v => { sky = v; } };
 }
