@@ -5,8 +5,8 @@
 import { Renderer } from './render.js';
 import { M, V } from './geom.js';
 import { PALETTES } from './sky.js';
-import { buildWorld } from './world.js';
-import { sound } from './sound.js';
+import { buildWorld } from './world.js?v=20261228';
+import { sound } from './sound.js?v=20261228';
 
 const PI = Math.PI, qs = new URLSearchParams(location.search), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const root = document.getElementById('sea'), $ = s => root.querySelector(s), canvas = $('.sea__canvas'), panel = $('.sea__panel'), tagsEl = $('.sea__tags'), tip = $('.sea__tip');
@@ -18,11 +18,16 @@ const el = (t, c, x) => { const e = document.createElement(t); if (c) e.classNam
 const MONS = {
     kraken: ['마감 크라켄', '25일이 지나면 다리를 하나씩 올려요.', [34, 14, 98], 27, .86, -14],
     serpent: ['수정 요청 바다뱀', '하나를 고치면 저쪽에서 또 올라와요.', [-96, 22, 150], 44, .86, -92],
-    giant: ['심사 거인', '기다리라는 말만 하고 비켜 주지 않아요.', [-10, 70, 430], 118, .86],
+    giant: ['삶', '무지막지한 삶아 덤벼라', [-10, 70, 430], 118, .86],
     whale: ['번아웃 고래', '크고 조용해요. 등에 타면 쉬었다 갈 수 있어요.', [40, -60, 175], 0, .8],
     angler: ['알림 아귀', '불빛만 잠깐 보려다 세 시간이 가요.', [-5, 7, 38], 8, .8],
     jelly: ['버그 해파리', '한 마리를 잡으면 두 마리가 떠올라요.', [6, -30, 120], 10, .85],
     shark: ['월요일 지느러미', '멀리 있는 것 같아도 꼭 와요.', null, 0, .7]
+};
+/* our own channels: pressing the guitar or the television opens these in the panel */
+const CHANNELS = {
+    guitar: { name: '찬혁이네 혼자방안', line: '기타 치고 노래하는 음악 일기장.', id: 'alonemannevergiveup', posts: [['Dg81HggSTLO', '수평선, 한국말로 불러 보기'], ['DhML4fWPw6a', '시한부는 죽지않아 EP1'], ['DfXY79JB15Q', '혼자 방 안에서']] },
+    tv: { name: 'stopfuss', line: '호들갑 떨지 마. 영상 편집 연습 채널.', id: 'stopfuss.kr', posts: [['Dg8xft_zIFQ', '기타 치는 밤'], ['DgYfI-OTCbL', '멸치 칼국수로 알리오 올리오']] }
 };
 const HITS = ['맞았는데 꿈쩍도 안 해요.', '이쪽을 봤어요.', '조금 물러났어요.', '화난 것 같아요.', '오늘은 봐준대요.'];
 
@@ -45,6 +50,8 @@ const HARBOR = () => { const p = portrait(); return { eye: [0, p ? 30 : 25, W.HZ
 const views = {
     me: deck, harbor: HARBOR,
     pc: () => { const m = M.mul(W.me.m, W.pcM); return at(M.pt(m, [0, 1.24, portrait() ? 1.65 : 1.12]).slice(0, 3), M.pt(m, [0, 1.222, .14]).slice(0, 3), .7); },
+    // things on our own deck, seen from just in front of them
+    thing: (m, y, d, f) => { const k = portrait() ? 1.45 + (f - .8) : 1, o = M.mul(W.me.m, m); return at(M.pt(o, [d * .12, y + .12, d * k]).slice(0, 3), M.pt(o, [0, y, 0]).slice(0, 3), f); },
     app: s => { const g = W.signs[s], k = portrait() ? 1.55 : 1; return at([g.x + 3, g.y + 1.5, g.z - 25 * k], [g.x, g.y - .6, g.z], .84); },
     ship: (o, h, d) => { const p = o.pos, n = V.norm([p[0], 0, p[2]]), k = portrait() ? 1.5 : 1, r = [-n[2], 0, n[0]]; return at([p[0] - n[0] * d * k + r[0] * d * .2, h * .62, p[2] - n[2] * d * k + r[2] * d * .2], [p[0], h, p[2]], .86); },
     mon: k => { const [, , off, up, f] = MONS[k], o = W.mons[k]; if (!off) return deck(); const p = o.pos, z = portrait() ? 1.35 : 1; return at([p[0] + off[0], Math.max(3, p[1] + off[1]), p[2] + off[2] * z], [p[0] + (MONS[k][5] || 0), p[1] + up, p[2]], f); }
@@ -67,9 +74,28 @@ function linksOf(a) {
     return out;
 }
 let back = null;
-function openPanel(fill, again) { const box = $('.sea__body'); box.replaceChildren(); fill(box); const b = $('.sea__again'); b.hidden = !again; b.textContent = again ? again[0] : ''; b.onclick = again ? again[1] : null; if (panel.hidden) back = document.activeElement; panel.hidden = false; panel.scrollTop = 0; requestAnimationFrame(() => requestAnimationFrame(() => panel.classList.add('is-open'))); root.classList.add('is-focus'); $('.sea__close').focus({ preventScroll: true }); }
-function closePanel() { panel.classList.remove('is-open'); panel.hidden = true; root.classList.remove('is-focus'); if (back && back.isConnected) back.focus({ preventScroll: true }); back = null; }
+function openPanel(fill, again, kind = 'app') { const box = $('.sea__body'); box.replaceChildren(); fill(box); panel.dataset.kind = kind; panel.setAttribute('aria-label', box.querySelector('h2').textContent); const b = $('.sea__again'); b.hidden = !again; b.textContent = again ? again[0] : ''; b.onclick = again ? again[1] : null; if (panel.hidden) back = document.activeElement; panel.hidden = false; panel.scrollTop = 0; requestAnimationFrame(() => requestAnimationFrame(() => panel.classList.add('is-open'))); root.classList.add('is-focus'); $('.sea__close').focus({ preventScroll: true }); }
+function closePanel() { panel.classList.remove('is-open'); panel.hidden = true; if (panel.dataset.kind === 'media') { $('.sea__body').replaceChildren(); sound.duck(false); } root.classList.remove('is-focus'); if (back && back.isConnected) back.focus({ preventScroll: true }); back = null; }
 function appPanel(a) { openPanel(box => { box.append(el('h2', 'sea__name', a.name), el('p', 'sea__line', a.tagline)); const act = el('div', 'sea__links'); linksOf(a).forEach(([h, x], i) => act.append(link(h, x, !i))); box.append(act); if (a.shots && a.shots.length) { const s = el('div', 'sea__shots'); a.shots.slice(0, 3).forEach((u, i) => { const im = el('img'); im.src = u; im.alt = (a.shotAlts || [])[i] || `${a.name} 화면 ${i + 1}`; im.loading = 'lazy'; s.append(im); }); box.append(s); } }); }
+const insta = id => `https://www.instagram.com/${id}/`, num = n => n.toLocaleString('ko-KR');
+function channelPanel(c) {
+    openPanel(box => {
+        const frame = el('div', 'sea__video'), list = el('div', 'sea__reels');
+        const show = (code, title, b) => { const f = el('iframe'); f.src = `https://www.instagram.com/reel/${code}/embed/`; f.title = title; f.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture'; frame.replaceChildren(f); list.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); };
+        c.posts.forEach(([code, title], i) => { const b = el('button', 'sea__reel'), im = el('img'); b.type = 'button'; im.src = `assets/images/sea/insta/${code}.webp`; im.alt = ''; b.append(im, el('span', '', title)); b.onclick = () => show(code, title, b); list.append(b); if (!i) show(code, title, b); });
+        const act = el('div', 'sea__links'); act.append(link(insta(c.id), '인스타에서 보기', true)); box.append(el('h2', 'sea__name', c.name), el('p', 'sea__line', c.line), frame, list, act);
+    }, null, 'media'); sound.duck(true);
+}
+/** public Instagram numbers only: see scripts/generate-insta.js */
+let board = null;
+function boardPanel(d) {
+    openPanel(box => {
+        const big = el('p', 'sea__big', num(d.followers)); big.append(el('span', '', '팔로워')); const max = d.apps[0].followers, list = el('ul', 'sea__bars'), [, mo, da] = d.date.split('-').map(Number);
+        d.apps.forEach(a => { const li = el('li'), head = el('div', 'sea__row'), bar = el('i'), ids = el('div', 'sea__ids'); head.append(el('b', '', a.name), el('span', '', num(a.followers))); bar.style.width = Math.max(.8, a.followers / max * 100) + '%'; a.accounts.forEach(x => { const l = el('a', '', '@' + x.handle); l.href = insta(x.handle); l.target = '_blank'; l.rel = 'noopener'; ids.append(l); }); li.append(head, bar, ids); list.append(li); });
+        const top = el('ol', 'sea__top'); d.top.forEach(t => { const li = el('li'), l = el('a'); l.href = t.url; l.target = '_blank'; l.rel = 'noopener'; l.append(el('span', '', t.text), el('small', '', `${t.name} · 좋아요 ${num(t.likes)}`)); li.append(l); top.append(li); });
+        box.append(el('h2', 'sea__name', '인스타 성과판'), big, el('p', 'sea__line', `게시물 ${num(d.posts)}개 · 좋아요 ${num(d.likes)}개`), list, el('h3', 'sea__sub', '반응이 좋았던 글'), top, el('p', 'sea__note', `인스타에 공개된 숫자예요. 팔로워는 ${mo}월 ${da}일 기준이고, 좋아요는 그 전에 읽은 값일 수 있어요.`));
+    }, null, 'board');
+}
 const card = $('.sea__card');
 function showCard(name, line, act) { card.querySelector('h2').textContent = name; card.querySelector('p').textContent = line; const b = card.querySelector('button'); b.hidden = !act; if (act) { b.textContent = act[0]; b.onclick = act[1]; } card.hidden = false; card.classList.remove('is-on'); void card.offsetWidth; card.classList.add('is-on'); }
 const hideCard = () => { card.hidden = true; card.classList.remove('is-on'); };
@@ -81,6 +107,8 @@ function touch(key) {
     if (key === 'yusulga') { sound.play('horn'); focus = key; closePanel(); hideCard(); fly(() => { const v = views.ship(W.yusul, 17, 66); v.ox = side(); v.oy = -low(); return v; }); later(.9, () => focus === 'yusulga' && appPanel(APPS.yusulga)); return mode('focus'); }
     if (key === 'harbor') return harbor();
     if (key === 'frog') { sound.play('horn'); focus = key; fly(() => views.ship(W.frog, 16, 52)); showCard('개구리 해적단', '우리 옆을 나란히 가요. 노래는 저쪽이 더 잘해요.', ['인사하기', () => { sound.play('frog'); flash.frog = .5; W.frog.hop = t; }]); return mode('focus'); }
+    if (CHANNELS[key]) { const g = key === 'guitar'; sound.play(g ? 'strum' : 'boot'); focus = key; hideCard(); fly(() => { const v = views.thing(g ? W.guitarM : W.tvM, g ? .8 : .86, g ? 2.3 : 1.95, .8); v.ox = side(); v.oy = -low() * 1.7; return v; }, 1.3); later(.8, () => focus === key && channelPanel(CHANNELS[key])); return mode('focus'); }
+    if (key === 'board') { sound.play('bell'); focus = key; hideCard(); fly(() => { const v = views.thing(W.boardM, .54, portrait() ? 4 : 2.5, .8); v.ox = side(); v.oy = -low() * 1.7; return v; }, 1.3); later(.8, () => focus === key && board && boardPanel(board)); return mode('focus'); }
     if (key === 'pc') return computer();
     if (key === 'cat') { sound.play('meow'); W.cat.t = t; return; }
     if (key === 'wheel') { hint('키를 잡고 옆으로 끌어 보세요'); return; }
@@ -103,10 +131,10 @@ function hint(s) { const h = $('.sea__hint'); h.textContent = s; h.classList.add
 function hideTip() { tip.hidden = true; }
 
 /* ---------- tags: where to look ---------- */
-const TAGS = [['harbor', '서비스 항구', () => [0, 66, W.HZ + 30]], ['frog', '개구리 해적단', () => V.add(W.frog.pos, [0, 46, 0])], ['yusulga', '유술가들', () => V.add(W.yusul.pos, [0, 48, 0])], ['pc', '컴퓨터', () => M.pt(M.mul(W.me.m, W.pcM), [0, 1.78, 0]).slice(0, 3)], ['giant', '괴물들', () => V.add(W.mons.giant.pos, [0, 312, 0])]];
+const TAGS = [['harbor', '서비스 항구', () => [0, 66, W.HZ + 30]], ['frog', '개구리 해적단', () => V.add(W.frog.pos, [0, 46, 0])], ['yusulga', '유술가들', () => V.add(W.yusul.pos, [0, 48, 0])], ['pc', '컴퓨터', () => M.pt(M.mul(W.me.m, W.pcM), [0, 1.78, 0]).slice(0, 3)], ['tv', 'TV', () => M.pt(M.mul(W.me.m, W.tvM), [0, 1.62, 0]).slice(0, 3)], ['guitar', '기타', () => M.pt(M.mul(W.me.m, W.guitarM), [0, 1.62, 0]).slice(0, 3)], ['giant', '삶', () => V.add(W.mons.giant.pos, [0, 312, 0])]];
 const tags = [];
 function buildTags() {
-    TAGS.forEach(([k, n, p]) => { const b = el('button', 'sea-tag'); b.type = 'button'; b.append(el('i'), el('span', '', n)); b.onclick = () => k === 'giant' ? lookAt('giant') : touch(k); tagsEl.append(b); tags.push({ b, k, p }); });
+    TAGS.forEach(([k, n, p]) => { const small = portrait() && (k === 'tv' || k === 'guitar'), b = el('button', 'sea-tag' + (small ? ' sea-tag--dot' : '')); b.type = 'button'; if (small) b.setAttribute('aria-label', n); b.append(el('i'), el('span', '', n)); b.onclick = () => k === 'giant' ? lookAt('giant') : touch(k); tagsEl.append(b); tags.push({ b, k, p, dot: small }); });
     ['kraken', 'serpent', 'whale', 'angler', 'jelly'].forEach(k => { const b = el('button', 'sea-tag sea-tag--dot'); b.type = 'button'; b.setAttribute('aria-label', MONS[k][0]); b.onclick = () => touch(k); tagsEl.append(b); tags.push({ b, k, dot: true, p: () => { const o = W.mons[k], m = MONS[k]; return V.add(o.pos, [0, ({ kraken: 40, serpent: 86, angler: 27, jelly: 10, whale: 0 })[k], 0]); } }); });
     W.spots.forEach(s => { const b = el('button', 'sea-tag sea-tag--sign'); b.type = 'button'; b.setAttribute('aria-label', APPS[s.slug].name); b.onclick = () => openApp(s.slug); tagsEl.append(b); tags.push({ b, k: 'app:' + s.slug, sign: true, p: () => { const g = W.signs[s.slug]; return [g.x, g.y, g.z]; } }); });
 }
@@ -147,7 +175,7 @@ function bind() {
 function enter() { if (state !== 'intro' || !R) { enter.want = true; return; } sound.unlock(); sound.sea(); sound.play('bell'); root.classList.add('is-in'); fly(deck, 3); later(2.3, () => { focus = null; mode('free'); hint('끌어서 둘러보고, 궁금한 걸 눌러 보세요'); }); }
 
 /* ---------- every frame ---------- */
-const NAMES = { harbor: '서비스 항구', frog: '개구리 해적단', yusulga: '유술가들', pc: '컴퓨터', cat: '고양이', wheel: '키' };
+const NAMES = { harbor: '서비스 항구', frog: '개구리 해적단', yusulga: '유술가들', pc: '컴퓨터', cat: '고양이', wheel: '키', guitar: '기타', tv: 'TV', board: '인스타 성과판' };
 function hover() { if (!hot || drag || state === 'intro') { canvas.style.cursor = drag ? 'grabbing' : 'grab'; return; } const k = keyAt(...hot), n = k && (NAMES[k] || (MONS[k] && MONS[k][0]) || (k.startsWith('app:') && APPS[k.slice(4)].name)) || (!k && moonAt(...hot) ? (hourKey === 'day' ? '해' : '달') : null); canvas.style.cursor = n ? 'pointer' : 'grab'; if (!n || (focus === 'harbor' && k === 'harbor')) return hideTip(); tip.textContent = n; tip.hidden = false; tip.style.transform = `translate(${Math.min(hot[0] + 16, innerWidth - tip.offsetWidth - 10)}px,${hot[1] + 18}px)`; }
 const set = (o, m) => { o.m = m; };
 function step(dt) {
@@ -197,7 +225,7 @@ function loop(ms) {
 export async function start() {
     const small = Math.min(screen.width, screen.height) < 700; const f = Promise.race([Promise.all(['700 40px "Gmarket Sans"', '600 20px Pretendard'].map(x => document.fonts.load(x, '팀혁'))), new Promise(r => setTimeout(r, 1500))]);
     R = new Renderer(canvas, { small }); if (small) R.scale = .75; await f; W = buildWorld(R, LIST); R.scale = +qs.get('scale') || R.scale; if (PALETTES[qs.get('sky')]) hourKey = qs.get('sky'); pal = PALETTES[hourKey]; W.shot.hide = true;
-    buildTags(); bind(); syncTags(); W.pictures(); last = performance.now(); cam.eye = introView().eye; step(.016); draw(); root.classList.add('is-ready'); requestAnimationFrame(loop);
+    buildTags(); bind(); syncTags(); W.pictures(); fetch('assets/data/insta.json?v=20261226').then(r => r.json()).then(d => { board = d; W.drawBoard(d); }).catch(() => { }); last = performance.now(); cam.eye = introView().eye; step(.016); draw(); root.classList.add('is-ready'); requestAnimationFrame(loop);
     const again = (() => { try { const v = sessionStorage.getItem('th.sea'); sessionStorage.setItem('th.sea', '1'); return v; } catch (e) { return null; } })();
     if (enter.want) enter(); else if (again && !qs.has('intro') || qs.has('skip')) { root.classList.add('is-in'); state = 'free'; mode('free'); addEventListener('pointerdown', () => { sound.unlock(); sound.sea(); }, { once: true }); }
     canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); location.hash = 'list'; });

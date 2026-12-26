@@ -13,7 +13,7 @@
  *              (false keeps a hand-made page there untouched)
  *  platform    'iOS', 'Web', or both joined with ' · ' (e.g. 'Web · iOS';
  *              the first one is the main way to use it)
- *  shots       App Store screenshots shown on the detail page
+ *  shots       the promo images live on the store right now (Play ones for apps without a current App Store set)
  *  shotsLandscape  true when screenshots are landscape (wider than tall)
  *
  * Optional, used by the generated detail page (and the home popup):
@@ -44,7 +44,15 @@ const TEAMHYEOK_APPS = [
         detail: false,
         shots: [
             'assets/images/apps/shots/self-affirm-1.webp',
-            'assets/images/apps/shots/self-affirm-2.webp'
+            'assets/images/apps/shots/self-affirm-2.webp',
+            'assets/images/apps/shots/self-affirm-3.webp',
+            'assets/images/apps/shots/self-affirm-4.webp'
+        ],
+        shotAlts: [
+            '“하루에 몇 번, 나를 다시 세우는 말” — 잠금화면에 뜬 확언',
+            '“원하는 시간마다” — 알림으로 받은 확언 목록',
+            '“홈 화면에서도, 나를 다시 세우는 한 문장” — 홈 화면 위젯',
+            '나만의 자기암시 카드 만들기 — 글꼴과 배경 고르기'
         ],
         features: [
             '주기(30분~12시간) 또는 지정 시간 반복 알림',
@@ -70,7 +78,15 @@ const TEAMHYEOK_APPS = [
         detail: false,
         shots: [
             'assets/images/apps/shots/donelog-1.webp',
-            'assets/images/apps/shots/donelog-2.webp'
+            'assets/images/apps/shots/donelog-2.webp',
+            'assets/images/apps/shots/donelog-3.webp',
+            'assets/images/apps/shots/donelog-4.webp'
+        ],
+        shotAlts: [
+            '“작은 하루도 영화처럼” — 갓생로그 홈 화면',
+            '“추억을 짧은 브이로그로 가볍게 넘겨보세요” — 세로 영상 피드',
+            '“하루 50초면 충분해요, 오늘을 영상으로 남기세요” — 기록 화면',
+            '“나만 보고 싶은 우스꽝스런 사진들, 걱정하지 마세요” — 기기에만 저장'
         ],
         features: [
             '할 일 완료마다 3초 클립 촬영',
@@ -96,7 +112,19 @@ const TEAMHYEOK_APPS = [
         detail: false,
         shots: [
             'assets/images/apps/shots/dare30-1.webp',
-            'assets/images/apps/shots/dare30-2.webp'
+            'assets/images/apps/shots/dare30-2.webp',
+            'assets/images/apps/shots/dare30-3.webp',
+            'assets/images/apps/shots/dare30-4.webp',
+            'assets/images/apps/shots/dare30-5.webp',
+            'assets/images/apps/shots/dare30-6.webp'
+        ],
+        shotAlts: [
+            '작심 한달 첫 화면 — “새로운 도전을 시작해볼까요?”',
+            '캐릭터 고르기 — 코인으로 새 친구 만나기',
+            '매일 일기쓰기 1일차 — 잔디밭과 캐릭터의 응원',
+            '오늘의 도전 기록 — 소감과 사진 남기기',
+            '홈 화면 위젯으로 보는 도전',
+            '“어떤 도전?” — 도전 고르기'
         ],
         features: [
             '7·30·365일 챌린지 기간 선택',
@@ -144,7 +172,15 @@ const TEAMHYEOK_APPS = [
         detail: false,
         shots: [
             'assets/images/apps/shots/aeiou-jp-1.webp',
-            'assets/images/apps/shots/aeiou-jp-2.webp'
+            'assets/images/apps/shots/aeiou-jp-2.webp',
+            'assets/images/apps/shots/aeiou-jp-3.webp',
+            'assets/images/apps/shots/aeiou-jp-4.webp'
+        ],
+        shotAlts: [
+            '동네 지도 — 역 앞, 상점가, 카페를 골라 일본어 회화 시작',
+            '카페 장면 — 바리스타의 말을 듣고 대답 고르기',
+            '라멘집 장면 — 뜻과 읽는 법 힌트 보기',
+            '회화책 — 상황별 표현 모아 보기'
         ],
         features: [
             '획순 가이드·실시간 채점으로 가나 쓰기',
@@ -172,7 +208,17 @@ const TEAMHYEOK_APPS = [
         detail: false,
         shots: [
             'assets/images/apps/shots/study-timer-1.webp',
-            'assets/images/apps/shots/study-timer-2.webp'
+            'assets/images/apps/shots/study-timer-2.webp',
+            'assets/images/apps/shots/study-timer-3.webp',
+            'assets/images/apps/shots/study-timer-4.webp',
+            'assets/images/apps/shots/study-timer-5.webp'
+        ],
+        shotAlts: [
+            '“순공만 남기는 공부 타이머” — 오늘 순공 시간과 목표 링',
+            '“자리 비움까지 감지하는 순공 타이머” — 카메라 자리 감지',
+            '“쌓이는 공부 기록, 한눈에 보는 통계” — 공부 통계',
+            '“과목별로 나눠서 순공 기록” — 과목 고르기',
+            '“공부가 끝나면 바로 리포트” — 세션 리포트'
         ],
         features: [
             '카메라 자리 감지로 순공 시간 자동 측정',
@@ -198,7 +244,17 @@ const TEAMHYEOK_APPS = [
         detail: false,
         shots: [
             'assets/images/apps/shots/please-sleep-1.webp',
-            'assets/images/apps/shots/please-sleep-2.webp'
+            'assets/images/apps/shots/please-sleep-2.webp',
+            'assets/images/apps/shots/please-sleep-3.webp',
+            'assets/images/apps/shots/please-sleep-4.webp',
+            'assets/images/apps/shots/please-sleep-5.webp'
+        ],
+        shotAlts: [
+            '“7시에 일어나야 한다면 몇 시에 자야 할까?” — 추천 취침 시간 계산',
+            '“잘 시간 놓치기 전에 미리 알려줘요” — 잠금화면 알림',
+            '“23:15에 자면 7시에 더 가볍게” — 기상 시간에 맞춘 취침 시간',
+            '“잠들기 좋은 소리까지 조용히 준비했어요” — 수면 사운드',
+            '“기분 좋은 아침을 부드럽게 시작해요” — 기상 알람'
         ],
         features: [
             '기상 시간 기반 추천 취침 시간 계산',
@@ -224,9 +280,18 @@ const TEAMHYEOK_APPS = [
         detail: false,
         shots: [
             'assets/images/apps/shots/nyangnyang-tuner-1.webp',
-            'assets/images/apps/shots/nyangnyang-tuner-2.webp'
+            'assets/images/apps/shots/nyangnyang-tuner-2.webp',
+            'assets/images/apps/shots/nyangnyang-tuner-3.webp',
+            'assets/images/apps/shots/nyangnyang-tuner-4.webp',
+            'assets/images/apps/shots/nyangnyang-tuner-5.webp'
         ],
-        shotsLandscape: true,
+        shotAlts: [
+            '“고양이가 알려주는 정확한 음정” — 튜너 화면',
+            '“보컬만 쏙 빼고 내 파트만 연습” — 곡 연습',
+            '“어려운 구간만 반복해서 연습” — 구간 연습',
+            '“드럼 백킹으로 박자감 쑥쑥” — 메트로놈',
+            '“반주에 맞춰 내 연주 녹음” — 연주 녹음'
+        ],
         features: [
             '실시간 음정·피치 표시',
             '센트 단위 정밀 크로매틱 튜닝',
@@ -251,7 +316,15 @@ const TEAMHYEOK_APPS = [
         detail: false,
         shots: [
             'assets/images/apps/shots/sojung-filter-1.webp',
-            'assets/images/apps/shots/sojung-filter-2.webp'
+            'assets/images/apps/shots/sojung-filter-2.webp',
+            'assets/images/apps/shots/sojung-filter-3.webp',
+            'assets/images/apps/shots/sojung-filter-4.webp'
+        ],
+        shotAlts: [
+            '“여름의 따뜻함을 일상 사진에 담아보세요” — Summer 필터',
+            '“당신의 일상 속에 자연을 담아보세요” — Stroll 필터',
+            '“깊고 고요한 어둠, 잉크처럼 담아내세요” — Ink 필터',
+            '“감성을 손끝으로, 보정은 더 직관적으로” — 보정 화면'
         ],
         features: [
             '산책·여름·소중·기억·새벽 5가지 필름 필터',
@@ -277,6 +350,22 @@ const TEAMHYEOK_APPS = [
         page: 'https://yusulga.com/',
         external: true,
         detail: false,
+        shots: [
+            'assets/images/apps/shots/yusulga-1.webp',
+            'assets/images/apps/shots/yusulga-2.webp',
+            'assets/images/apps/shots/yusulga-3.webp',
+            'assets/images/apps/shots/yusulga-4.webp',
+            'assets/images/apps/shots/yusulga-5.webp',
+            'assets/images/apps/shots/yusulga-6.webp'
+        ],
+        shotAlts: [
+            '“전국 주짓수 대회 일정.”',
+            '“대회 정보부터 공식 접수까지.”',
+            '“지금 어디서 접수 중일까?” — 지역별 접수 현황 지도',
+            '“우리 동네 주짓수 체육관.” — 체육관 지도',
+            '“매트 밖의 대화.” — 커뮤니티',
+            '“관장님과 게임처럼 찾기.” — 체육관 찾기'
+        ],
         features: [],
         keywords: '유술가들, 주짓수 커뮤니티, 레슬링, 유도, 그래플링, 스파링 파트너, 주짓수 대회, BJJ, 팀혁'
     },
@@ -328,10 +417,20 @@ const TEAMHYEOK_APPS = [
         external: true,
         detail: false,
         shots: [
-            'assets/images/apps/shots/sagi-camera-1.jpg',
-            'assets/images/apps/shots/sagi-camera-2.jpg',
-            'assets/images/apps/shots/sagi-camera-3.jpg',
-            'assets/images/apps/shots/sagi-camera-4.jpg'
+            'assets/images/apps/shots/sowa-filter-1.webp',
+            'assets/images/apps/shots/sowa-filter-2.webp',
+            'assets/images/apps/shots/sowa-filter-3.webp',
+            'assets/images/apps/shots/sowa-filter-4.webp',
+            'assets/images/apps/shots/sowa-filter-5.webp',
+            'assets/images/apps/shots/sowa-filter-6.webp'
+        ],
+        shotAlts: [
+            '“우리가 사랑한 분위기.” — 필름 필터를 고르는 화면',
+            '“하나의 장면, 네 가지 무드.” — 한 장면에 필터 네 개',
+            '“시간이 묻어나는 필름 효과.” — 남산타워 사진 전후 비교',
+            '“그날이 다 지나간 것은 아닙니다.” — 노을 사진 편집',
+            '“빛과 색, 원하는 만큼.” — 빛과 색 보정',
+            '“내가 만든 사진을, 갤러리로”'
         ],
         features: ['촬영 화면에 미리 입혀지는 필름 프리뷰', '올드폰·필름·디카 등 다양한 감성 룩', '보정 없이 찍기만 하면 완성되는 사진', '감성 팩으로 골라 쓰는 수십 가지 필터'],
         keywords: '사기카메라, 사기필터, SAGI, 소와필터, SOWA, 필름 카메라, 필터 카메라, 감성 필터, 팀혁'
@@ -352,9 +451,20 @@ const TEAMHYEOK_APPS = [
         external: true,
         detail: false,
         shots: [
-            'assets/images/apps/shots/jomooljomool-1.jpg',
-            'assets/images/apps/shots/jomooljomool-2.jpg',
-            'assets/images/apps/shots/jomooljomool-3.jpg'
+            'assets/images/apps/shots/jomooljomool-1.webp',
+            'assets/images/apps/shots/jomooljomool-2.webp',
+            'assets/images/apps/shots/jomooljomool-3.webp',
+            'assets/images/apps/shots/jomooljomool-4.webp',
+            'assets/images/apps/shots/jomooljomool-5.webp',
+            'assets/images/apps/shots/jomooljomool-6.webp'
+        ],
+        shotAlts: [
+            '조물조물 종합 게임 센터',
+            '“물 정렬, 같은 색끼리 쏙!”',
+            '“블록, 한 번에 몇 줄?”',
+            '“고양이 디펜스, 필살기 한 방!”',
+            '“키보드, 손끝에 착, 도각!”',
+            '“왁스볼, 꾹 눌러서 팡!”'
         ],
         features: ['왁뿌볼·또각이·말랑이 세 가지 촉감 놀이', '손끝으로 톡톡 터지는 짜릿한 손맛', '리듬처럼 콤보를 쌓는 타건 재미', '뽑기 없이 모으는 수집의 재미'],
         keywords: '조물조물, 왁뿌볼, 말랑이, 또각이, 촉감 놀이, 스트레스 해소, 팀혁'
@@ -375,9 +485,14 @@ const TEAMHYEOK_APPS = [
         external: true,
         detail: false,
         shots: [
-            'assets/images/apps/shots/geuljaengideul-1.jpg',
-            'assets/images/apps/shots/geuljaengideul-2.jpg',
-            'assets/images/apps/shots/geuljaengideul-3.jpg'
+            'assets/images/apps/shots/geuljaengideul-1.webp',
+            'assets/images/apps/shots/geuljaengideul-2.webp',
+            'assets/images/apps/shots/geuljaengideul-3.webp'
+        ],
+        shotAlts: [
+            '글쟁이들 — 짧은 글을 넘겨 읽는 화면',
+            '글쟁이들 — 떠오른 문장을 쓰는 화면',
+            '글쟁이들 — 내 글을 모아 두는 서재'
         ],
         features: ['세로 스와이프로 넘겨 읽는 숏폼 글 피드', '감정별로 고르는 감성 글귀', '명조 활자와 따뜻한 종이 무드', '좋아요·저장, 내 글 작성까지'],
         keywords: '글쟁이들, 감성 글귀, 짧은 글, 숏폼, 글 피드, 팀혁'
@@ -410,13 +525,17 @@ const TEAMHYEOK_APPS = [
             'assets/images/apps/shots/yesulgadeul-1.webp',
             'assets/images/apps/shots/yesulgadeul-2.webp',
             'assets/images/apps/shots/yesulgadeul-3.webp',
-            'assets/images/apps/shots/yesulgadeul-4.webp'
+            'assets/images/apps/shots/yesulgadeul-4.webp',
+            'assets/images/apps/shots/yesulgadeul-5.webp',
+            'assets/images/apps/shots/yesulgadeul-6.webp'
         ],
         shotAlts: [
-            '예술가들 홈 화면 — 음악·미술·문학 분야별 접수 중인 공모와 7일 안에 마감되는 공모 달력',
-            '공모 찾기 목록 — 공모마다 D-day, 마감일, 상금, 참가비, 나이·지역 조건을 한눈에 표시',
-            '공모 상세 화면 — 상금, 지원 대상, 신인 참가 가능, 저작권 창작자 유지, AI 사용 불가 같은 조건을 공고 원문 기준으로 정리',
-            '공모를 저장하면 뜨는 마감 알림 안내 — 마감 3일 전·전날·당일 아침 9시에 알림'
+            '“음악·미술·문학 공모를 한곳에” — 예술가들 홈 화면',
+            '“D-day와 상금을 목록에서 바로” — 공모 찾기',
+            '“지원 조건은 공고 원문 그대로” — 공모 상세',
+            '“마감 전에 알려 드려요” — 마감 알림',
+            '“알림을 누르면 그 공모로” — 저장한 공모',
+            '“마감일을 캘린더에 바로” — 캘린더에 넣기'
         ],
         features: [
             '공모전·콩쿠르·신춘문예·레지던시를 분야·유형·조건으로 찾기',
@@ -455,13 +574,17 @@ const TEAMHYEOK_APPS = [
             'assets/images/apps/shots/kkangtong-phone-1.webp',
             'assets/images/apps/shots/kkangtong-phone-2.webp',
             'assets/images/apps/shots/kkangtong-phone-3.webp',
-            'assets/images/apps/shots/kkangtong-phone-4.webp'
+            'assets/images/apps/shots/kkangtong-phone-4.webp',
+            'assets/images/apps/shots/kkangtong-phone-5.webp',
+            'assets/images/apps/shots/kkangtong-phone-6.webp'
         ],
         shotAlts: [
-            '깡통폰 글자 위젯을 놓은 iPhone 홈 화면 — 메시지·사진·캘린더 같은 앱 이름만 글자로 보임',
-            '깡통폰을 연 화면 — 시계와 내가 고른 앱 이름만 보이고, 이름을 누르면 그 앱이 열림',
-            '위젯 스타일 고르기 — 다크·라이트·피처폰 중에서 선택',
-            '상황별 앱 목록 — 개인·업무·주말 목록을 만들어 두고 바꿔 쓰기'
+            '“아이콘 없이, 이름만.” — 꽃 사진 위에 앱 이름만 남은 홈 화면',
+            '“내 사진 위에” — 장미 사진 위의 글자 위젯',
+            '“자주 쓰는 앱만 남겨요” — 앱 고르기',
+            '“이름만 누르면 열려요” — 고사리 사진 위의 글자 위젯',
+            '“상황마다 다른 앱 목록” — 개인·업무·주말 목록',
+            '“잠깐 멀어지고 싶을 때” — 디톡스 타이머'
         ],
         features: [
             '앱 이름만 글자로 남기는 위젯 (6페이지 · 페이지당 9개)',
@@ -497,14 +620,12 @@ const TEAMHYEOK_APPS = [
         shots: [
             'assets/images/apps/shots/hyeokmyeonggadeul-1.webp',
             'assets/images/apps/shots/hyeokmyeonggadeul-2.webp',
-            'assets/images/apps/shots/hyeokmyeonggadeul-3.webp',
-            'assets/images/apps/shots/hyeokmyeonggadeul-4.webp'
+            'assets/images/apps/shots/hyeokmyeonggadeul-3.webp'
         ],
         shotAlts: [
-            '혁명가들 홈 화면 — 다가오는 집회 수, 집회 찾기 버튼, 오늘·내일·이번 주말 바로가기와 날짜별 집회 수',
-            '집회 찾기 — 언제·어디서·어떤 주제인지 차례로 골라 일정을 좁히는 화면',
-            '날짜별 일정 목록 — 시각, 행사 종류, 장소, 주최 단체와 주제 태그',
-            '행사 상세 화면 — 일시·장소, 네이버 지도·카카오맵, 주최 측 공지 출처, 캘린더에 넣기와 공유'
+            '“오늘은 어디서 집회가 열릴까?” — 날짜별 전국 일정',
+            '“시청역 주변 일정, 날짜별로 한눈에” — 장소별 일정',
+            '“한 주의 일정을 출처와 함께 복사” — 주간 일정 브리핑'
         ],
         features: [
             '17개 시·도 지역과 누가·무엇을 주제로 나눈 전국 일정',
@@ -546,8 +667,8 @@ const TEAMHYEOK_APPS = [
             'assets/images/apps/shots/sajupinggye-4.webp'
         ],
         shotAlts: [
-            '사주핑계 홈 화면 — “오늘의 나쁜 일, 당신 탓이 아니에요” 문구와 열두 지지가 그려진 사주 카드',
-            '오늘 탭 — 오늘의 기운과 오늘 써도 되는 핑계, 넣어 둘 핑계',
+            '사주핑계 홈 화면 — “오늘의 나쁜 일, 당신 탓이 아니에요”',
+            '오늘 탭 — 오늘의 기운과 오늘 써도 되는 핑계',
             '시험 핑계 — 이번 시험에서 나를 방해하는 운명적 요소를 풀어 주는 카드',
             '내 성격 사주 — 네 기둥의 음양 짜임으로 읽는 성격 풀이'
         ],

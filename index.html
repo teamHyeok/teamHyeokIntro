@@ -40,7 +40,7 @@
     <link rel="preload" as="font" type="font/woff2" href="assets/fonts/GmarketSansBold.woff2" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap">
     <link rel="stylesheet" href="assets/css/main.css?v=20261224">
-    <link rel="stylesheet" href="assets/css/sea.css?v=20261227">
+    <link rel="stylesheet" href="assets/css/sea.css?v=20261228">
     <!-- The home page opens as a voyage. Any hash (#list, #apps, #about) or a browser
          without WebGL2 gets the list page instead. Ads load on the list page only,
          so none is ever covered by the sea. -->
@@ -546,12 +546,12 @@
         </main>
     </div>
 
-    <script src="assets/data/apps.js?v=20261109b"></script>
+    <script src="assets/data/apps.js?v=20261228"></script>
     <script>
         // the voyage and the list page never run at the same time
         if (window.thSea) {
             document.querySelector('.page-frame').inert = true;
-            import('./assets/js/sea/sea.js?v=20261227').then(function (m) { return m.start(); }).catch(function (e) {
+            import('./assets/js/sea/sea.js?v=20261228').then(function (m) { return m.start(); }).catch(function (e) {
                 console.error(e); location.hash = 'list';
             });
         } else {
