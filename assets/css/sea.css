@@ -185,12 +185,17 @@
 }
 .sea-port svg:last-child,.sea-marker svg { width:15px; }
 .sea-controls .sea-helm {
+    position:relative; overflow:visible; cursor:ew-resize; -webkit-touch-callout:none;
     width:74px; height:74px; border-radius:50%; padding:9px; touch-action:none; flex:none;
     border:1px solid #ffdd9399; box-shadow:0 0 0 3px #121021bb,inset 0 0 0 4px #ffdd9314;
 }
-.sea-helm svg { width:100%; height:100%; color:var(--gold); stroke-width:2.1; }
-.sea-helm:active { background:#362541; }
-.sea.is-free .sea-helm:not(:active) { animation: helm-show 1.5s 2; }
+.sea-helm svg { width:100%; height:100%; color:var(--gold); stroke-width:2.1; rotate:var(--rudder,0deg); }
+.sea-controls .sea-helm.is-steering { background:#362541; border-color:var(--gold); scale:1; }
+.sea-helm.is-steering::after {
+    content:''; position:absolute; inset:-11px; pointer-events:none; rotate:var(--rudder);
+    background:radial-gradient(circle at 50% 6px,#fff7d4 3px,#ffbd4f 3.5px 4.5px,transparent 5px);
+    filter:drop-shadow(0 1px 2px #161329);
+}
 @keyframes helm-show { 35% {rotate:20deg} 65% {rotate:-20deg} }
 .sea .sea-marker { position:absolute; translate:-50% -50%; gap:3px; isolation:isolate; background:none; border:none; box-shadow:none; }
 .sea-marker::before { content:''; background:var(--glass); border:var(--edge); position:absolute; inset:6px 0; border-radius:22px; z-index:-1; }
@@ -208,11 +213,6 @@
 .sea__card h2 { font-size:clamp(32px,7vw,80px); }
 .sea__card p { margin:7px 0 12px; }
 .sea__card p:empty { display:none; }
-.sea.is-trapped .sea-controls { display:flex; justify-content:flex-end; }
-.sea.is-trapped .sea-map,.sea.is-trapped .sea-port { display:none; }
-.sea.is-trapped .sea-helm { background:radial-gradient(circle,#151429 61%,transparent 63%),conic-gradient(var(--gold) var(--escape),var(--glass) 0); }
-.sea.is-trapped .sea-helm::before { content:'키를 꾹 돌려요'; position:absolute; bottom:79px; color:var(--gold); font-size:14px; text-shadow:0 1px 5px #080722; }
-.sea.is-trapped .sea__card h2 { margin-bottom:14px; text-shadow:0 2px 9px #10081f; }
 .sea.is-focus .sea__foot { display:none; }
 .sea.is-focus .sea-compass { display:none; }
 .sea .sea__ids a { display:inline-flex; align-items:center; }
@@ -268,11 +268,6 @@
     .sea__bar { gap:4px; }
     .sea-route { top:var(--top); }
     .sea:has(.sea-route:not([hidden])).is-free .sea-compass { display:none; }
-    .sea.is-trapped .sea__foot { bottom:var(--bottom); }
-}
-
-@media (prefers-reduced-motion:reduce) {
-    .sea.is-free .sea-helm:not(:active) { animation:none; }
 }
 
 /* Keep the close action reachable while browsing long sheets. */
@@ -322,7 +317,6 @@
     background:#141328dd; color:#ffe6ae; font-size:13px; border-radius:13px;
     font-weight:600; padding:6px 9px; pointer-events:none; line-height:1.15;
 }
-.sea.is-learning.is-free .sea-helm:not(:active) { animation:none; }
 .sea.is-learning .sea-helm svg { animation:helm-show 1.5s 3; }
 .sea__card h2,.sea__card p { text-shadow:0 2px 6px #0b0b23c9; }
 .sea .sea-marker { font-size:14px; }

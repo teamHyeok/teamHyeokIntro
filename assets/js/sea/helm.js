@@ -1,4 +1,4 @@
-import { mapControls } from './atlas.js?v=20270117';
+import { mapControls } from './atlas.js?v=20270120';
 import { M } from './geom.js';
 
 const lines={
@@ -92,25 +92,39 @@ export function controls(root,boat,actions){
         marker.style.left=clamp((1+x)*innerWidth/2,margin,innerWidth-margin)+'px';
         marker.style.top=clamp((1-y)*innerHeight/2+Math.max(24,.05*innerHeight),88,innerHeight-124)+'px';
     }
-    let rudder=0,hold=null,prev='',last=-1,metres='';
-    const steer=x=>{
-        rudder=Math.abs(x)<.10?0:clamp(x,-1,1);
-        if(rudder)actions.takeOver();
-    };
+    let rudder=0,hold=null,dragged=false,prev='',last=-1,metres='';
+    const steer=()=>rudder||Number(keys.has('d'))-Number(keys.has('a'));
     helm.onpointerdown=e=>{
+        if(hold||e.button!==0||!actions.enabled())return;
         root.classList.remove('is-learning');
-        const r=helm.getBoundingClientRect();
-        hold=e.pointerId;
-        helm.setPointerCapture(hold);
-        steer((e.clientX-r.left-r.width*.5)/32);
+        // The point the thumb lands on is neutral. Ignore vertical drift.
+        hold={id:e.pointerId,x:e.clientX,span:e.pointerType==='mouse'?56:44};
+        dragged=false;
+        helm.setPointerCapture(hold.id);
     };
     helm.onpointermove=e=>{
-        if(hold!==e.pointerId)return;
-        const r=helm.getBoundingClientRect();
-        steer((e.clientX-r.left-r.width*.5)/32);
+        if(hold?.id!==e.pointerId)return;
+        if(e.pointerType==='mouse'&&!(e.buttons&1))return drop();
+        const dx=e.clientX-hold.x;
+        // Leave room for a full turn even when grabbing the outer edge.
+        const edge=dx>0?innerWidth-hold.x:hold.x;
+        const span=clamp(edge-6,14,hold.span);
+        const amount=clamp((Math.abs(dx)-3)/(span-3),0,1);
+        rudder=Math.sign(dx)*amount*(.5+.5*amount);
+        if(rudder&&!dragged){
+            dragged=true;
+            actions.takeOver();
+        }
     };
-    helm.onlostpointercapture=helm.onpointercancel=helm.onpointerup=()=>{hold=null;steer(0);};
-    helm.onclick=e=>{if(!e.detail||Math.abs(boat.turn)<.035)actions.help();};
+    function drop(){
+        const id=hold?.id;
+        hold=null;rudder=0;
+        if(id!=null&&helm.hasPointerCapture(id))helm.releasePointerCapture(id);
+    }
+    helm.onlostpointercapture=helm.onpointercancel=helm.onpointerup=e=>{
+        if(hold?.id===e.pointerId)drop();
+    };
+    helm.onclick=e=>{if(!e.detail||!dragged)actions.help();};
     function reflectSound(on){
         const b=$('.sea__sound');
         b.innerHTML=icon(on?'sound':'mute');
@@ -125,11 +139,14 @@ export function controls(root,boat,actions){
     marker.onclick=()=>actions.touch(lastKey);
     dial.onclick=actions.center;
     nav.querySelector('button').onclick=actions.skip;
-    const reset=()=>{hold=null;rudder=0;keys.clear();};
+    const reset=()=>{drop();keys.clear();};
+    const keyName=e=>/^Key[ADWS]$/.test(e.code)?e.code[3].toLowerCase():e.key.toLowerCase();
     addEventListener('blur',reset);
+    addEventListener('pagehide',reset);
     addEventListener('keydown',e=>{
+        if(e.key==='Meta')keys.clear();
         if(e.metaKey||e.altKey||e.ctrlKey||e.isComposing)return;
-        const code=e.key.toLowerCase();
+        const code=keyName(e);
         if(e.target.closest?.('input,textarea,select,[contenteditable]')&&code!=='escape')return;
         if(code==='escape'&&!e.repeat)return actions.release();
         if(actions.camera()){
@@ -137,20 +154,22 @@ export function controls(root,boat,actions){
             return;
         }
         if(code==='p'&&!e.repeat&&actions.canShoot())return actions.photo();
-        if(actions.enabled()&&!boat.trapped&&!e.repeat){
+        if(actions.enabled()&&!e.repeat){
             if(code==='m')return actions.touch('map');
             if(code==='h')return actions.touch('harbor');
             if(code==='l')return $('.sea__sound').click();
             if(code==='r')return actions.center();
         }
         if(!actions.enabled()||!['a','d','w','s','arrowleft','arrowright','arrowup','arrowdown'].includes(code))return;
-        keys.add(code);e.preventDefault();
+        e.preventDefault();
+        if(e.repeat)return;
+        keys.add(code);
         if(code.length===1){
             actions.takeOver();
             if(code==='w'||code==='s')boat.throttle=code==='w'?2:0;
         }
     });
-    addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
+    addEventListener('keyup',e=>keys.delete(keyName(e)));
     function update(R,view,name,world){
         const bearing=Math.round(boat.heading/(Math.PI/4))+8;
         if(last!==bearing){
@@ -158,18 +177,18 @@ export function controls(root,boat,actions){
             last=bearing;
         }
         dial.style.setProperty('--angle',((boat.heading*4/Math.PI-bearing+8)*-30)+'px');
-        helm.firstElementChild.style.transform='rotate('+boat.turn*.9+'rad)';
-        helm.style.setProperty('--escape',boat.escape*360+'deg');
+        const input=steer(),active=!!hold||!!input;
+        helm.classList.toggle('is-steering',active);
+        helm.style.setProperty('--rudder',(active?input*1.2:boat.turn*.9)+'rad');
         const route=boat.auto;
-        const status=route?name(route.key):boat.returning?'바다 안쪽으로 회항 중':view==='chase'?'출항 중':'';
+        const status=route?name(route.key):view==='chase'?'출항 중':'';
         if(status!==prev){
             nav.hidden=!status;nav.firstElementChild.textContent=status;
-            nav.lastElementChild.hidden=boat.returning;
             prev=status;
         }
         const left=route?Math.ceil(route.remaining)+' m':'';
         if(left!==metres){nav.children[1].textContent=left;metres=left;}
         landmark(R,view,name,world,status);
     }
-    return {update,reset,suggest,keys,get steer(){return rudder||Number(keys.has('d'))-Number(keys.has('a'));}};
+    return {update,reset,suggest,keys,get steer(){return steer();}};
 }

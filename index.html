@@ -41,13 +41,15 @@
     <script>
         (function () {
             var gl = false;
-            try { gl = !!document.createElement('canvas').getContext('webgl2'); } catch (e) { }
+            var embedded = window.self !== window.top && window.name === 'sea-directory';
+            if (embedded) document.documentElement.classList.add('in-directory');
+            try { gl = !embedded && !!document.createElement('canvas').getContext('webgl2'); } catch (e) { }
             window.thSea = gl && !location.hash;
             if (window.thSea) {
                 document.documentElement.classList.add('sea-on');
                 var voyage = document.createElement('link');
                 voyage.rel = 'modulepreload';
-                voyage.href = 'assets/js/sea/sea.js?v=20270117';
+                voyage.href = 'assets/js/sea/sea.js?v=20270120';
                 document.head.appendChild(voyage);
                 ['storm-petrel', 'cloudbreak'].forEach(function (art) {
                     var hint = document.createElement('link');
@@ -55,7 +57,7 @@
                     hint.href = 'assets/images/sea/' + art + '.webp';
                     document.head.appendChild(hint);
                 });
-            } else {
+            } else if (!embedded) {
                 var ad = document.createElement('script');
                 ad.async = true; ad.crossOrigin = 'anonymous';
                 ad.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2370970936034063';
@@ -69,9 +71,10 @@
     <link rel="preload" as="font" type="font/woff2" href="assets/fonts/GmarketSansBold.woff2" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap">
     <link rel="stylesheet" href="assets/css/main.css?v=20261224">
-    <link rel="stylesheet" href="assets/css/sea.css?v=20270117">
-    <link rel="stylesheet" href="assets/css/atlas.css?v=20270117">
-    <link rel="stylesheet" href="assets/css/port.css?v=20270117">
+    <link rel="stylesheet" href="assets/css/sea.css?v=20270120">
+    <link rel="stylesheet" href="assets/css/atlas.css?v=20270120">
+    <link rel="stylesheet" href="assets/css/directory.css?v=20270120">
+    <link rel="stylesheet" href="assets/css/port.css?v=20270120">
 </head>
 <body class="is-loading">
     <div class="sea" id="sea">
@@ -568,11 +571,13 @@
         // the voyage and the list page never run at the same time
         if (window.thSea) {
             document.querySelector('.page-frame').inert = true;
-            import('./assets/js/sea/sea.js?v=20270117').then(function (m) { return m.start(); }).catch(function (e) {
+            import('./assets/js/sea/sea.js?v=20270120').then(function (m) { return m.start(); }).catch(function (e) {
                 console.error(e); location.hash = 'list';
             });
         } else {
-            ['main.js?v=20261109b', 'interactions.js?v=20261109b'].forEach(function (f) {
+            var scripts = ['main.js?v=20261109b'];
+            if (!document.documentElement.classList.contains('in-directory')) scripts.push('interactions.js?v=20261109b');
+            scripts.forEach(function (f) {
                 document.write('<script src="assets/js/' + f + '"><\/script>');
             });
         }
