@@ -40,10 +40,55 @@
     <link rel="preload" as="font" type="font/woff2" href="assets/fonts/GmarketSansBold.woff2" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap">
     <link rel="stylesheet" href="assets/css/main.css?v=20261224">
-    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2370970936034063"
-        crossorigin="anonymous"></script>
+    <link rel="stylesheet" href="assets/css/sea.css?v=20261227">
+    <!-- The home page opens as a voyage. Any hash (#list, #apps, #about) or a browser
+         without WebGL2 gets the list page instead. Ads load on the list page only,
+         so none is ever covered by the sea. -->
+    <script>
+        (function () {
+            var gl = false;
+            try { gl = !!document.createElement('canvas').getContext('webgl2'); } catch (e) { }
+            window.thSea = gl && !location.hash;
+            if (window.thSea) document.documentElement.classList.add('sea-on');
+            else {
+                var ad = document.createElement('script');
+                ad.async = true; ad.crossOrigin = 'anonymous';
+                ad.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2370970936034063';
+                document.head.appendChild(ad);
+            }
+            window.addEventListener('hashchange', function () { if (gl && window.thSea === !!location.hash) location.reload(); });
+        })();
+    </script>
 </head>
 <body class="is-loading">
+    <div class="sea" id="sea">
+        <canvas class="sea__canvas" aria-hidden="true"></canvas>
+        <div class="sea__shade" aria-hidden="true"></div>
+        <div class="sea__intro">
+            <h2>팀혁은<br>항해 중.</h2>
+            <p>뒤에는 우리가 만든 항구, 앞에는 아직 못 이긴 괴물들. 지금 막 떠나는 참이에요.</p>
+            <div>
+                <button class="sea-btn sea__enter" type="button">배에 오르기</button>
+                <a class="sea__skip" href="#list">목록으로 보기</a>
+            </div>
+        </div>
+        <div class="sea__tags"></div>
+        <div class="sea__card" role="status" hidden><h2></h2><p></p><button class="sea-btn" type="button"></button></div>
+        <div class="sea__bar">
+            <button class="sea-btn sea__sound" type="button" aria-pressed="true">소리 끄기</button>
+            <a class="sea-btn" href="#list">목록</a>
+        </div>
+        <div class="sea__foot">
+            <p class="sea__hint" role="status"></p>
+            <button class="sea-btn sea__back" type="button">배로 돌아가기</button>
+        </div>
+        <div class="sea__panel" role="dialog" aria-label="서비스 소개" hidden>
+            <button class="sea__close" type="button" aria-label="닫기">&times;</button>
+            <div class="sea__body"></div>
+            <button class="sea-btn sea__again" type="button" hidden></button>
+        </div>
+        <div class="sea__tip" hidden></div>
+    </div>
     <div class="loading-screen" role="status" aria-live="polite">
         <div class="loading-screen__inner">
             <span class="loading-screen__logo">TEAMHYEOK</span>
@@ -71,6 +116,7 @@
                     <span>최찬혁</span><span>최연재</span><span>임우주</span><span>신예나</span>
                 </span>
                 <nav class="nav" aria-label="Primary">
+                    <a href="./" class="nav__sea">항해하기</a>
                     <a href="#about">About</a>
                     <a href="#apps">Works</a>
                 </nav>
@@ -501,8 +547,19 @@
     </div>
 
     <script src="assets/data/apps.js?v=20261109b"></script>
-    <script src="assets/js/main.js?v=20261109b"></script>
-    <script src="assets/js/interactions.js?v=20261109b"></script>
+    <script>
+        // the voyage and the list page never run at the same time
+        if (window.thSea) {
+            document.querySelector('.page-frame').inert = true;
+            import('./assets/js/sea/sea.js?v=20261227').then(function (m) { return m.start(); }).catch(function (e) {
+                console.error(e); location.hash = 'list';
+            });
+        } else {
+            ['main.js?v=20261109b', 'interactions.js?v=20261109b'].forEach(function (f) {
+                document.write('<script src="assets/js/' + f + '"><\/script>');
+            });
+        }
+    </script>
     <!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "55b749929b84457693b15d46b55032e4"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
 </html>

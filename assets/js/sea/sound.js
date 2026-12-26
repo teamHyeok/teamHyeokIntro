@@ -1,0 +1,48 @@
+/** sound.js — every noise of the voyage, made with WebAudio (no files). */
+let ac = null, out = null, on = true;
+const boot = () => {
+    if (!ac) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; ac = new C(); out = ac.createGain(); out.gain.value = on ? .5 : 0; const k = ac.createDynamicsCompressor(); out.connect(k); k.connect(ac.destination); }
+    if (ac.state === 'suspended') ac.resume(); return ac;
+};
+const env = (g, t, a, peak, d) => { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); };
+const osc = (type, f, t, a, peak, d, f2) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + a + d); env(g, t, a, peak, d); o.connect(g); g.connect(out); o.start(t); o.stop(t + a + d + .05); return o; };
+let nb = null;
+const noise = (t, a, peak, d, type = 'bandpass', f = 1200, q = 1, f2) => {
+    if (!nb) { nb = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); const x = nb.getChannelData(0); for (let i = 0; i < x.length; i++) x[i] = Math.random() * 2 - 1; }
+    const s = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = nb; s.loop = true; b.type = type; b.frequency.setValueAtTime(f, t); if (f2) b.frequency.exponentialRampToValueAtTime(f2, t + a + d); b.Q.value = q;
+    env(g, t, a, peak, d); s.connect(b); b.connect(g); g.connect(out); s.start(t, Math.random()); s.stop(t + a + d + .05);
+};
+const pluck = (f, t, v = .5, d = 1.6) => { [1, 2, 3, 4].forEach((k, i) => osc('triangle', f * k, t, .004, v / (k * k), d / k)); noise(t, .001, v * .3, .02, 'highpass', 2500); };
+const LIB = {
+    meow: t => { const o = ac.createOscillator(), b = ac.createBiquadFilter(), g = ac.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(440, t); o.frequency.linearRampToValueAtTime(700, t + .13); o.frequency.linearRampToValueAtTime(440, t + .5); b.type = 'bandpass'; b.Q.value = 3; b.frequency.setValueAtTime(900, t); b.frequency.linearRampToValueAtTime(1900, t + .16); b.frequency.linearRampToValueAtTime(700, t + .52); env(g, t, .06, .8, .5); o.connect(b); b.connect(g); g.connect(out); o.start(t); o.stop(t + .7); pluck(110, t + .62, .5, 2); },
+    boot: t => { osc('square', 880, t, .003, .08, .1); noise(t + .15, .05, .1, .5, 'bandpass', 3000, 8); noise(t + 1.1, .5, .3, .5, 'bandpass', 500, 1, 4200); },
+    bell: t => [523.25, 1046.5, 1569.7, 2793].forEach((f, i) => osc('sine', f, t, .004, .22 / (i + 1), 2.2 / (i * .5 + 1))),
+    chime: t => [659.3, 830.6, 987.8, 1318.5, 1661.2].forEach((f, i) => osc('sine', f, t + i * .11, .01, .13, 1.6)),
+    horn: t => [110, 164.8, 220].forEach((f, i) => { osc('sawtooth', f, t, .18, .07, 1.3); osc('sine', f, t, .18, .16, 1.4); }),
+    frog: t => [0, .26, .62].forEach((d, i) => { for (let k = 0; k < 7; k++) osc('sawtooth', 150 + i * 26, t + d + k * .022, .003, .17, .016, 95); }),
+    gull: t => [0, .3, .52].forEach((d, i) => { const o = osc('sawtooth', 1250 - i * 120, t + d, .04, .05, .22, 780); o.detune.linearRampToValueAtTime(260, t + d + .1); }),
+    roar: t => { osc('sawtooth', 62, t, .25, .3, 1.6, 38); osc('sawtooth', 67, t, .3, .24, 1.6, 41); noise(t, .22, .55, 1.5, 'bandpass', 260, 1.2, 120); noise(t + .1, .3, .2, 1.1, 'bandpass', 900, 3, 420); },
+    whale: t => { osc('sine', 196, t, .5, .22, 1.2, 330); osc('sine', 330, t + 1.5, .3, .2, 1.6, 174); osc('sine', 392, t + .2, .5, .07, 1.4, 660); },
+    cannon: t => { osc('sine', 120, t, .003, .9, .42, 34); noise(t, .002, .8, .3, 'lowpass', 900, .7, 120); },
+    hit: t => { osc('sine', 84, t, .004, .8, .5, 30); noise(t, .004, .55, .7, 'bandpass', 500, .6, 140); }
+};
+/* the sea itself: two slow swells of noise and a few warm chords that never quite repeat */
+let ambient = null;
+const CH = [[146.8, 220, 277.2, 370], [123.5, 185, 293.7, 370], [98, 196, 246.9, 370], [110, 220, 277.2, 329.6]];
+function chords() {
+    if (!ac || !ambient) return; const t = ac.currentTime + .05, c = CH[ambient.i++ % CH.length];
+    if (on && !document.hidden) { c.forEach((f, i) => { const o = ac.createOscillator(), b = ac.createBiquadFilter(), g = ac.createGain(); o.type = 'triangle'; o.frequency.value = f; o.detune.value = (i - 1.5) * 4; b.type = 'lowpass'; b.frequency.value = 760; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.045, t + 2.6); g.gain.linearRampToValueAtTime(0, t + 8.6); o.connect(b); b.connect(g); g.connect(out); o.start(t); o.stop(t + 8.8); });
+        const m = c.map(f => f * 2).concat(c[1] * 4); [0, 1.4, 2.1, 3.8, 5.2].forEach(d => { if (Math.random() < .62) osc('sine', m[Math.floor(Math.random() * m.length)], t + d, .02, .05, 2.4); }); }
+    setTimeout(chords, 7000);
+}
+export const sound = {
+    get on() { return on; },
+    unlock: () => boot(),
+    set(v) { on = v; if (ac) out.gain.value = v ? .5 : 0; },
+    sea() {
+        if (ambient || !boot()) return; ambient = { i: 0 }; noise(ac.currentTime, .01, .0002, .01);
+        [[420, .055, .09], [900, .024, .13]].forEach(([f, v, r]) => { const s = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(), l = ac.createOscillator(), k = ac.createGain(); s.buffer = nb; s.loop = true; b.type = 'lowpass'; b.frequency.value = f; g.gain.value = v; l.frequency.value = r; k.gain.value = v * .6; l.connect(k); k.connect(g.gain); s.connect(b); b.connect(g); g.connect(out); s.start(); l.start(); });
+        chords();
+    },
+    play(name) { if (!on || !LIB[name] || !boot()) return; LIB[name](ac.currentTime + .01); }
+};
