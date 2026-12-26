@@ -6,26 +6,28 @@ export const bearing = (a,b) => Math.atan2(b.x-a.x,a.z-b.z);
 export const distance = (a,b) => Math.hypot(b.x-a.x,b.z-a.z);
 const clamp = (x,l,h) => Math.min(h,Math.max(l,x));
 const forward = (p,h,d) => ({x:p.x+Math.sin(h)*d, z:p.z-Math.cos(h)*d});
-const centre = {x:0,z:-237};
-const rates = [0,6.5,24];
-const radii = { // arrival, hull clearance
-    giant:[430,275], snobs:[48,32], root:[91,72], frog:[62,29], yusulga:[68,33],
-    angler:[44,22], kraken:[90,52], serpent:[124,74], whale:[122,0], jelly:[89,0]
+const rates = [0,3.8,15];
+// Distance for a deliberate visit, minimum hull clearance on a plotted
+// course, then the more generous stand-off while cruising freely.
+const radii = {
+    giant:[790,420,1110], snobs:[66,48,76], root:[182,154,175],
+    frog:[91,62,171], yusulga:[95,64,171], angler:[72,52,114],
+    kraken:[136,97,183], serpent:[210,179,254], whale:[125,0,0], jelly:[89,0,0]
 };
 export function chart(W,wide=false){
-    // Keep the moonlit channel open between the two companion ships.
-    W.mons.giant.pos=[wide?-136:0,-26,-915];
-    W.mons.giant.yaw=wide?.15:0;
-    W.mons.angler.pos=[110,0,-119];
-    W.mons.jelly.pos=[91,68,-276];
-    W.mons.kraken.pos=[-130,0,-285];
-    W.mons.serpent.pos=[226,0,-322];
-    W.frog.pos=[48,0,-135];
-    W.yusul.pos=[-51,0,-145];
+    W.mons.giant.pos=[wide?-165:0,-26,-1450];
+    W.mons.giant.yaw=wide?.12:0;
+    W.mons.angler.pos=[231,0,-255];
+    W.mons.jelly.pos=[117,78,-456];
+    W.mons.kraken.pos=[-234,0,-412];
+    W.mons.serpent.pos=[404,0,-530];
+    W.mons.whale.pos=[-452,196,-471];
+    W.frog.pos=[96,0,-283];
+    W.yusul.pos=[-96,0,-283];
     const places={};
-    for(const [key,[reach,r]] of Object.entries(radii)){
+    for(const [key,[reach,r,clearance]] of Object.entries(radii)){
         const o=key==='frog'?W.frog:key==='yusulga'?W.yusul:W.mons[key];
-        places[key]={key,x:o.pos[0],z:o.pos[2],reach,r};
+        places[key]={key,x:o.pos[0],z:o.pos[2],reach,r,clearance};
     }
     places.harbor={key:'harbor',x:0,z:W.HZ,reach:125,r:0};
     return places;
@@ -43,7 +45,7 @@ function segmentDistance(a,b,c){
 function path(start,target,reefs){
     const goal=approachPoint(target);
     const rocks=reefs.filter(o=>o!==target).map(o=>({
-        ...o,r:Math.min(o.key==='root'?109:o.r+5,distance(start,o)-.1)
+        ...o,r:Math.min(o.r+5,distance(start,o)-.1)
     }));
     const clear=(a,b)=>rocks.every(o=>segmentDistance(a,b,o)>=o.r);
     if(clear(start,goal))return [goal];
@@ -71,13 +73,22 @@ function path(start,target,reefs){
     return route;
 }
 export function voyage(places,still=false){
-    const boat={x:0,z:0,heading:0,speed:0,throttle:still?0:1,turn:0,auto:null,
-        trapped:false,returning:false,escape:0};
+    const boat={x:0,z:0,heading:0,speed:0,throttle:still?0:1,turn:0,auto:null};
     const reefs=Object.values(places).filter(o=>o.r);
-    let guard=0;
+    const flow=[0,0];
+    let departure=null;
+    // Taking the helm commits to the boat's present position. Returning
+    // from a visit instead resumes the course from before the whole trip.
     function stopRoute(){
+        departure=null;
         boat.auto=null;
+        boat.turn=0;
         boat.speed=Math.min(boat.speed,rates[boat.throttle]);
+    }
+    function depart(){
+        if(!departure)return;
+        Object.assign(boat,departure,{auto:null,turn:0});
+        departure=null;
     }
     // The chart, the compass and the pilot agree even when the straight
     // line crosses a reef or the dock is closer than the town.
@@ -89,14 +100,13 @@ export function voyage(places,still=false){
         const length=points.reduce((d,p,i)=>d+distance(i?points[i-1]:boat,p),0);
         const radius=key==='harbor'?0:Math.min(dest.reach,distance(points.at(-2)||boat,dest));
         const total=Math.max(0,length-radius);
-        return {key,points,total,remaining:total,pace:clamp(total/4.4,24,174),radius};
+        return {key,points,total,remaining:total,pace:clamp(total/4.6,26,280),radius};
     }
     function sail(key){
         const route=course(key);
         if(!route)return false;
+        departure??={...boat};
         boat.auto=route;
-        boat.trapped=boat.returning=false;
-        boat.escape=0;
         boat.speed=0;
         return true;
     }
@@ -109,10 +119,7 @@ export function voyage(places,still=false){
         }
         boat.heading=bearing(boat,p);
         boat.speed=boat.turn=0;
-        stopRoute();
-        boat.trapped=key==='root';
-        boat.returning=false;
-        boat.escape=0;
+        boat.auto=null;
         return key;
     }
     function skip(){
@@ -121,21 +128,35 @@ export function voyage(places,still=false){
         if(points.length>1)Object.assign(boat,points.at(-2));
         return finish(key);
     }
-    function depart(key){
-        const p=places[key];
-        if(p && distance(p,boat)<p.reach+6)boat.heading=bearing(p,boat);
-        if(key==='root'){
-            Object.assign(boat,forward(p,boat.heading,p.reach+10));
+    // Keep moving through the water even at the edge of the scene.
+    // Compress distance along the heading, never push the rudder sideways.
+    function cruise(dt,helm){
+        const aim=clamp(helm,-1,1)*1.08;
+        boat.turn+=(aim-boat.turn)*(1-Math.exp(-dt*(aim?15:32)));
+        if(!aim&&Math.abs(boat.turn)<.002)boat.turn=0;
+        boat.heading=wrap(boat.heading+dt*boat.turn);
+        boat.speed+=(rates[boat.throttle]-boat.speed)*(1-Math.exp(-dt*(boat.throttle?3:8)));
+        if(boat.speed<.001){boat.speed=0;return;}
+        const dx=Math.sin(boat.heading),dz=-Math.cos(boat.heading);
+        let scale=1;
+        function limit(gap,closing,span){
+            if(closing>0&&gap<span)scale=Math.min(scale,clamp(gap/(span*closing),0,1));
         }
-        boat.trapped=false;
-        boat.escape=0;
-        guard=4;
-        boat.speed=0;
+        for(const o of reefs){
+            const d=distance(boat,o);
+            const closing=((o.x-boat.x)*dx+(o.z-boat.z)*dz)/d;
+            limit(d-o.clearance,closing,o.key==='giant'?235:65);
+        }
+        limit(575-Math.abs(boat.x),dx*Math.sign(boat.x),140);
+        limit(boat.z+815,-dz,152);
+        limit(130-boat.z,dz,76);
+        const water=boat.speed*dt,travel=water*scale;
+        boat.x+=dx*travel;boat.z+=dz*travel;
+        flow[0]+=dx*(water-travel);
+        flow[1]+=dz*(water-travel);
     }
-    function tick(dt,helm){
+    function tick(dt,helm=0){
         const route=boat.auto;
-        guard=Math.max(0,guard-dt);
-        let speed=rates[boat.throttle], rudder=helm*1.55;
         if(route){
             const {key,points,pace,radius}=route,next=points[0];
             const d=distance(boat,next), final=points.length===1;
@@ -159,51 +180,7 @@ export function voyage(places,still=false){
             if(!final)route.remaining=Math.max(0,route.remaining-radius);
             return;
         }
-        const root=places.root, gap=distance(boat,root);
-        if(!guard && gap<=root.reach && !boat.trapped){
-            boat.trapped=true;boat.escape=0;
-            return 'root';
-        }
-        if(boat.trapped){
-            // The current draws the hull into an orbit. Hold either side of
-            // the wheel to break it, or use the accessible escape action.
-            boat.escape=clamp(boat.escape+dt*(Math.abs(helm)>.26?1.05:-.14),0,1);
-            const a=bearing(root,boat);
-            Object.assign(boat,forward(root,a+.18*dt,Math.max(root.r,gap-5*dt)));
-            boat.heading=wrap(a-Math.PI+.48+helm*.36);
-            if(boat.escape>=1){
-                depart('root');
-                if(!boat.throttle)boat.throttle=1;
-                return 'escaped';
-            }
-            return;
-        }
-        const radial=distance(centre,boat);
-        if(radial>615||boat.z>175)boat.returning=true;
-        if(radial<560 && boat.z<145)boat.returning=false;
-        if(boat.returning){
-            const err=wrap(bearing(boat,centre)-boat.heading);
-            rudder=clamp(2*err,-1.6,1.6);
-            speed=Math.max(9,speed*Math.max(0,Math.cos(err)));
-        }
-        boat.turn+=(rudder-boat.turn)*(1-Math.exp(-dt*11));
-        boat.heading=wrap(boat.heading+dt*boat.turn);
-        boat.speed+=(speed-boat.speed)*(1-Math.exp(-dt*2.7));
-        Object.assign(boat,forward(boat,boat.heading,boat.speed*dt));
-        if(!guard && gap<121 && boat.speed>.05){
-            Object.assign(boat,forward(boat,bearing(boat,root),dt*(121-gap)*.36));
-        }
-        for(const o of reefs){
-            if(distance(boat,o)<o.r)Object.assign(boat,forward(o,bearing(o,boat),o.r));
-        }
-        if(!guard && boat.speed>.1){
-            for(const key of ['snobs','giant','harbor','frog','yusulga','angler','kraken','serpent','whale','jelly']){
-                const p=places[key];
-                const threshold=key==='jelly'||key==='whale'?p.reach*.62:
-                    key==='harbor'||key==='snobs'||key==='giant'?p.reach:p.r+4;
-                if(distance(boat,p)<=threshold && Math.abs(wrap(bearing(boat,p)-boat.heading))<1.48)return finish(key);
-            }
-        }
+        cruise(dt,helm);
     }
-    return {boat,course,sail,skip,stopRoute,depart,tick,finish};
+    return {boat,flow,course,sail,skip,stopRoute,depart,tick,finish};
 }

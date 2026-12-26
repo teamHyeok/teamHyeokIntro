@@ -277,7 +277,7 @@ void main(){ vec2 w=vec2(fb(v+.2,6.),fb(v+.7,6.))*.09; o=vec4(fb(v,5.),wo(v+w,11
 /* glowing motes and petals */
 const DOTV = `#version 300 es
 layout(location=0) in vec4 aA; uniform mat4 uVP; uniform vec3 uEye; uniform float uT, uPx; uniform vec2 uGo; out float vK; out float vA; out float vR;
-void main(){ float kind=step(.62,aA.w); vec3 p=aA.xyz*vec2(120.,kind>.5?26.:15.).xyx; p.z+=uGo.y*(kind>.5?1.6:1.)+uT*(kind>.5?3.4:0.); p.x+=(kind>.5?uT*1.1:0.)+sin(uT*.6+aA.w*80.)*1.6; p.y+=sin(uT*.5+aA.w*50.)*1.2+(kind>.5?-uT*.5:uT*.35);
+void main(){ float kind=step(.62,aA.w); vec3 p=aA.xyz*vec2(120.,kind>.5?26.:15.).xyx; p.xz-=uGo*(kind>.5?1.6:1.); p.z+=uT*(kind>.5?3.4:0.); p.x+=(kind>.5?uT*1.1:0.)+sin(uT*.6+aA.w*80.)*1.6; p.y+=sin(uT*.5+aA.w*50.)*1.2+(kind>.5?-uT*.5:uT*.35);
   p.x=mod(p.x-uEye.x+60.,120.)-60.; p.z=mod(p.z-uEye.z+60.,120.)-60.; float H=kind>.5?26.:15.; p.y=mod(p.y,H); vA=smoothstep(0.,2.,p.y)*smoothstep(H,H-4.,p.y)*smoothstep(1.5,5.,length(p.xz))*smoothstep(60.,40.,length(p.xz)); p.xz+=uEye.xz; vec4 c=uVP*vec4(p,1.); gl_Position=c; gl_PointSize=clamp(uPx*(kind>.5?.17:.15)*(.6+fract(aA.w*37.)*.8)/c.w,1.6,60.); vK=kind; vR=uT*(1.+fract(aA.w*91.)*2.)+aA.w*70.; }`;
 const DOTF = `#version 300 es
 precision highp float; in float vK; in float vA; in float vR; out vec4 o; uniform vec3 uMoonCol, uLow; uniform float uDotA;
