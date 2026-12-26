@@ -2,18 +2,18 @@
  * sea.js — runs the voyage: the camera, the helm, what happens when something is touched.
  * Product texts and links come from assets/data/apps.js.
  */
-import { Renderer } from './render.js?v=20270120';
+import { Renderer } from './render.js?v=20270121';
 import { M, V } from './geom.js';
 import { PALETTES } from './sky.js?v=20270107';
 import { buildWorld } from './world.js?v=20270107';
 import { sound } from './sound.js?v=20270108';
-import { chart, voyage, bearing } from './navigation.js?v=20270120';
-import { wildlife } from './wildlife.js?v=20270120';
+import { chart, voyage, bearing } from './navigation.js?v=20270121';
+import { wildlife } from './wildlife.js?v=20270121';
 import { fitDeck } from './deck.js?v=20270112';
-import { cameraTools } from './photo.js?v=20270120';
-import { directory } from './directory.js?v=20270120';
-import { ports } from './port.js?v=20270120';
-import { controls, destinations, visit } from './helm.js?v=20270120';
+import { cameraTools } from './photo.js?v=20270121';
+import { directory } from './directory.js?v=20270121';
+import { ports } from './port.js?v=20270121';
+import { controls, destinations, visit } from './helm.js?v=20270121';
 
 const PI = Math.PI, qs = new URLSearchParams(location.search), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const root = document.getElementById('sea'), $ = s => root.querySelector(s), canvas = $('.sea__canvas'), panel = $('.sea__panel'), tip = $('.sea__tip');
@@ -191,7 +191,7 @@ function restoreView(){
     courseView=null;
 }
 function takePhoto(){
-    if(state==='intro'||photo.view||(!panel.hidden&&focus!=='map'))return;
+    if(state==='intro'||browser.active||photo.view||(!panel.hidden&&focus!=='map'))return;
     if(focus==='map'){clearScene();mode('free');}
     savedView={yaw,pitch,zoom,zoomGoal,hourKey,palFrom,palT};
     remember();helm.reset();hideTip();silence();
@@ -239,7 +239,7 @@ function release(event){
     if(state==='intro')return;
     if(photo.view)return endPhoto(event);
     const was=focus;
-    const resume=boat.auto&&was;
+    const resume=!!(boat.auto&&was);
     if(!resume){
         tour=[];
         nav.depart();
@@ -270,7 +270,9 @@ function skip(){
 function sail(key,rest=[]){
     if(!nav.sail(key)){hint('항로를 찾을 수 없어요');return;}
     rememberView();tour=rest;
-    clearScene();center();remember();mode('free');
+    clearScene();remember();mode('free');
+    yaw=pitch=0;
+    zoom=zoomGoal=Math.min(1,courseView.zoomGoal);
     sound.play('bell');
     if(still)skip();
 }
@@ -346,13 +348,13 @@ function buildSays() {
     SAYS.snobs.forEach((x, i) => says.push({ k: 'snobs', i, at: () => { const p = W.cast.people[i], m = W.mons.snobs.m; return M.pt(m, p.mouth).slice(0, 3); } })); SAYS.root.forEach((x, i) => says.push({ k: 'root', i, at: () => M.pt(W.mons.root.m, W.cast.mouth.root).slice(0, 3) }));
     says.forEach(q => { q.b = el('p', 'sea__say sea__say--' + q.k, SAYS[q.k][q.i]); q.b.style.visibility = 'hidden'; box.append(q.b); });
 }
-/** from the deck one voice at a time; up close they all talk over each other, if the screen has room */
+/** Alternate the speakers so their balloons remain distinct when zoomed out. */
 function speak() {
     const w = innerWidth, h = innerHeight; for (const q of says) {
         const n = SAYS[q.k].length, here = focus === q.k, s = here ? t - focusT - .1 : t; let on = false;
-        if (here) on = s > 0 && (q.k === 'snobs' && !portrait() ? s > q.i * .9 : q.k === 'root' && s > 2 ? q.i === (s % 7 < 2.4 ? 0 : 1) : Math.floor(s / 2.4) % n === q.i);
+        if (here) on = s > 0 && (q.k === 'root' && s > 2 ? q.i === (s % 7 < 2.4 ? 0 : 1) : Math.floor(s / 2.4) % n === q.i);
         if (on) { const p = q.at(), v = M.pt(R.VP, p); let x = (v[0] * .5 + .5) * w, y = (.5 - v[1] * .5) * h; on = v[3] > 0 && x > 30 && x < w - 30 && y > 60 && y < h;
-            if (on) { const bw = q.bw || (q.bw = q.b.offsetWidth), lift = here && q.k === 'snobs' && !portrait() ? [18, 92, 18, 92][q.i] : 14, X = clamp(x - bw / 2, 10, w - bw - 10); q.b.style.setProperty('--tail', clamp(x - X, 18, bw - 18) + 'px'); q.b.style.setProperty('--long', lift + 'px'); q.b.style.transform = `translate(${X}px,${Math.max(70, y - q.b.offsetHeight - lift)}px)`; } }
+            if (on) { const bw = q.bw || (q.bw = q.b.offsetWidth), lift = q.k==='snobs'?24:14, X = clamp(x - bw / 2, 10, w - bw - 10); q.b.style.setProperty('--tail', clamp(x - X, 18, bw - 18) + 'px'); q.b.style.setProperty('--long', lift + 'px'); q.b.style.transform = `translate(${X}px,${Math.max(70, y - q.b.offsetHeight - lift)}px)`; } }
         if (on !== q.on) { if (on && q.k === "snobs") say(q.i); q.on = on; q.b.style.visibility = on ? '' : 'hidden'; q.b.classList.toggle('is-on', on); }
     }
 }
@@ -444,6 +446,7 @@ function bind(){
     root.addEventListener('wheel',e=>{
         if(browser.active||!panel.hidden||state==='intro')return;
         e.preventDefault();
+        hideTip();hot=0;
         const pixels=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?innerHeight:1);
         zoomTo(zoomGoal*Math.exp(-pixels*(e.ctrlKey?.01:.002)));
     },{passive:false});
@@ -586,7 +589,7 @@ function step(dt){
 }
 const introView = () => { const k = Math.min(1, t / 9), p = portrait(); const e = p ? [-4 + k * 2, 5.4, 44 - k * 5] : [-10.5 + k * 2.4, 5.2, 35 - k * 4]; return { eye: e, dir: dirOf(p ? .02 : -.04 + k * .02, p ? .1 : .14), fov: p ? 1.02 : .92, ox: 0 }; };
 function draw(){
-    const h=boat.heading,s=[boat.x,boat.z,Math.cos(h),-Math.sin(h)],z=[3.7,29,8,view==='hidden'?0:clamp(boat.speed/6.5,0,1)];
+    const h=boat.heading,s=[boat.x,boat.z,Math.cos(h),-Math.sin(h)],z=[3.7,29,8,view==='hidden'?0:clamp(boat.speed/3.8,0,1)];
     for(const o of [W.frog,W.yusul]){
         s.push(o.pos[0],o.pos[2],Math.cos(o.yaw),Math.sin(o.yaw));z.push(...o.size,1);
     }

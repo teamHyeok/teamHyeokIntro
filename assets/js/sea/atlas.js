@@ -1,4 +1,4 @@
-import { bearing, wrap } from './navigation.js?v=20270120';
+import { bearing, wrap } from './navigation.js?v=20270121';
 
 // Distort long stretches of open water so the chart stays readable on a phone.
 const width=340,height=238;
@@ -116,7 +116,11 @@ export function mapControls(box,nav,places,name,touch,sail,release,visited,photo
     const throttle=document.createElement('div'),deck=document.createElement('div');
     throttle.className='atlas-speed';deck.className='atlas-deck';
     ['정지','순항','전속'].forEach((v,i)=>{
-        const b=button(v,()=>{boat.throttle=i;release();});
+        const b=button(v,()=>{
+            boat.throttle=i;
+            if(boat.auto)nav.stopRoute();
+            release();
+        });
         b.setAttribute('aria-pressed',boat.throttle===i);
         throttle.append(b);
     });
