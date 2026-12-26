@@ -2,14 +2,20 @@
  * sea.js — runs the voyage: the camera, the helm, what happens when something is touched.
  * Product texts and links come from assets/data/apps.js.
  */
-import { Renderer } from './render.js?v=20261229';
+import { Renderer } from './render.js?v=20270117';
 import { M, V } from './geom.js';
-import { PALETTES } from './sky.js';
-import { buildWorld } from './world.js?v=20261229';
-import { sound } from './sound.js?v=20261229';
+import { PALETTES } from './sky.js?v=20270107';
+import { buildWorld } from './world.js?v=20270107';
+import { sound } from './sound.js?v=20270108';
+import { chart, voyage, distance, bearing } from './navigation.js?v=20270117';
+import { wildlife } from './wildlife.js?v=20270117';
+import { fitDeck } from './deck.js?v=20270112';
+import { cameraTools } from './photo.js?v=20270117';
+import { ports } from './port.js?v=20270117';
+import { controls, destinations, visit } from './helm.js?v=20270117';
 
 const PI = Math.PI, qs = new URLSearchParams(location.search), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const root = document.getElementById('sea'), $ = s => root.querySelector(s), canvas = $('.sea__canvas'), panel = $('.sea__panel'), tagsEl = $('.sea__tags'), tip = $('.sea__tip');
+const root = document.getElementById('sea'), $ = s => root.querySelector(s), canvas = $('.sea__canvas'), panel = $('.sea__panel'), tip = $('.sea__tip');
 const LIST = TEAMHYEOK_APPS, APPS = Object.fromEntries(LIST.map(a => [a.slug, a]));
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), lerp = (a, b, t) => a + (b - a) * t, ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2, near = a => { a = a % (2 * PI); return a > PI ? a - 2 * PI : a < -PI ? a + 2 * PI : a; };
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x) e.textContent = x; return e; };
@@ -18,7 +24,7 @@ const el = (t, c, x) => { const e = document.createElement(t); if (c) e.classNam
 const MONS = {
     kraken: ['마감 크라켄', '25일이 지나면 다리를 하나씩 올려요.', [34, 14, 98], 27, .86, -14],
     serpent: ['수정 요청 바다뱀', '하나를 고치면 저쪽에서 또 올라와요.', [-96, 22, 150], 44, .86, -92],
-    giant: ['삶', '무지막지한 삶아 덤벼라', [104, 62, 600], 198, .74, 0, 1.1],
+    giant: ['삶', '무지막지한 삶아 덤벼라', [0, 62, 600], 198, .74, 0, 1.1],
     whale: ['번아웃 고래', '크고 조용해요. 등에 타면 쉬었다 갈 수 있어요.', [40, -60, 175], 0, .8],
     angler: ['알림 아귀', '불빛만 잠깐 보려다 세 시간이 가요.', [-5, 7, 38], 8, .8],
     jelly: ['버그 해파리', '한 마리를 잡으면 두 마리가 떠올라요.', [6, -30, 120], 10, .85],
@@ -36,8 +42,17 @@ const SAYS = { snobs: ['적당히 살아 그냥..', '지팔자 지가 꼬네 ~',
 const HITS = ['맞았는데 꿈쩍도 안 해요.', '이쪽을 봤어요.', '조금 물러났어요.', '화난 것 같아요.', '오늘은 봐준대요.'];
 
 /* ---------- state ---------- */
-let R, W, state = 'intro', t = 0, last = 0, yaw = 0, pitch = .03, heading = 0, turn = 0, wheelA = 0, steer = null, speed = 8, hourKey = 'dusk', pal = null, palFrom = null, palT = 1, go = [0, 0], drag = null, focus = null, area = null, fade = 0, flash = {}, shoot = 0, nextShoot = 6, ball = null, hot = 0, zoom = 1, seen = false, hits = 0, focusT = 0;
-const EYE = [0, 4.02, 6.5], cam = { eye: [-9, 5, 34], dir: [0, 0, -1], up: [0, 1, 0], fov: .8, ox: 0, oy: 0 }; let shot = null; // {from, to(), k, d}
+let R,W,nav,boat,places,helm,showDeck,fauna,photo;
+let savedView=null,tour=[],whaleRide=false,jellyLight=-10,rideStart=0;
+const continuation=el('button','sea-btn sea-next');
+continuation.hidden=true;
+$('.sea__foot').append(continuation);
+continuation.onclick=()=>sail(tour[0],tour.slice(1));
+let state='intro',focus=null,focusT=0,t=0,last=0,yaw=0,pitch=0,zoom=1,wheelA=0;
+let hourKey='dusk',pal,palFrom,palT=1,shoot=0,nextShoot=6,ball=null,hits=0;
+let launch=0,drag=null,hot=0,view='ship',approach=0;
+const go=[0,0],flash={};
+const cam={eye:[0,5,34],dir:[0,0,-1],up:[0,1,0],fov:1,ox:0,oy:0};
 const portrait = () => innerWidth < innerHeight * .85, wide = () => innerWidth >= 860, dirOf = (y, p) => [Math.sin(y) * Math.cos(p), Math.sin(p), -Math.cos(y) * Math.cos(p)];
 
 const mixPal = (a, b, k) => { const o = {}; for (const n in a) o[n] = Array.isArray(a[n]) ? a[n].map((v, i) => lerp(v, b[n][i], k)) : lerp(a[n], b[n], k); o.L = V.norm(o.L); return o; };
@@ -47,25 +62,40 @@ const waveAt = (x, z) => { const k = Math.exp(-Math.hypot(x - cam.eye[0], z - ca
 const float = (x, z, a, L, w, amt = 1) => { const f = [Math.sin(-a), -Math.cos(-a)], r = [Math.cos(-a), Math.sin(-a)], q = L * .36, b = waveAt(x + f[0] * q, z + f[1] * q), s = waveAt(x - f[0] * q, z - f[1] * q), p = waveAt(x - r[0] * w, z - r[1] * w), o = waveAt(x + r[0] * w, z + r[1] * w); return M.mul(M.mul(M.t(x, (b + s) * .5 * amt, z), M.ry(a)), M.mul(M.rx(Math.atan2(b - s, q * 2) * amt), M.rz(Math.atan2(o - p, w * 2) * amt * .8))); };
 
 /* ---------- camera shots ---------- */
-const deck = () => { const e = M.pt(W.me.m, EYE).slice(0, 3); return { eye: e, dir: dirOf(yaw + heading, pitch), fov: (portrait() ? 1.16 : .96) / zoom, ox: 0 }; };
-const side = () => wide() ? .3 : 0, low = () => wide() ? 0 : .42;
+function deck(){
+    const h=boat.heading,k=approach,compact=!wide(),tall=portrait();
+    const rocking=still?0:.003*Math.sin(t*1.15);
+    if(photo.view==='sea'){
+        return {eye:[boat.x,5.5,boat.z],dir:dirOf(h+yaw,pitch+.065+approach*.2),fov:(tall?1.12:.95)/zoom};
+    }
+    if(view==='chase'){
+        const d=tall?59+k*8:70;
+        const angle=h+yaw;
+        const x=boat.x-5*Math.cos(angle)-d*Math.sin(angle),z=boat.z-5*Math.sin(angle)+d*Math.cos(angle);
+        return {eye:[x,tall?20-k*5:24,z],dir:dirOf(angle+.039,(tall?-.031:.025)+rocking+k*.19+pitch),fov:((tall?1.12:.95)-.19*k)/zoom};
+    }
+    const eye=M.pt(W.me.m,compact?[0,4.38,1.1]:[0,4.08,6.5]).slice(0,3);
+    const tilt=tall?.048:compact?-.055:.018;
+    return {eye,dir:dirOf(yaw+h,pitch+tilt+rocking+k*.20),fov:((tall?1.19:1)-.18*k)/zoom};
+}
+const HARBOR=()=>({eye:[-6,16,119],dir:dirOf(PI,portrait()?-.14:.03),fov:.95});
 const at = (eye, look, fov) => ({ eye, dir: V.norm(V.sub(look, eye)), fov, ox: 0 });
-const HARBOR = () => { const p = portrait(); return { eye: [0, p ? 30 : 25, W.HZ - (p ? 150 : 124)], dir: dirOf(PI + (area ? area.y : 0), -.02 + (area ? area.p : 0)), fov: p ? 1 : .84, ox: 0 }; };
 const views = {
-    me: deck, harbor: HARBOR,
-    pc: () => { const m = M.mul(W.me.m, W.pcM); return at(M.pt(m, [0, 1.24, portrait() ? 1.65 : 1.12]).slice(0, 3), M.pt(m, [0, 1.222, .14]).slice(0, 3), .7); },
-    // things on our own deck, seen from just in front of them
-    thing: (m, y, d, f) => { const k = portrait() ? 1.45 + (f - .8) : 1, o = M.mul(W.me.m, m); return at(M.pt(o, [d * .12, y + .12, d * k]).slice(0, 3), M.pt(o, [0, y, 0]).slice(0, 3), f); },
     app: s => { const g = W.signs[s], k = portrait() ? 1.55 : 1; return at([g.x + 3, g.y + 1.5, g.z - 25 * k], [g.x, g.y - .6, g.z], .84); },
     ship: (o, h, d) => { const p = o.pos, n = V.norm([p[0], 0, p[2]]), k = portrait() ? 1.5 : 1, r = [-n[2], 0, n[0]]; return at([p[0] - n[0] * d * k + r[0] * d * .2, h * .62, p[2] - n[2] * d * k + r[2] * d * .2], [p[0], h, p[2]], .86); },
     mon: k => { const [, , off, up, f, , tall] = MONS[k], o = W.mons[k]; if (!off) return deck(); const p = o.pos, z = portrait() ? tall || 1.35 : 1; const x = tall ? z : 1;
-        // the whirlpool never quite lets you hold still
-        if (k === 'root' && !still) { const s = t - focusT, near = 1 - .2 * (1 - Math.exp(-s * .16)), a = Math.sin(s * .21) * .2; const c = Math.cos(a), d = Math.sin(a), q = off[0] * z * near, w = off[2] * z * near; return at([p[0] + q * c - w * d, off[1] * near + Math.sin(s * .9) * .8, p[2] + q * d + w * c], [p[0], up, p[2]], f); }
+        if(k==='whale'&&whaleRide){
+            const m=o.m,eye=M.pt(m,[2,36,53]).slice(0,3);
+            const target=V.add(W.mons.giant.pos,[0,198,0]);
+            return at(eye,target,portrait()?1.14:.92);
+        }
+        // Keep the ship in the foreground while the current pulls it in.
+        if(k==='root'&&!still){
+            const a=bearing(places.root,boat),c=Math.cos(a),d=Math.sin(a);
+            return at([p[0]+169*d,69,p[2]-169*c],[p[0]+5*c,1,p[2]+5*d],.98);
+        }
         return at([p[0] + off[0] * x, Math.max(3, p[1] + off[1]), p[2] + off[2] * z], [p[0] + (MONS[k][5] || 0), p[1] + up, p[2]], f); }
 };
-function fly(view, d = 1.9) { shot = { from: { eye: cam.eye.slice(), dir: cam.dir.slice(), fov: cam.fov, ox: cam.ox, oy: cam.oy }, view, k: still ? 1 : 0, d }; }
-const later = (s, f) => setTimeout(f, still ? 60 : s * 1000);
-
 /* ---------- panel ---------- */
 const link = (href, text, main) => { const a = el('a', 'sea-btn' + (main ? ' sea-btn--main' : ''), text); a.href = href; if (/^https?:/.test(href)) { a.target = '_blank'; a.rel = 'noopener'; } return a; };
 function linksOf(a) {
@@ -80,9 +110,33 @@ function linksOf(a) {
     if (a.detail && a.page) out.push([a.page, '자세히 보기']);
     return out;
 }
-let back = null;
-function openPanel(fill, again, kind = 'app') { const box = $('.sea__body'); box.replaceChildren(); fill(box); panel.dataset.kind = kind; panel.setAttribute('aria-label', box.querySelector('h2').textContent); const b = $('.sea__again'); b.hidden = !again; b.textContent = again ? again[0] : ''; b.onclick = again ? again[1] : null; if (panel.hidden) back = document.activeElement; panel.hidden = false; panel.scrollTop = 0; requestAnimationFrame(() => requestAnimationFrame(() => panel.classList.add('is-open'))); root.classList.add('is-focus'); $('.sea__close').focus({ preventScroll: true }); }
-function closePanel() { panel.classList.remove('is-open'); panel.hidden = true; if (panel.dataset.kind === 'media') { $('.sea__body').replaceChildren(); sound.duck(false); } root.classList.remove('is-focus'); if (back && back.isConnected) back.focus({ preventScroll: true }); back = null; }
+let back=null;
+function openPanel(fill,again,kind='app'){
+    const box=$('.sea__body');
+    panel.dataset.kind=kind;
+    box.replaceChildren();
+    fill(box);
+    panel.setAttribute('aria-label',box.querySelector('h2').textContent);
+    const b=$('.sea__again');
+    b.hidden=!again;
+    b.textContent=again?again[0]:'';
+    b.onclick=again?again[1]:null;
+    if(panel.hidden)back=document.activeElement;
+    panel.hidden=false;
+    panel.scrollTop=0;
+    panel.classList.add('is-open');
+    root.classList.add('is-focus');
+    $('.sea__close').focus({preventScroll:true});
+}
+function closePanel(){
+    panel.classList.remove('is-open');
+    panel.hidden=true;
+    if(panel.dataset.kind==='media')sound.duck(false);
+    $('.sea__body').replaceChildren();
+    root.classList.remove('is-focus');
+    if(back?.isConnected)back.focus({preventScroll:true});
+    back=null;
+}
 function appPanel(a) { openPanel(box => { box.append(el('h2', 'sea__name', a.name), el('p', 'sea__line', a.tagline)); const act = el('div', 'sea__links'); linksOf(a).forEach(([h, x], i) => act.append(link(h, x, !i))); box.append(act); if (a.shots && a.shots.length) { const s = el('div', 'sea__shots'); a.shots.slice(0, 3).forEach((u, i) => { const im = el('img'); im.src = u; im.alt = (a.shotAlts || [])[i] || `${a.name} 화면 ${i + 1}`; im.loading = 'lazy'; s.append(im); }); box.append(s); } }); }
 const insta = id => `https://www.instagram.com/${id}/`, num = n => n.toLocaleString('ko-KR');
 function channelPanel(c) {
@@ -94,7 +148,7 @@ function channelPanel(c) {
     }, null, 'media'); sound.duck(true);
 }
 /** public Instagram numbers only: see scripts/generate-insta.js */
-let board = null;
+let board = null, boardFailed = false;
 function boardPanel(d) {
     openPanel(box => {
         const two = el('dl', 'sea__two'); [['조회·노출', d.views], ['팔로워', d.followers]].forEach(([k, v]) => { const g = el('div'); g.append(el('dt', '', k), el('dd', '', num(v))); two.append(g); }); const max = d.apps[0].followers, list = el('ul', 'sea__bars'), [, mo, da] = d.date.split('-').map(Number);
@@ -107,60 +161,166 @@ const card = $('.sea__card');
 function showCard(name, line, act) { card.querySelector('h2').textContent = name; card.querySelector('p').textContent = line; const b = card.querySelector('button'); b.hidden = !act; if (act) { b.textContent = act[0]; b.onclick = act[1]; } card.hidden = false; card.classList.remove('is-on'); void card.offsetWidth; card.classList.add('is-on'); }
 const hideCard = () => { card.hidden = true; card.classList.remove('is-on'); };
 
-/* ---------- touching things ---------- */
-function touch(key) {
-    if (!key || state === 'intro' || state === 'leaving') return; hot = 0; hideTip();
-    if (key.startsWith('app:')) return openApp(key.slice(4));
-    if (key === 'yusulga') { sound.play('horn'); focus = key; closePanel(); hideCard(); fly(() => { const v = views.ship(W.yusul, 17, 66); v.ox = side(); v.oy = -low(); return v; }); later(.9, () => focus === 'yusulga' && appPanel(APPS.yusulga)); return mode('focus'); }
-    if (key === 'harbor') return harbor();
-    if (key === 'frog') { sound.play('horn'); focus = key; fly(() => views.ship(W.frog, 16, 52)); showCard('개구리 해적단', '우리 옆을 나란히 가요. 노래는 저쪽이 더 잘해요.', ['인사하기', () => { sound.play('frog'); flash.frog = .5; W.frog.hop = t; }]); return mode('focus'); }
-    if (CHANNELS[key]) { const g = key === 'guitar'; sound.play(g ? 'strum' : 'boot'); focus = key; hideCard(); fly(() => { const v = views.thing(g ? W.guitarM : W.tvM, g ? .8 : .86, g ? 2.3 : 1.95, .8); v.ox = side(); v.oy = -low() * 1.7; return v; }, 1.3); later(.8, () => focus === key && channelPanel(CHANNELS[key])); return mode('focus'); }
-    if (key === 'board') { sound.play('bell'); focus = key; hideCard(); fly(() => { const v = views.thing(W.boardM, .54, portrait() ? 4 : 2.5, .8); v.ox = side(); v.oy = -low() * 1.7; return v; }, 1.3); later(.8, () => focus === key && board && boardPanel(board)); return mode('focus'); }
-    if (key === 'pc') return computer();
-    if (key === 'cat') { sound.play('meow'); W.cat.t = t; return; }
-    if (key === 'wheel') { hint('키를 잡고 옆으로 끌어 보세요'); return; }
-    if (MONS[key]) { focus = key; focusT = t; sound.play({ whale: 'whale', jelly: 'whale', snobs: 'scoff', root: 'abyss', giant: 'life' }[key] || 'roar'); if (!SAYS[key]) flash[key] = .35; if (MONS[key][2]) fly(() => views.mon(key), key === 'giant' ? 2.6 : 2.1); showCard(MONS[key][0], MONS[key][1], ['대포 쏘기', () => fire(key)]); return mode('focus'); }
+const NAMES = { harbor: '서비스 항구', frog: '개구리 해적단', yusulga: '유술가들', pc: '컴퓨터', cat: '고양이', wheel: '키', snobs: '작은 섬', root: '소용돌이', guitar: '기타', tv: 'TV', board: '인스타 성과판' };
+const name=id=>NAMES[id]||MONS[id]?.[0];
+let speakLine=null;
+function silence(){
+    if(speakLine)window.speechSynthesis?.cancel();
+    speakLine=null;
 }
-function openApp(slug) { const a = APPS[slug]; if (!a) return; hideCard(); if (slug === 'yusulga' && !area) return touch('yusulga'); sound.play('bell'); focus = 'app:' + slug; const far = !area; if (far) area = { y: 0, p: 0 }; fly(() => { const v = views.app(slug); v.ox = side(); v.oy = -low(); return v; }, far ? 2.4 : 1.2); later(far ? 1.5 : .55, () => focus === 'app:' + slug && appPanel(a)); mode('focus'); }
-function harbor() { sound.play('gull'); focus = 'harbor'; area = { y: 0, p: 0 }; closePanel(); hideCard(); fly(HARBOR, 2.5); mode('focus'); hint('간판을 누르면 그 가게로 가요'); }
-function computer() { if (state === 'leaving') return; $('.sea__hint').classList.remove('is-on'); sound.play('boot'); focus = 'pc'; closePanel(); hideCard(); fly(views.pc, 1.5); mode('leaving'); later(1.55, () => { leaving = t; later(.75, () => { location.hash = 'list'; }); }); }
-let leaving = 0;
-function mode(s) { state = s; root.classList.toggle('is-free', s === 'free'); root.classList.toggle('is-away', s === 'focus'); syncTags(); $('.sea__back').textContent = focus && focus.startsWith('app:') ? '항구 보기' : '배로 돌아가기'; }
-function release() {
-    if (state !== 'focus') return; closePanel(); hideCard();
-    if (focus && focus.startsWith('app:') && area) { focus = 'harbor'; fly(HARBOR, 1.2); mode('focus'); return; }
-    area = null; focus = null; fly(deck, 1.9); mode('free');
+function say(i){
+    if(!sound.on||!window.speechSynthesis||document.hidden)return;
+    const voices=speechSynthesis.getVoices().filter(v=>v.lang.startsWith('ko')&&v.localService);
+    if(!voices.length)return;
+    const line=new SpeechSynthesisUtterance(SAYS.snobs[i]);
+    line.lang='ko-KR';line.voice=voices[i%voices.length];
+    line.pitch=[1.04,.79,1.21,.94][i];line.rate=1.08;line.volume=.68;
+    speakLine=line;speechSynthesis.speak(line);
 }
+function center(){yaw=pitch=0;zoom=1;}
+function takePhoto(){
+    if(state==='intro'||photo.view||(!panel.hidden&&focus!=='map'))return;
+    if(focus==='map'){clearScene();mode('free');}
+    savedView={yaw,pitch,zoom,hourKey,palFrom,palT};
+    remember();helm.reset();hideTip();silence();
+    photo.open(state==='focus'?'hidden':boat.auto||launch?'chase':'bow');
+}
+function endPhoto(event){
+    photo.close();
+    ({yaw,pitch,zoom,hourKey,palFrom,palT}=savedView);
+    root.dataset.sky=hourKey;
+    savedView=null;helm.reset();
+    if(boat.auto||state==='focus'){
+        if(event?.type==='popstate')remember();
+    }else if(event?.type!=='popstate')unwind();
+}
+function mode(s){
+    state=s;
+    root.classList.toggle('is-free',s==='free');
+    root.classList.toggle('is-away',s==='focus');
+    root.classList.toggle('is-trapped',boat.trapped);
+    $('.sea__back').textContent=boat.trapped?'빠져나오기':'배로 돌아가기';
+    if(s==='focus'&&panel.hidden)$('.sea__back').focus({preventScroll:true});
+}
+// At most one history entry per trip. Reopening a sheet while back() is
+// pending must not make that delayed popstate dismiss the new sheet.
+let unwinding=false,reopened=false;
+function remember(){
+    if(unwinding){reopened=true;return;}
+    if(!history.state?.voyage)history.pushState({voyage:true},'');
+}
+function unwind(){
+    reopened=false;
+    if(!unwinding&&history.state?.voyage){
+        unwinding=true;
+        history.back();
+    }
+}
+function clearScene(){
+    root.classList.remove('is-learning');
+    launch=0;hot=0;hideTip();silence();hideCard();
+    continuation.hidden=true;whaleRide=false;jellyLight=-10;
+    if(!panel.hidden)closePanel();
+    focus=null;ball=null;W.shot.hide=true;
+    $('.sea__hint').classList.remove('is-on');
+}
+function release(event){
+    if(state==='intro')return;
+    if(photo.view)return endPhoto(event);
+    tour=[];
+    const was=focus;
+    if(places[was])nav.depart(was);
+    nav.stopRoute();
+    clearScene();mode('free');
+    if(event?.type!=='popstate')unwind();
+    if(was&&!document.activeElement.closest('.sea__bar,.sea-controls'))$('.sea-map').focus({preventScroll:true});
+}
+function takeOver(){
+    if(root.classList.contains('is-learning'))root.classList.remove('is-learning');
+    if(!takeOver.used){
+        try { localStorage.setItem('sea.learned','1'); } catch {}
+        takeOver.used=true;
+    }
+    if(boat.auto||launch){release();center();}
+    if(!boat.throttle)boat.throttle=1;
+}
+function skip(){
+    if(boat.auto)arrive(nav.skip());
+    else {launch=0;center();}
+}
+function sail(key,rest=[]){
+    if(!nav.sail(key)){hint('항로를 찾을 수 없어요');return;}
+    tour=rest;
+    clearScene();center();remember();mode('free');
+    sound.play('bell');
+    if(still)skip();
+}
+function arrive(id){
+    if(id==='escaped'){helm.reset();release();hint('소용돌이에서 빠져나왔어요');return;}
+    clearScene();center();remember();helm.reset();focus=id;focusT=t;
+    if(places[id])visit(id);
+    if(id==='harbor'){
+        sound.play('gull');
+        openPanel(box=>{
+            box.append(el('h2','sea__name','서비스 항구'));
+            ports(box,LIST);
+        },null,'harbor');
+    }else if(id==='map'){
+        openPanel(box=>{
+            box.append(el('h2','sea__name','목적지'));
+            destinations(box,nav,places,name,touch,sail,release,takePhoto);
+        },null,'map');
+    }else if(id==='frog'){
+        sound.play('horn');
+        showCard('개구리 해적단','우리 옆을 나란히 가요. 노래는 저쪽이 더 잘해요.',['인사하기',()=>{
+            sound.play('frog');flash.frog=.5;W.frog.hop=t;
+        }]);
+    }else if(id==='yusulga'||id.startsWith('app:')){
+        sound.play('horn');appPanel(APPS[id==='yusulga'?id:id.slice(4)]);
+    }else if(CHANNELS[id]){
+        sound.play(id==='guitar'?'strum':'boot');channelPanel(CHANNELS[id]);
+    }else if(id==='board'){
+        sound.play('bell');
+        if(board)boardPanel(board);
+        else openPanel(box=>box.append(el('h2','sea__name','인스타 성과판'),el('p','sea__line',boardFailed?'성과판을 불러오지 못했어요.':'공개된 숫자를 불러오는 중이에요.')),null,'board');
+    }else if(MONS[id]){
+        sound.play(({whale:'whale',jelly:'whale',snobs:'scoff',root:'abyss',giant:'life'})[id]||'roar');
+        let action=['대포 쏘기',()=>fire(id)];
+        if(id==='whale')action=['등에 타기',()=>{
+            whaleRide=!whaleRide;rideStart=t;
+            sound.play('whale');
+            card.querySelector('button').textContent=whaleRide?'고래 바라보기':'등에 타기';
+        }];
+        if(id==='jelly')action=['불 밝혀 보기',()=>{
+            jellyLight=t;shoot=.001;sound.play('chime');
+        }];
+        showCard(MONS[id][0],MONS[id][1],action);
+    }
+    if(tour.length&&panel.hidden&&!boat.trapped){
+        continuation.textContent='다음 · '+name(tour[0])+' ›';
+        continuation.hidden=false;
+    }
+    mode('focus');
+}
+function touch(id){
+    if(!id||state==='intro'||photo.view)return;
+    tour=[];
+    hot=0;hideTip();
+    if(id==='pc'){sound.play('boot');location.hash='list';return;}
+    if(id==='cat'){sound.play('meow');W.cat.t=t;helm.suggest();return;}
+    if(id==='wheel'){help();return;}
+    if(id==='harbor'){nav.finish(id);arrive(id);return;}
+    if(places[id])return sail(id);
+    if(id==='map'||CHANNELS[id]||id==='board'||(id.startsWith('app:')&&APPS[id.slice(4)])){
+        nav.stopRoute();arrive(id);
+    }else if(id==='shark')arrive(id);
+}
+function help(){hint('키를 좌우로 끌어 배를 돌려요');}
 function fire(key) {
     if (ball) return; const o = W.mons[key], to = o ? V.add(o.pos, [0, (MONS[key][3] || 6) * .8, key === 'angler' ? 8 : 0]) : V.add(cam.eye, V.mul(cam.dir, 90)); sound.play('cannon'); const a = V.add(cam.eye, V.add(V.mul(cam.dir, 6), [2.5, -4, 0])); ball = { a, to, key, t, d: clamp(V.len(V.sub(to, a)) / 190, .5, 1.5) };
 }
 function hint(s) { const h = $('.sea__hint'); h.textContent = s; h.classList.add('is-on'); clearTimeout(hint.t); hint.t = setTimeout(() => h.classList.remove('is-on'), 4200); }
 function hideTip() { tip.hidden = true; }
-
-/* ---------- tags: where to look ---------- */
-const TAGS = [['harbor', '서비스 항구', () => [0, 66, W.HZ + 30]], ['frog', '개구리 해적단', () => V.add(W.frog.pos, [0, 46, 0])], ['yusulga', '유술가들', () => V.add(W.yusul.pos, [0, 48, 0])], ['pc', '컴퓨터', () => M.pt(M.mul(W.me.m, W.pcM), [0, 1.78, 0]).slice(0, 3)], ['tv', 'TV', () => M.pt(M.mul(W.me.m, W.tvM), [0, 1.62, 0]).slice(0, 3)], ['guitar', '기타', () => M.pt(M.mul(W.me.m, W.guitarM), [0, 1.62, 0]).slice(0, 3)], ['giant', '삶', () => V.add(W.mons.giant.pos, [0, 388, 0])], ['snobs', '작은 섬', () => V.add(W.mons.snobs.pos, [0, -9, 0])], ['root', '소용돌이', () => V.add(W.mons.root.pos, [0, -14, 0])]];
-const tags = [];
-function buildTags() {
-    TAGS.forEach(([k, n, p]) => { const small = portrait() && (k === 'tv' || k === 'guitar'), b = el('button', 'sea-tag' + (small ? ' sea-tag--dot' : '')); b.type = 'button'; if (small) b.setAttribute('aria-label', n); b.append(el('i'), el('span', '', n)); b.onclick = () => k === 'giant' ? lookAt(k) : touch(k); tagsEl.append(b); tags.push({ b, k, p, dot: small }); });
-    ['kraken', 'serpent', 'whale', 'angler', 'jelly'].forEach(k => { const b = el('button', 'sea-tag sea-tag--dot'); b.type = 'button'; b.setAttribute('aria-label', MONS[k][0]); b.onclick = () => touch(k); tagsEl.append(b); tags.push({ b, k, dot: true, p: () => { const o = W.mons[k], m = MONS[k]; return V.add(o.pos, [0, ({ kraken: 40, serpent: 86, angler: 27, jelly: 10, whale: 0 })[k], 0]); } }); });
-    W.spots.forEach(s => { const b = el('button', 'sea-tag sea-tag--sign'); b.type = 'button'; b.setAttribute('aria-label', APPS[s.slug].name); b.onclick = () => openApp(s.slug); tagsEl.append(b); tags.push({ b, k: 'app:' + s.slug, sign: true, p: () => { const g = W.signs[s.slug]; return [g.x, g.y, g.z]; } }); });
-}
-/** when the thing is behind the ship, turn to it first */
-function lookAt(k) { const p = W.mons[k].pos, y = near(Math.atan2(p[0], -p[2]) - heading); if (Math.abs(near(y - yaw)) > .5) glide = { y, p: .1 }; else touch(k); }
-let glide = null;
-function syncTags() { tags.forEach(g => { g.b.hidden = g.sign ? !(state === 'focus' && focus === 'harbor') : state !== 'free'; }); }
-function placeTags() {
-    const w = innerWidth, h = innerHeight, m = 14; for (const g of tags) {
-        if (g.b.hidden) continue; const p = g.p(), q = M.pt(R.VP, p), front = q[3] > 0; let x = (q[0] * .5 + .5) * w, y = (.5 - q[1] * .5) * h; const on = front && x > 0 && x < w;
-        if (g.dot || g.sign) { g.b.style.visibility = on && y > 0 && y < h ? '' : 'hidden'; if (g.sign) { const s = clamp(h / Math.tan(cam.fov / 2) * 6.3 / Math.max(1, q[3]), 20, 400); g.b.style.width = s + 'px'; g.b.style.height = s * .52 + 'px'; g.b.style.transform = `translate(${x - s / 2}px,${y - s * .26}px)`; } else g.b.style.transform = `translate(${x - 22}px,${y - 22}px)`; continue; }
-        const bw = g.bw || (g.bw = g.b.offsetWidth); let side = ''; if (!on) { const a = near(Math.atan2(p[0] - cam.eye[0], -(p[2] - cam.eye[2])) - Math.atan2(cam.dir[0], -cam.dir[2])); side = a > 0 && Math.abs(a) < 2.5 ? 'r' : 'l'; }
-        if (side && (g.k === 'tv' || g.k === 'guitar' || portrait() && (g.k === 'frog' || g.k === 'yusulga'))) { g.b.style.visibility = 'hidden'; g.side = 'off'; continue; } g.b.style.visibility = '';
-        g.b.dataset.side = side; g.side = side; g.x = side === 'r' ? w - bw - m : side === 'l' ? m : clamp(x - bw / 2, m, w - bw - m); g.y = side ? h * .5 : clamp(y - 44, 74, h - 120);
-    }
-    // the ones waiting at the edges stand in a neat column
-    for (const s of ['l', 'r']) tags.filter(g => !g.dot && !g.sign && !g.b.hidden && g.side === s).forEach((g, i, a) => { g.y = h * (portrait() ? .3 : .6) + (i - (a.length - 1) / 2) * 50; }); for (const g of tags) if (g.side === '' && !g.dot && !g.sign && !g.b.hidden && tags.some(o => (o.side === 'l' || o.side === 'r') && !o.b.hidden && Math.abs(o.y - g.y) < 42 && Math.abs(o.x - g.x) < 130)) g.b.style.visibility = 'hidden'; for (const g of tags) if (!g.dot && !g.sign && !g.b.hidden) g.b.style.transform = `translate(${g.x}px,${g.y}px)`;
-}
-
 /* ---------- voices ---------- */
 const says = [];
 function buildSays() {
@@ -171,57 +331,190 @@ function buildSays() {
 /** from the deck one voice at a time; up close they all talk over each other, if the screen has room */
 function speak() {
     const w = innerWidth, h = innerHeight; for (const q of says) {
-        const n = SAYS[q.k].length, here = focus === q.k, s = here ? t - focusT - 1.5 : t; let on = false;
-        if (here) on = s > 0 && (q.k === 'snobs' && !portrait() ? s > q.i * .9 : q.k === 'root' && s > 2 ? q.i === (s % 7 < 2.4 ? 0 : 1) : Math.floor(s / 2.4) % n === q.i); else if (state === 'free' && !drag) on = Math.floor(t / 2.8) % n === q.i;
+        const n = SAYS[q.k].length, here = focus === q.k, s = here ? t - focusT - .1 : t; let on = false;
+        if (here) on = s > 0 && (q.k === 'snobs' && !portrait() ? s > q.i * .9 : q.k === 'root' && s > 2 ? q.i === (s % 7 < 2.4 ? 0 : 1) : Math.floor(s / 2.4) % n === q.i);
         if (on) { const p = q.at(), v = M.pt(R.VP, p); let x = (v[0] * .5 + .5) * w, y = (.5 - v[1] * .5) * h; on = v[3] > 0 && x > 30 && x < w - 30 && y > 60 && y < h;
             if (on) { const bw = q.bw || (q.bw = q.b.offsetWidth), lift = here && q.k === 'snobs' && !portrait() ? [18, 92, 18, 92][q.i] : 14, X = clamp(x - bw / 2, 10, w - bw - 10); q.b.style.setProperty('--tail', clamp(x - X, 18, bw - 18) + 'px'); q.b.style.setProperty('--long', lift + 'px'); q.b.style.transform = `translate(${X}px,${Math.max(70, y - q.b.offsetHeight - lift)}px)`; } }
-        if (on !== q.on) { q.on = on; q.b.style.visibility = on ? '' : 'hidden'; q.b.classList.toggle('is-on', on); }
+        if (on !== q.on) { if (on && q.k === "snobs") say(q.i); q.on = on; q.b.style.visibility = on ? '' : 'hidden'; q.b.classList.toggle('is-on', on); }
     }
 }
 
 /* ---------- hands ---------- */
-const keyAt = (x, y) => { const n = R.pick(x, y); return n ? W.picks[n - 1] : null; };
+const keyAt = (x, y, radius=0) => { const n = R.pick(x, y, radius, W.picks.indexOf("me")+1); return n ? W.picks[n - 1] : null; };
 const moonAt = (x, y) => { const r = canvas.getBoundingClientRect(), nx = (x - r.left) / r.width * 2 - 1, ny = 1 - (y - r.top) / r.height * 2, i = M.inv(R.VP), p = M.pt(i, [nx, ny, 1]), d = V.norm(V.sub(p, cam.eye)); return Math.acos(clamp(V.dot(d, pal.L), -1, 1)) < pal.moonR * 1.1; };
 const HOURS = ['dusk', 'night', 'day'];
-function nextSky() { palFrom = pal; hourKey = HOURS[(HOURS.indexOf(hourKey) + 1) % 3]; palT = still ? 1 : 0; sound.play('chime'); root.dataset.sky = hourKey; }
-function bind() {
-    canvas.addEventListener('pointerdown', e => { if (state === 'intro' || state === 'leaving') return; canvas.setPointerCapture(e.pointerId); glide = null; const k = state === 'free' ? keyAt(e.clientX, e.clientY) : null; drag = { x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, moved: 0, wheel: k === 'wheel' }; hideTip(); root.classList.add('is-drag'); });
-    canvas.addEventListener('pointermove', e => {
-        if (!drag) { hot = (e.pointerType === 'mouse' && (state === 'free' || focus === 'harbor')) ? [e.clientX, e.clientY] : 0; return; }
-        const dx = e.clientX - drag.lx, dy = e.clientY - drag.ly; drag.lx = e.clientX; drag.ly = e.clientY; drag.moved += Math.abs(dx) + Math.abs(dy); if (drag.moved < 6) return;
-        if (drag.wheel) { steer = clamp((steer || 0) + dx * .006, -1.6, 1.6); return; }
-        const k = cam.fov / innerHeight * 1.15; if (state === 'free') { yaw = near(yaw - dx * k); pitch = clamp(pitch + dy * k, -.75, .95); seen = true; } else if (area && focus === 'harbor') { area.y = clamp(area.y - dx * k, -.75, .75); area.p = clamp(area.p + dy * k, -.2, .3); }
+function nextSky() { palFrom = pal; hourKey = HOURS[(HOURS.indexOf(hourKey) + 1) % 3]; palT = still || photo.view ? 1 : 0; sound.play('chime'); root.dataset.sky = hourKey; }
+function bind(){
+    const fingers=new Map(),pulse=$('.sea-pulse');
+    const span=()=>{const [a,b]=fingers.values();return Math.hypot(a.x-b.x,a.y-b.y);};
+    canvas.onpointerdown=e=>{
+        if(state==='intro')return;
+        const x=e.clientX,y=e.clientY;
+        canvas.setPointerCapture(e.pointerId);
+        fingers.set(e.pointerId,{x,y});
+        if(fingers.size===1){
+            drag={moved:0};
+            pulse.hidden=false;pulse.style.left=x+'px';pulse.style.top=y+'px';
+            pulse.animate([{opacity:1,scale:'.6'},{opacity:0,scale:'1.4'}],{duration:still?0:320});
+        }else{
+            drag.multi=true;
+            drag.ratio=zoom/Math.max(span(),1);
+        }
+        hideTip();root.classList.add('is-drag');
+    };
+    canvas.onpointermove=e=>{
+        const p=fingers.get(e.pointerId);
+        if(!drag||!p){
+            hot=e.pointerType==='mouse'&&state==='free'?[e.clientX,e.clientY]:0;
+            return;
+        }
+        const dx=e.clientX-p.x,dy=e.clientY-p.y;
+        p.x=e.clientX;p.y=e.clientY;
+        if(state!=='free'&&!photo.view)return;
+        if(fingers.size>=2){
+            zoom=clamp(drag.ratio*span(),.8,3.2);
+            return;
+        }
+        drag.moved+=Math.hypot(dx,dy);
+        if(drag.moved<6||drag.multi)return;
+        const k=cam.fov/innerHeight*1.15;
+        yaw=near(yaw-dx*k);
+        pitch=clamp(pitch+dy*k,-.75,.95);
+    };
+    canvas.onlostpointercapture=e=>{
+        if(fingers.delete(e.pointerId)&&!fingers.size){
+            drag=null;root.classList.remove('is-drag');
+        }
+    };
+    canvas.onpointerup=canvas.onpointercancel=e=>{
+        fingers.delete(e.pointerId);
+        if(fingers.size||!drag)return;
+        const d=drag;drag=null;root.classList.remove('is-drag');
+        if(e.type==='pointercancel'||d.multi||d.moved>=6)return;
+        if(photo.view)return;
+        if(state==='focus')return panel.hidden?undefined:release();
+        if(boat.auto||launch)return skip();
+        const id=keyAt(e.clientX,e.clientY,e.pointerType==='mouse'?5:22);
+        if(id)touch(id);
+        else if(moonAt(e.clientX,e.clientY))nextSky();
+    };
+    canvas.onpointerleave=()=>{hot=0;hideTip();canvas.style.cursor='grab';};
+    canvas.addEventListener('wheel',e=>{
+        e.preventDefault();
+        if(state==='free'||photo.view)zoom=clamp(zoom*Math.exp(-e.deltaY*.0012),.8,3.2);
+    },{passive:false});
+    let swipe;
+    panel.addEventListener('touchstart',e=>{
+        swipe=panel.scrollTop<=0&&e.touches.length===1?e.touches[0]:null;
+    },{passive:true});
+    panel.addEventListener('touchend',e=>{
+        if(!swipe)return;
+        const end=e.changedTouches[0],dy=end.clientY-swipe.clientY;
+        if(dy>56&&dy>Math.abs(end.clientX-swipe.clientX)*1.4)release();
+        swipe=null;
+    },{passive:true});
+    panel.addEventListener('keydown',e=>{
+        if(e.key!=='Tab')return;
+        const focusable=[...panel.querySelectorAll('button,a,input,iframe')].filter(b=>!b.disabled&&b.getClientRects().length);
+        const first=focusable[0],last=focusable.at(-1);
+        if(e.shiftKey&&e.target===first){e.preventDefault();last.focus();}
+        else if(!e.shiftKey&&e.target===last){e.preventDefault();first.focus();}
     });
-    const up = e => { if (!drag) return; const d = drag; drag = null; root.classList.remove('is-drag'); if (d.wheel) { if (d.moved < 6) touch('wheel'); return; } if (e.type === 'pointercancel' || d.moved > 6) return; if (state === 'focus' && focus !== 'harbor') { if (focus && MONS[focus]) return; return release(); } const k = keyAt(e.clientX, e.clientY); if (state === 'focus') { if (k && k.startsWith('app:')) touch(k); return; } if (k && k !== 'me') touch(k); else if (!k && moonAt(e.clientX, e.clientY)) nextSky(); };
-    canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up); canvas.addEventListener('pointerleave', () => { hot = 0; hideTip(); });
-    canvas.addEventListener('wheel', e => { e.preventDefault(); if (state === 'free') zoom = clamp(zoom * Math.exp(-e.deltaY * .0012), .8, 3.2); }, { passive: false });
-    const keys = new Set(); addEventListener('keydown', e => { if (e.key === 'Escape') { release(); return; } if (/^Arrow|^[adAD]$/.test(e.key) && (state === 'free' || focus === 'harbor')) { keys.add(e.key.toLowerCase()); e.preventDefault(); } }); addEventListener('keyup', e => keys.delete(e.key.toLowerCase())); addEventListener('blur', () => keys.clear()); bind.keys = keys;
-    $('.sea__enter').onclick = enter; $('.sea__back').onclick = release; $('.sea__close').onclick = release; $('.sea__sound').onclick = e => { sound.unlock(); sound.set(!sound.on); e.currentTarget.textContent = sound.on ? '소리 끄기' : '소리 켜기'; e.currentTarget.setAttribute('aria-pressed', String(sound.on)); };
+    $('.sea__enter').onclick=enter;
+    $('.sea__back').onclick=$('.sea__close').onclick=release;
+    addEventListener('popstate',e=>{
+        if(location.hash)return;
+        if(unwinding){
+            unwinding=false;
+            if(reopened){reopened=false;remember();}
+        }else if(!e.state?.voyage)release(e);
+    });
+    const unlock=()=>{sound.unlock();sound.sea();};
+    addEventListener('pointerdown',unlock,{once:true});
+    addEventListener('keydown',unlock,{once:true});
+    document.addEventListener('visibilitychange',()=>{
+        sound.pause(document.hidden);
+        if(document.hidden){
+            cancelAnimationFrame(raf);helm.reset();silence();
+            if(!panel.hidden&&panel.dataset.kind==='media'){
+                const frame=$('.sea__video');
+                const play=el('button','sea-btn','영상 다시 열기');
+                play.onclick=()=>$('.sea__reel[aria-pressed=true]').click();
+                frame.replaceChildren(play);
+            }
+        }else{
+            last=performance.now();raf=requestAnimationFrame(loop);
+        }
+    });
 }
-function enter() { if (state !== 'intro' || !R) { enter.want = true; return; } sound.unlock(); sound.sea(); sound.play('bell'); root.classList.add('is-in'); fly(deck, 3); later(2.3, () => { focus = null; mode('free'); hint('끌어서 둘러보고, 궁금한 걸 눌러 보세요'); }); }
-
-/* ---------- every frame ---------- */
-const NAMES = { harbor: '서비스 항구', frog: '개구리 해적단', yusulga: '유술가들', pc: '컴퓨터', cat: '고양이', wheel: '키', snobs: '작은 섬', root: '소용돌이', guitar: '기타', tv: 'TV', board: '인스타 성과판' };
-function hover() { if (!hot || drag || state === 'intro') { canvas.style.cursor = drag ? 'grabbing' : 'grab'; return; } const k = keyAt(...hot), n = k && (NAMES[k] || (MONS[k] && MONS[k][0]) || (k.startsWith('app:') && APPS[k.slice(4)].name)) || (!k && moonAt(...hot) ? (hourKey === 'day' ? '해' : '달') : null); canvas.style.cursor = n ? 'pointer' : 'grab'; if (!n || (focus === 'harbor' && k === 'harbor')) return hideTip(); tip.textContent = n; tip.hidden = false; tip.style.transform = `translate(${Math.min(hot[0] + 16, innerWidth - tip.offsetWidth - 10)}px,${hot[1] + 18}px)`; }
+function enter(){
+    root.classList.add('is-in');
+    launch=still||qs.has('skip')?0:2.65;
+    if(launch){
+        let first=true;
+        try { first=!localStorage.getItem('sea.learned'); } catch {}
+        if(first){
+            root.classList.add('is-learning');
+            setTimeout(()=>root.classList.remove('is-learning'),7500);
+        }
+    }
+    mode('free');
+}
+function hover() { if (!hot || drag || state !== 'free'||launch||boat.auto||photo.view) { canvas.style.cursor = drag ? 'grabbing' : 'grab'; return; } const k = keyAt(...hot), n = k && (NAMES[k] || (MONS[k] && MONS[k][0]) || (k.startsWith('app:') && APPS[k.slice(4)].name)) || (!k && moonAt(...hot) ? (hourKey === 'day' ? '해' : '달') : null); canvas.style.cursor = n ? 'pointer' : 'grab'; if (!n || (focus === 'harbor' && k === 'harbor')) return hideTip(); tip.textContent = n; tip.hidden = false; tip.style.transform = `translate(${Math.min(hot[0] + 16, innerWidth - tip.offsetWidth - 10)}px,${hot[1] + 18}px)`; }
 const set = (o, m) => { o.m = m; };
-function step(dt) {
-    // sky
-    const target = PALETTES[hourKey]; if (palT < 1) { palT = Math.min(1, palT + dt / 2.2); pal = mixPal(palFrom, target, ease(palT)); } else pal = target;
-    // helm
-    const ks = bind.keys; if (ks && state === 'free') { if (ks.has('a') || ks.has('d')) steer = clamp((steer || 0) + (ks.has('d') ? 1 : -1) * dt * 1.6, -1.6, 1.6); const kx = (ks.has('arrowright') ? 1 : 0) - (ks.has('arrowleft') ? 1 : 0), ky = (ks.has('arrowup') ? 1 : 0) - (ks.has('arrowdown') ? 1 : 0); if (kx || ky) { glide = null; yaw = near(yaw + kx * dt * 1.1); pitch = clamp(pitch + ky * dt * .8, -.75, .95); } } else if (ks && area && focus === 'harbor') { const kx = (ks.has('arrowright') ? 1 : 0) - (ks.has('arrowleft') ? 1 : 0); area.y = clamp(area.y + kx * dt * .5, -.75, .75); }
-    const held = drag && drag.wheel || ks && (ks.has('a') || ks.has('d')); if (!held && steer) { steer *= Math.exp(-dt * .9); if (Math.abs(steer) < .01) steer = 0; } wheelA = lerp(wheelA, (steer || 0) * 1.5, 1 - Math.exp(-dt * 7)); turn = lerp(turn, (steer || 0) * .16, 1 - Math.exp(-dt * 1.4)); heading += turn * dt; if (!held) heading *= Math.exp(-dt * .05); heading = clamp(heading, -.7, .7);
-    if (glide) { const dy = near(glide.y - yaw); yaw += dy * (1 - Math.exp(-dt * 3.4)); pitch += (glide.p - pitch) * (1 - Math.exp(-dt * 3.4)); if (Math.abs(dy) < .02) glide = null; }
-    const v = still ? 2 : speed; go[0] += Math.sin(heading) * v * dt; go[1] -= Math.cos(heading) * v * dt;
-    // hulls on the waves
-    const amt = still ? .15 : 1; W.me.m = M.mul(float(0, 0, -heading, 27, 3.4, amt), M.mul(M.t(0, .15, 0), M.rz(-turn * .5)));
+function step(dt){
+    const cameraTime=dt;
+    if(photo.view)dt=0;
+    const target=PALETTES[hourKey];
+    palT=Math.min(1,palT+dt/1.8);
+    const base=palT<1?mixPal(palFrom,target,ease(palT)):target;
+    if(state==='free'||boat.trapped||photo.view){
+        const k=helm.keys;
+        if(state==='free'||photo.view){
+            const x=Number(k.has('arrowright'))-Number(k.has('arrowleft'));
+            const y=Number(k.has('arrowup'))-Number(k.has('arrowdown'));
+            yaw=near(yaw+x*cameraTime*1.1);
+            pitch=clamp(pitch+y*cameraTime*.8,-.75,.95);
+        }
+        const id=dt?nav.tick(dt,helm.steer):null;
+        if(id)arrive(id);
+        if(launch>0&&dt>=launch)center();
+        launch=Math.max(0,launch-dt);
+    }
+    view=state==='intro'?'ship':boat.auto||launch?'chase':(places[focus]||focus?.startsWith('app:'))?'hidden':'bow';
+    if(photo.view)view=photo.view==='sea'?'hidden':photo.view;
+    showDeck((view==='bow'&&wide())||(boat.trapped&&!still)?'ship':view);
+    approach=clamp((915-distance(boat,places.giant))/485,0,1);
+    pal={...base,L:dirOf(Math.atan2(places.giant.x,915),lerp(.247+.16*approach,.41,clamp(1-base.night,0,1))),fog:.00122};
+    wheelA=lerp(wheelA,boat.turn*1.5,1-Math.exp(-dt*7));
+    const amt=still?0:1;
+    const hull=float(boat.x,boat.z,-boat.heading,27,3.4,amt*(view==='bow'?.32:1));
+    const basin=boat.trapped?Math.max(0,1-distance(boat,places.root)/W.cast.vortex[2]):0;
+    const drop=W.cast.vortex[3]*Math.pow(basin,1.7);
+    W.me.m=M.mul(hull,M.mul(M.t(0,.15-drop,0),M.rz(-(boat.turn*.045+basin*.64)*amt)));
     const hop = W.frog.hop ? Math.max(0, Math.sin(Math.min(1, (t - W.frog.hop) / .9) * PI)) * 3 : 0; W.frog.m = M.mul(M.t(0, hop, 0), float(...[W.frog.pos[0], W.frog.pos[2]], W.frog.yaw, 44, 5, amt)); W.yusul.m = float(W.yusul.pos[0], W.yusul.pos[2], W.yusul.yaw, 52, 6, amt);
     W.boats.forEach(b => { const [x, z, a] = b.boat; b.m = float(x, W.HZ + z, a, 11, 1.6, amt * .6); });
-    for (const o of Object.values(W.mons)) { const bob = Math.sin(t * .5 + o.pos[0]) * (o.key === 'whale' ? 6 : o.key === 'giant' ? 2 : o.key === 'jelly' ? 2 : 1.1) * (still ? 0 : 1); let [x, y, z] = o.pos, a = o.yaw; if (o.key === 'whale' && !still) { x += Math.sin(t * .04) * 60; a += Math.cos(t * .04) * .12; } o.m = M.mul(M.t(x, y + bob, z), M.ry(a)); if (o.s) o.m = M.mul(o.m, M.s(o.s, o.s, o.s)); }
+    for (const o of Object.values(W.mons)) { const bob = Math.sin(t * .5 + o.pos[0]) * (o.key === 'whale' ? 6 : o.key === 'giant' ? 2 : o.key === 'jelly' ? 2 : 1.1) * (still ? 0 : 1); let [x, y, z] = o.pos, a = o.yaw;
+        if(o.key==='root'&&boat.trapped&&!still)a=PI-bearing(places.root,boat)+.09;
+        if(o.key==='whale'&&whaleRide){
+            const phase=still?0:(t-rideStart)*.27;
+            const heading=bearing(places.whale,places.giant);
+            const glide=100*(1-Math.cos(phase*.55));
+            a=-heading+.09*Math.sin(phase);
+            x+=glide*Math.sin(heading);z-=glide*Math.cos(heading);
+            y+=12*Math.sin(phase);
+            pal.L=dirOf(heading,.11+glide*.00065);
+        }
+        if (o.key === 'whale' && !still) { x += Math.sin(t * .04) * 8; a += Math.cos(t * .04) * .12; } o.m = M.mul(M.t(x, y + bob, z), M.ry(a)); if (o.s) o.m = M.mul(o.m, M.s(o.s, o.s, o.s)); }
     if (W.mons.whale) W.whaleNow = W.mons.whale.m;
-    W.jl.forEach(o => { o.hide = focus === 'giant'; const [x, y, z, s] = o.j, k = Math.sin(t * 1.3 + o.ph); o.base = M.mul(M.t(x, y + Math.sin(t * .4 + o.ph) * 4 + k * 1.2, z), M.s(s * (1 + k * .05), s * (1 - k * .07), s * (1 + k * .05))); });
+    W.jl.forEach(o => { o.hide = focus === 'giant';
+        const lit=t-jellyLight-(still?0:o.j[1]*.017);
+        o.glow=lit>0&&lit<2?Math.sin(lit*PI/2)*1.6:0;
+        const [x, y, z, s] = o.j, k = Math.sin(t * 1.3 + o.ph); o.base = M.mul(M.t(x, y + Math.sin(t * .4 + o.ph) * 4 + k * 1.2, z), M.s(s * (1 + k * .05), s * (1 - k * .07), s * (1 + k * .05))); });
     W.tail.base = M.mul(M.t(0, 9, 74), M.rx(Math.sin(t * .9) * .26 * (still ? 0 : 1)));
     W.cast.step(t, still, flash);
     for (const p of W.parts) if (p.on) p.m = M.mul(p.on.m, p.base); else if (!p.boat && !p.fin) p.m = p.base;
+    fauna(t,dt,boat,view,still,boat.auto?.points[0]);
     set(W.wheel, M.mul(W.me.m, M.mul(M.mul(M.t(0, 3.06, 5), M.s(.84, .84, .84)), M.mul(M.rx(-.2), M.rz(-wheelA)))));
     const ct = W.cat.t ? t - W.cat.t : 9, nod = ct < 1 ? Math.sin(ct * PI) : 0; set(W.cat.head, M.mul(W.me.m, M.mul(W.cat.m, M.mul(M.t(0, .4 + nod * .02, .02), M.mul(M.ry(Math.sin(t * .3) * .3 * (1 - nod)), M.rx(-nod * .45))))));
     W.beam.m = M.mul(W.beam.base, M.ry(t * .32)); W.fins.forEach(f => { const [x, z, i] = f.fin, a = t * (.12 + i * .02) + i * 2, r = 9 + i * 2.4, X = x + Math.cos(a) * r, Z = z + Math.sin(a) * r; f.m = M.mul(M.t(X, waveAt(X, Z) - .4, Z), M.ry(-a - PI / 2)); });
@@ -230,31 +523,93 @@ function step(dt) {
     if (ball) { const k = (t - ball.t) / ball.d; if (k >= 1) { sound.play('hit'); flash[ball.key] = 1; const s = HITS[hits++ % HITS.length]; if (!card.hidden && !SAYS[ball.key]) card.querySelector('p').textContent = s; ball = null; W.shot.hide = true; } else { const p = V.mix(ball.a, ball.to, k); p[1] += Math.sin(k * PI) * V.len(V.sub(ball.to, ball.a)) * .12; W.shot.hide = false; W.shot.m = M.mul(M.t(...p), M.s(.7 + k * 1.4, .7 + k * 1.4, .7 + k * 1.4)); } }
     // shooting stars
     nextShoot -= dt; if (nextShoot < 0) { nextShoot = 9 + Math.random() * 12; shoot = .001; } if (shoot) { shoot += dt * 1.1; if (shoot > 1) shoot = 0; }
-    // camera
-    const now = state === 'intro' ? introView() : views && shot ? shot.view() : deck(); let c = now;
-    if (shot && shot.k < 1) { shot.k = Math.min(1, shot.k + dt / shot.d); const k = ease(shot.k), f = shot.from, far = V.len(V.sub(f.eye, now.eye)); const eye = V.mix(f.eye, now.eye, k); eye[1] += Math.sin(k * PI) * Math.min(26, far * .09); const a0 = Math.atan2(f.dir[0], -f.dir[2]), a1 = Math.atan2(now.dir[0], -now.dir[2]), p0 = Math.asin(clamp(f.dir[1], -1, 1)), p1 = Math.asin(clamp(now.dir[1], -1, 1)), kk = clamp(k * 1.25, 0, 1); c = { eye, dir: dirOf(a0 + near(a1 - a0) * kk, lerp(p0, p1, kk)), fov: lerp(f.fov, now.fov, k), ox: lerp(f.ox, now.ox || 0, k), oy: lerp(f.oy, now.oy || 0, k) }; }
-    if (shot && shot.view === deck && shot.k >= 1) shot = null;
-    cam.eye = c.eye; cam.dir = c.dir; cam.fov = c.fov; cam.ox = c.ox || 0; cam.oy = c.oy || 0; const r = state === 'free' && !still ? W.me.m : null; cam.up = r ? V.norm([r[4] * .45, 1, r[6] * .45]) : focus === 'root' && !still ? V.norm([Math.sin((t - focusT) * .33) * .07, 1, Math.sin((t - focusT) * .33) * .05]) : [0, 1, 0]; const floor = waveAt(cam.eye[0], cam.eye[2]) + 1.2; if (cam.eye[1] < floor) cam.eye[1] = floor;
-    fade = leaving ? clamp((t - leaving) / .6, 0, 1) : 0;
+    const c=state==='intro'?introView():focus==='harbor'?HARBOR():
+        focus==='frog'?views.ship(W.frog,16,52):focus==='yusulga'?views.ship(W.yusul,17,66):
+        focus?.startsWith('app:')?views.app(focus.slice(4)):MONS[focus]?views.mon(focus):deck();
+    if(photo.view==='hidden'){
+        const angle=Math.atan2(c.dir[0],-c.dir[2])+yaw;
+        c.dir=dirOf(angle,clamp(Math.asin(c.dir[1])+pitch,-1.4,1.4));
+        c.fov/=zoom;
+    }
+    cam.eye=c.eye;cam.dir=c.dir;cam.fov=c.fov;cam.ox=cam.oy=0;
+    const r=W.me.m;
+    cam.up=view==='bow'&&!still?V.norm([r[4]*.18,1,r[6]*.18]):[0,1,0];
 }
 const introView = () => { const k = Math.min(1, t / 9), p = portrait(); const e = p ? [-4 + k * 2, 5.4, 44 - k * 5] : [-10.5 + k * 2.4, 5.2, 35 - k * 4]; return { eye: e, dir: dirOf(p ? .02 : -.04 + k * .02, p ? .1 : .14), fov: p ? 1.02 : .92, ox: 0 }; };
-function draw() {
-    const s = [], z = []; const h = heading; s.push(0, 0, Math.cos(h), -Math.sin(h)); z.push(3.7, 29, 8, 0); for (const o of [W.frog, W.yusul]) { s.push(o.pos[0], o.pos[2], Math.cos(o.yaw), Math.sin(o.yaw)); z.push(...o.size, 0); }
-    const n = pal.night > .5 ? 1 : .25, l = p => M.pt(W.me.m, p).slice(0, 3), fl = 1 + (still ? 0 : Math.sin(t * 9) * .03 + Math.sin(t * 5.3) * .04), lights = [{ p: l([0, 5.3, -1.3]), r: 8, c: [.6 * n * fl, .33 * n, .16 * n] }, { p: l([3, 4.4, 5]), r: 4.4, c: [.62 * n * fl, .33 * n, .15 * n] }, { p: l([-3, 4.4, 5]), r: 4.4, c: [.62 * n, .33 * n * fl, .15 * n] }, { p: V.add(W.mons.angler.pos, [-4, 16, 19]), r: 34, c: [1 * n, .85 * n, .35 * n] }, state === 'intro' ? { p: l([0, 3.2, 18]), r: 9, c: [.7 * n, .4 * n, .2 * n] } : { p: [0, 10, W.HZ - 6], r: 120, c: [.6 * n, .32 * n, .14 * n] }];
-    R.draw({ t, cam, pal, go, vortex: W.cast.vortex, ships: s, shipSizes: z, lights, warm: [0, W.HZ - 30, 62, n * .9], shoot: pal.night > .5 ? shoot : 0, fade, fadeC: [.96, .97, 1], dots: 1 });
+function draw(){
+    const h=boat.heading,s=[boat.x,boat.z,Math.cos(h),-Math.sin(h)],z=[3.7,29,8,view==='hidden'?0:clamp(boat.speed/6.5,0,1)];
+    for(const o of [W.frog,W.yusul]){
+        s.push(o.pos[0],o.pos[2],Math.cos(o.yaw),Math.sin(o.yaw));z.push(...o.size,1);
+    }
+    const n=pal.night>.5?1:.4;
+    const local=p=>M.pt(W.me.m,p).slice(0,3);
+    const lights=[-1,1].map(side=>({p:local([side*2,3.8,-5.4]),r:4,c:[.85*n,.36*n,.14*n]}));
+    if(view!=='bow'){
+        for(const side of [-1,1])lights.push({p:local([side*2.5,4.8,14.45]),r:6,c:[.94*n,.43*n,.14*n]});
+    }
+    lights.push({p:[0,8,W.HZ-6],r:120,c:[.6,.32,.14]});
+    R.draw({giant:W.mons.giant.pos,still,t,cam,pal,go,vortex:W.cast.vortex,ships:s,shipSizes:z,
+        lights,warm:[0,W.HZ-30,62,n*.9],shoot:pal.night>.5?shoot:0,fade:0,fadeC:[1,1,1],dots:1,
+        spray:view!=='hidden'&&boat.speed>1});
+    helm.update(R,view,name,W);speak();
 }
-let slow = 0, n = 0;
-function loop(ms) {
-    const dt = Math.min(.05, (ms - last) / 1000 || .016), raw = ms - last; last = ms; t += dt; step(dt); draw(); placeTags(); speak(); if (n++ % 4 === 0) hover();
-    // keep it smooth on slower machines
-    if (n > 40 && raw < 400) { slow = lerp(slow, raw, .04); if (n % 50 === 0) { if (slow > 27 && R.scale > .5) { R.scale *= .85; slow = 16; } } } requestAnimationFrame(loop);
+let slow=16.7,n=0,raf=0;
+function loop(ms){
+    if(document.hidden)return;
+    const raw=ms-last,dt=clamp(raw/1000,0,.066);
+    last=ms;if(!photo.view)t+=dt;step(dt);draw();
+    if(n++%4===0&&hot){hover();hot=0;}
+    if(n>25&&raw>0&&raw<300){
+        slow=lerp(slow,raw,.05);
+        if(n%75===0&&!(qs.has('debug')&&qs.has('scale'))){
+            if(slow>22)R.scale=Math.max(.58,R.scale*.89);
+            else if(slow<18.2)R.scale=Math.min(R.small?1.1:1,R.scale+.05);
+        }
+    }
+    raf=requestAnimationFrame(loop);
 }
-export async function start() {
-    const small = Math.min(screen.width, screen.height) < 700; const f = Promise.race([Promise.all(['700 40px "Gmarket Sans"', '600 20px Pretendard'].map(x => document.fonts.load(x, '팀혁'))), new Promise(r => setTimeout(r, 1500))]);
-    R = new Renderer(canvas, { small }); if (small) R.scale = .75; await f; W = buildWorld(R, LIST); R.scale = +qs.get('scale') || R.scale; if (PALETTES[qs.get('sky')]) hourKey = qs.get('sky'); pal = PALETTES[hourKey]; W.shot.hide = true;
-    buildTags(); buildSays(); bind(); syncTags(); W.pictures(); fetch('assets/data/insta.json?v=20261229').then(r => r.json()).then(d => { board = d; W.drawBoard(d); }).catch(() => { }); last = performance.now(); cam.eye = introView().eye; step(.016); draw(); root.classList.add('is-ready'); requestAnimationFrame(loop);
-    const again = (() => { try { const v = sessionStorage.getItem('th.sea'); sessionStorage.setItem('th.sea', '1'); return v; } catch (e) { return null; } })();
-    if (enter.want) enter(); else if (again && !qs.has('intro') || qs.has('skip')) { root.classList.add('is-in'); state = 'free'; mode('free'); addEventListener('pointerdown', () => { sound.unlock(); sound.sea(); }, { once: true }); }
-    canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); location.hash = 'list'; });
-    if (qs.has('debug')) window.__sea = { R, W, cam, touch, release, enter, nextSky, get state() { return state; }, get focus() { return focus; }, look(y, p) { yaw = y; pitch = p; }, fps: () => 1000 / slow, set zoom(v) { zoom = v; } };
+export async function start(){
+    const small=Math.min(screen.width,screen.height)<700;
+    const fonts=Promise.all(['700 40px "Gmarket Sans"','600 20px Pretendard'].map(x=>document.fonts.load(x,'팀혁')));
+    R=new Renderer(canvas,{small});
+    await Promise.race([fonts,new Promise(r=>setTimeout(r,600))]);
+    W=buildWorld(R,LIST);W.shot.hide=true;
+    const initialScale=qs.has('skip')||still ? .94 : .84;
+    R.scale=qs.has('debug')&&+qs.get('scale')?clamp(+qs.get('scale'),.58,1.15):(small?initialScale:1);
+    if(PALETTES[qs.get('sky')])hourKey=qs.get('sky');
+    places=chart(W,wide());nav=voyage(places,still);boat=nav.boat;showDeck=fitDeck(W,R);
+    fauna=wildlife(W,R,waveAt);
+    try { sound.set(localStorage.getItem('sea.sound')!=='off'); } catch {}
+    photo=cameraTools(root,canvas,{
+        close:release,sky:nextSky,reset:center,
+        zoom:k=>{zoom=clamp(zoom*k,.8,3.2);},
+        paint:()=>{step(0);draw();}
+    });
+    helm=controls(root,boat,{
+        photo:takePhoto,camera:()=>photo.view,canShoot:()=>panel.hidden,
+        name,touch,skip,release,takeOver,center,help,sky:nextSky,
+        enabled:()=>state==='free'||boat.trapped,
+        audible:()=>sound.on,
+        sound:()=>{
+            sound.unlock();sound.set(!sound.on);
+            if(!sound.on)silence();
+            try { localStorage.setItem('sea.sound',sound.on?'on':'off'); } catch {}
+            return sound.on;
+        }
+    });
+    buildSays();bind();W.pictures();
+    fetch('assets/data/insta.json?v=20261229').then(r=>r.json()).then(d=>{
+        board=d;W.drawBoard(d);if(focus==='board')boardPanel(d);
+    }).catch(()=>{boardFailed=true;if(focus==='board')$('.sea__line').textContent='성과판을 불러오지 못했어요.';});
+    if(!qs.has('intro')||qs.has('skip')||still)enter();
+    step(0);draw();
+    root.classList.add('is-ready');
+    last=performance.now();raf=requestAnimationFrame(loop);
+    canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();location.hash='list';});
+    if(qs.has('debug'))window.__sea={
+        R,W,cam,touch,release,enter,nextSky,boat,places,sail,skip,
+        get state(){return state;},get focus(){return focus;},get view(){return view;},
+        look(y,p){yaw=y;pitch=p;},fps:()=>1000/slow,set zoom(v){zoom=v;},
+        advance(dt){cancelAnimationFrame(raf);if(!dt)step(0);while(dt>0){const d=Math.min(dt,1/60);t+=d;step(d);dt-=d;}draw();}
+    };
 }

@@ -42,6 +42,10 @@ function chords() {
 export const sound = {
     get on() { return on; },
     unlock: () => boot(),
+    pause(hidden) {
+        if (!ac || ac.state === 'closed') return;
+        (hidden ? ac.suspend() : ac.resume()).catch(() => {});
+    },
     set(v) { on = v; if (ac) out.gain.value = v ? low : 0; },
     /** step back while a video plays */
     duck(v) { low = v ? .05 : .5; if (ac && on) out.gain.setTargetAtTime(low, ac.currentTime, .2); },

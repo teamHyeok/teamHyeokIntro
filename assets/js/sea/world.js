@@ -5,6 +5,7 @@
  * Metres. We sail towards -z; the harbour is at +z. Colours above 1 glow.
  */
 import { Builder, M, V, hex, rrect, circle } from './geom.js';
+import { rigPetrel, planks } from './petrel.js?v=20270107';
 import { buildCast } from './cast.js?v=20261229';
 
 const PI = Math.PI, TAU = PI * 2;
@@ -33,7 +34,12 @@ export function buildWorld(R, APPS) {
             b.col(c.in).grid((u, s) => { const p = h.at(u, 1, sd), q = [sd * h.w(u) * .93, dy(u), h.z(u, .96)]; return V.mix(q, p, s); }, n, 1, {});
             if (rail) b.col(c.rail).tube(Array.from({ length: 25 }, (_, i) => { const p = h.at(i / 24, 1, sd); return [p[0], p[1] + .04, p[2]]; }), h.L * .0052, 6);
         });
-        b.grid((u, k) => { const x = (k * 2 - 1) * h.w(u) * .94; return [x, dy(u), h.z(u, .96)]; }, n, 12, { col: (u, k) => Math.floor(k * 12) % 2 ? c.deck : c.deck2 });
+        const deckAt=(u,k)=>[(k*2-1)*h.w(u)*.94,dy(u),h.z(u,.96)];
+        if(c.floor){
+            add({on:me,pick:'me',tex:c.floor}, board=>board.col('#ffffff').grid(deckAt,n,16,{
+                uv:(u,k)=>{const [x,,z]=deckAt(u,k);return [.5+x/8,.55+z/32];}
+            }));
+        }else b.grid(deckAt,n,12,{col:(u,k)=>Math.floor(k*12)%2?c.deck:c.deck2});
         b.col(c.stern).grid((a, s) => { const p = h.at(0, s, 1); return [p[0] * (a * 2 - 1), p[1], p[2] + .02]; }, 6, 10);
         return dy;
     };
@@ -44,33 +50,36 @@ export function buildWorld(R, APPS) {
     const lamp = (b, x, y, z, k = 1) => { b.col('#20160f').cyl(x, y + .26 * k, z, .13 * k, .07 * k, .05 * k, 8).cyl(x, y - .04 * k, z, .1 * k, .05 * k, .1 * k, 8); b.col(glow('#ffcf7a', .95)).cyl(x, y, z, .09 * k, .26 * k, .1 * k, 8); };
 
     /* ---------- ours ---------- */
-    const me = { m: M.id() }, H0 = hullOf({ L: 27, W: 3.7, H: 3.1, castle: 0, bow: .5 }), WOOD = '#7a4a36', DARK = '#3b2230', PLANK = '#a26a48', PL2 = '#8d5a3e', GOLD = '#e9b75c', DY = 2.2;
-    const jib = canvas(512, 512, (g, w, h) => { g.fillStyle = '#f6ecdf'; g.fillRect(0, 0, w, h); });
-    const sailTex = canvas(1024, 900, (g, w, h) => {
-        g.fillStyle = '#f7efe4'; g.fillRect(0, 0, w, h); g.fillStyle = '#e6d8cf'; for (let i = 1; i < 8; i++) g.fillRect(w * i / 8 - 2, 0, 4, h);
-        g.fillStyle = '#1a1630'; g.font = `700 330px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('팀', w * .25, h * .5); g.fillText('혁', w * .75, h * .5);
+    const me = { m: M.id() }, H0 = hullOf({ L: 27, W: 3.7, H: 3.1, castle: 0, bow: .5 }), WOOD = '#3f1e36', DARK = '#23172d', GOLD = '#e9b75c', DY = 2.2;
+    const jib = canvas(512, 512, (g, w, h) => {
+        g.fillStyle = '#462040'; g.fillRect(0,0,w,h);
+        g.strokeStyle = '#eb9b4b'; g.lineWidth = 7; g.strokeRect(8,8,w-16,h-16);
+        // Cut away the foot of the foresail to frame the horizon.
+        g.beginPath();g.moveTo(0,h);g.quadraticCurveTo(w/2,h*.06,w,h);
+        g.lineWidth=12;g.stroke();g.closePath();g.clip();g.clearRect(0,0,w,h);
     });
+    const petrel = rigPetrel({me,add,canvas,image,hull:H0});
     add({ on: me, pick: 'me' }, b => {
-        ship(b, H0, { band: (u, s) => s > .93 ? hex(GOLD) : s > .8 ? hex('#2c2350') : s > .74 ? hex(GOLD) : s < .42 ? hex('#2a1b33') : hex(Math.floor(s * 26) % 2 ? WOOD : '#6d4031'), in: WOOD, rail: GOLD, deck: PLANK, deck2: PL2, stern: '#8a4b52' });
-        // stern windows
-        [-1.5, 0, 1.5].forEach(x => { b.col(GOLD).box(x, 1.05, H0.z(0, .7) + .05, .95, 1.05, .1); b.col(glow('#ffc56b', .9)).box(x, 1.17, H0.z(0, .7) + .1, .7, .8, .06); });
-        mast(b, 0, DY, -1.6, 17, .24, DARK); mast(b, 0, DY + .3, -8.6, 13, .19, DARK);
+        ship(b, H0, { band: (u, s) => s > .93 ? hex(GOLD) : s > .8 ? hex('#2c2350') : s > .74 ? hex(GOLD) : s < .42 ? hex('#2a1b33') : hex(Math.floor(s * 26) % 2 ? WOOD : '#331730'), in: WOOD, rail: GOLD, floor: canvas(512,2048,planks), stern: '#52243a' });
+        mast(b, 0, DY + .3, -8.6, 13, .19, DARK);
         b.push().at(0, 3.9, -15.2).rx(-PI / 2 + .3).col(DARK).cyl(0, -1.5, 0, .19, 7, .07, 10).pop();
-        yard(b, 0, 17.6, -1.75, 8.6, .15, .1, DARK); yard(b, 0, 10.6, -1.75, 9.6, .13, .1, DARK); yard(b, 0, 13.6, -8.7, 6.4, .12, .1, DARK);
-        // shrouds, thin and black: they frame the view
-        [-1, 1].forEach(s => { for (let i = 0; i < 3; i++) b.col('#171024').tube([[s * .15, 14.6, -1.6], [s * H0.w(.5 + i * .025) * .98, 3.1, -1.5 + i * -1]], .015, 4); for (let k = 0; k < 9; k++) { const t = .08 + k * .095, X = lerp(3.6, .15, t), Y = lerp(3.1, 14.6, t); b.tube([[s * X, Y, lerp(-1.5, -1.6, t)], [s * X, Y, lerp(-3.5, -1.6, t)]], .009, 3); } });
-        b.col('#171024').tube([[0, 18.6, -1.6], [0, 15, -8.6]], .02, 4).tube([[0, 15, -8.6], [0, 5.9, -21.6]], .02, 4).tube([[0, 10.5, -8.6], [0, 5.3, -19.3]], .02, 4).tube([[0, 18.6, -1.6], [-2.3, 3.4, 14]], .02, 4);
+        yard(b, 0, 14.8, -8.7, 6.4, .12, .1, DARK);
+        // Ratlines follow the actual taper and rake of the shrouds.
+        [-1,1].forEach(s => {
+            const tie = [s*.15,14.6,-3.9];
+            const legs = [0,1,2].map(i=>[s*H0.w(.5+i*.025)*.98,3.1,-1.5-i]);
+            legs.forEach(foot=>b.col('#171024').tube([tie,foot],.021,4));
+            for(let k=0;k<9;k++) b.tube(legs.map(p=>V.mix(p,tie,.08+k*.095)),.013,4);
+        });
+        b.col('#171024').tube([[0, 18.6, -3.9], [0, 15, -8.6]], .02, 4).tube([[0, 15, -8.6], [0, 5.9, -21.6]], .02, 4).tube([[0, 10.5, -8.6], [0, 5.3, -19.3]], .02, 4);
         // deck things
         b.col('#80503a'); [[-2.7, -2.3], [-2.2, -3], [2.6, -4.6]].forEach(([x, z]) => { b.col('#80503a').lathe(x, DY, z, [[0, 0], [.27, 0], [.35, .42], [.28, .84], [0, .84]], 12); b.col(GOLD).lathe(x, DY, z, [[.325, .24], [.34, .28], [.343, .3]], 12).lathe(x, DY, z, [[.335, .56], [.325, .6]], 12); });
         [-1, 1].forEach(s => { b.push().at(s * 2.55, DY, -7).ry(s * -PI / 2).col('#251a2c').box(0, 0, 0, .7, .34, .9); b.col('#2b2a3c').push().at(0, .52, -.35).rx(PI / 2 - .08).cyl(0, 0, 0, .19, 1.5, .14, 12).pop().pop(); });
         lamp(b, .36, 5.3, -1.6, 1.5); [-1, 1].forEach(s => { b.col(DARK).cyl(s * 3.02, 3.0, 5.2, .04, 1.2, .03, 6); lamp(b, s * 3.02, 4.25, 5.2, 1.3); });
-        b.col(DARK).cyl(2.3, 3.6, 14, .05, 1.3, .04, 6); lamp(b, 2.3, 4.95, 14, 2);
-    });
-    add({ on: me, pick: 'me', tex: sailTex, cloth: 1 }, b => { b.col('#ffffff'); sail(b, 0, 17.5, -1.8, 8.2, 9.2, 6.6, 1.7, .1); });
-    add({ on: me, pick: 'me', tex: jib, cloth: 1 }, b => { b.col('#ffffff'); sail(b, 0, 13.5, -8.8, 6, 6.8, 3.3, 1, .1); [[[0, 14.4, -9], [0, 6.2, -20.6], [.5, 6.6, -10.4], .8]].forEach(([a, c, d, k]) => b.grid((u, v) => { const p = V.mix(V.mix(a, c, u), d, v * (1 - 0)); const q = V.mix(a, c, u), w = V.mix(a, d, u); const r = V.mix(w, q, v); return [r[0] + Math.sin(PI * v) * k * u, r[1], r[2]]; }, 12, 8)); });
-    const flagTex = canvas(256, 160, (g, w, h) => { g.fillStyle = '#e2394d'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.font = `700 92px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('팀혁', w / 2, h / 2 + 4); });
-    add({ on: me, tex: flagTex, cloth: 1, wave: [.4, 7, 4, 0], m: M.mul(M.t(0, 19, -1.6), M.ry(PI * .42)) }, b => b.col('#ffffff').cloth(1.35, .4, 0, 2.6, 1.5, 14, 6));
 
+    });
+
+    add({ on: me, pick: 'me', tex: jib, cloth: 1 }, b => { b.col('#ffffff'); sail(b, 0, 14.7, -8.8, 6, 6.8, 3.15, 1, .1); [[[0, 14.4, -9], [0, 6.2, -20.6], [.5, 6.6, -10.4], .8]].forEach(([a, c, d, k]) => b.grid((u, v) => { const p = V.mix(V.mix(a, c, u), d, v * (1 - 0)); const q = V.mix(a, c, u), w = V.mix(a, d, u); const r = V.mix(w, q, v); return [r[0] + Math.sin(PI * v) * k * u, r[1], r[2]]; }, 12, 8)); });
     const sz = y => H0.z(0, Math.pow((y + 1.6) / (H0.y(0) + 1.6), .8)) + .07;
     const nameTex = canvas(512, 128, (g, w, h) => { g.fillStyle = '#2c2350'; g.fillRect(0, 0, w, h); g.strokeStyle = '#e9b75c'; g.lineWidth = 10; g.strokeRect(8, 8, w - 16, h - 16); g.fillStyle = '#ffd98a'; g.font = `700 78px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('팀혁호', w / 2, h / 2 + 6); });
     add({ on: me, pick: 'me', tex: nameTex, glow: .7 }, b => b.col('#ffffff').quad([-1.5, 2.3, sz(2.3)], [1.5, 2.3, sz(2.3)], [1.5, 3.05, sz(3.05)], [-1.5, 3.05, sz(3.05)]));
@@ -282,5 +291,5 @@ export function buildWorld(R, APPS) {
     const shot = add({}, b => b.col('#15101f').ball(0, 0, 0, 1, 1, 1, 14)); shot.boat = true;
 
     return { parts, picks, cast, me, shot, wheel, pcM, pcScreen, screen, cat: { body: catB, head: catH, m: catM }, frog, yusul, boats, beam, mons, jl, tail, fins, signs, spots, HZ, guitarM, tvM, boardM, drawBoard,
-        async pictures() { await Promise.all(list.map(async a => { icons[a.slug] = await image(a.icon); })); signTex.redraw(drawSigns); const s = await image('assets/images/sea/list.webp'); if (s) screen.redraw((g, w, h) => { g.drawImage(s, 0, 0, w, h); }); const c = await image('assets/images/sea/insta/Dg8xft_zIFQ.webp'); if (c) tvTex.redraw((g, w, h) => { const k = w / c.width; g.drawImage(c, 0, -c.height * k * .16, w, c.height * k); g.fillStyle = 'rgba(12,14,36,.16)'; for (let y = 0; y < h; y += 8) g.fillRect(0, y, w, 3); g.fillStyle = '#fff'; g.font = `700 46px ${FONT}`; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillText('CH 1  stopfuss', 30, 66); }); } };
+        async pictures() { await Promise.all([petrel, ...list.map(async a => { icons[a.slug] = await image(a.icon); })]); signTex.redraw(drawSigns); const s = await image('assets/images/sea/list.webp'); if (s) screen.redraw((g, w, h) => { g.drawImage(s, 0, 0, w, h); }); const c = await image('assets/images/sea/insta/Dg8xft_zIFQ.webp'); if (c) tvTex.redraw((g, w, h) => { const k = w / c.width; g.drawImage(c, 0, -c.height * k * .16, w, c.height * k); g.fillStyle = 'rgba(12,14,36,.16)'; for (let y = 0; y < h; y += 8) g.fillRect(0, y, w, 3); g.fillStyle = '#fff'; g.font = `700 46px ${FONT}`; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillText('CH 1  stopfuss', 30, 66); }); } };
 }

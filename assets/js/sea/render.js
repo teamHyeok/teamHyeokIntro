@@ -9,13 +9,29 @@ import { STRIDE, M, V } from './geom.js';
 
 /* ---------- shared GLSL ---------- */
 const COMMON = `
-uniform vec3 uTop, uMid, uLow, uHorF, uHorB, uMoonCol, uL; uniform float uT, uNight; uniform sampler2D uCloud, uNoise;
+uniform vec3 uTop, uMid, uLow, uHorF, uHorB, uMoonCol, uL; uniform float uT, uNight; uniform sampler2D uCloud, uNoise, uStorm; uniform float uStormMix;
 float h21(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
 float toward(vec3 d){ return dot(normalize(d.xz+1e-5),normalize(uL.xz))*.5+.5; }
 vec3 horizon(vec3 d){ return mix(uHorB,uHorF,smoothstep(.35,1.,toward(d))); }
 vec3 skyGrad(vec3 d){
   float h=max(d.y,0.); vec3 c=mix(horizon(d),uLow,smoothstep(0.,.17,h));
   c=mix(c,uMid,smoothstep(.09,.4,h)); return mix(c,uTop,smoothstep(.3,.85,h));
+}
+// Map the break in the storm onto a sector of the dome. The sea samples the
+// same sector in reflection space. Fade at both azimuth seams and at zenith.
+vec3 cloudbreak(vec3 d, vec3 base, float lod) {
+  vec2 ray=normalize(d.xz+vec2(.00001)), sun=normalize(uL.xz);
+  float az=atan(ray.y*sun.x-ray.x*sun.y,dot(sun,ray));
+  float el=asin(clamp(d.y,0.,1.));
+  vec2 p=vec2(.5+az*.542+.018*sin(uT*.057),1.-el*1.38);
+  float w=(1.-smoothstep(.32,.5,abs(p.x-.5)))*smoothstep(.0,.22,p.y)*smoothstep(.0,.05,el);
+  vec3 painted=texture(uStorm,clamp(p,.001,.999),lod).rgb;
+  float luma=dot(painted,vec3(.25,.59,.16));
+  vec3 blue=vec3(.024,.066,.21)+vec3(.43,.84,1.16)*luma*luma;
+  vec3 day=mix(vec3(.12,.42,.86),vec3(1.,.99,.91),smoothstep(.09,.75,luma));
+  vec3 tint=mix(day,painted,smoothstep(.05,.86,uNight));
+  tint=mix(tint,blue,smoothstep(1.,1.2,uNight));
+  return mix(base,tint,w*uStormMix*(.94-.19*lod));
 }
 vec4 cloudAt(vec3 d, float bias){ // rgb lit cloud, a cover
   float az=atan(d.x,-d.z)/6.28318+uT*.00035, el=asin(clamp(d.y,-1.,1.))/1.0472;
@@ -30,17 +46,27 @@ vec4 cloudAt(vec3 d, float bias){ // rgb lit cloud, a cover
   return vec4(c,s.a*smoothstep(0.,.02,el));
 }`;
 const FOG = `
-uniform float uFogK; uniform vec3 uEye;
+uniform float uFogK; uniform vec3 uEye, uGiant;
 vec3 haze(vec3 c, vec3 p, float keep){ vec3 d=p-uEye; float k=(1.-exp(-length(d)*uFogK))*.9; k*=mix(1.,.72,smoothstep(0.,160.,p.y)); return mix(c,mix(horizon(d),skyGrad(normalize(d)),.35),clamp(k*(1.-keep),0.,1.)); }`;
 
 const VS = `#version 300 es
 layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec2 aU; layout(location=3) in vec3 aC; layout(location=4) in float aE;
-uniform mat4 uVP, uM; uniform vec4 uSway, uWave; uniform float uT;
+uniform mat4 uVP, uM; uniform vec4 uSway, uWave; uniform float uT, uCloth, uWind;
 out vec3 vP; out vec3 vN; out vec2 vU; out vec3 vC; flat out float vE;
 void main(){
   vec3 p=aP;
   if(uSway.x!=0.){ float k=clamp(p.y/uSway.w,0.,1.4); k*=k; p.x+=uSway.x*k*sin(uT*uSway.z+p.y*uSway.y+p.z*.03); p.z+=uSway.x*.6*k*sin(uT*uSway.z*.8+p.y*uSway.y*1.3+p.x*.03+2.); }
   if(uWave.x!=0.){ float k=uWave.w>.5?aU.y:aU.x; p.z+=uWave.x*k*sin((aU.x+aU.y*.4)*uWave.y-uT*uWave.z); p.y+=uWave.x*.2*k*sin(uT*uWave.z*.7+aU.x*4.); }
+  if(uCloth>2.5){
+    float k=aU.x, phase=8.5*k-uWind*4.+p.y*.24;
+    p.z+=k*(1.75*sin(phase)+.42*sin(2.*phase));
+    p.y+=k*(.72*sin(phase+.86)+.26*sin(phase*1.81));
+    p.x-=k*(.5+.4*cos(phase));
+  }else if(uCloth>1.5){
+    float gust=sin(3.14159*aU.y)*(.35+.65*sin(3.14159*aU.x));
+    p.z+=gust*(.31*sin(6.*aU.y+uWind*2.6)+.086*sin(23.*aU.x-uWind*3.7));
+    p.y+=.16*sin(10.*aU.x+uWind*2.9)*aU.y*sin(3.14159*aU.x);
+  }
   vec4 w=uM*vec4(p,1.); vP=w.xyz; vN=mat3(uM)*aN; vU=aU; vC=aC; vE=aE; gl_Position=uVP*w;
 }`;
 const FS = `#version 300 es
@@ -58,12 +84,28 @@ void main(){
   float lit=smoothstep(-f,f,d-.06), deep=1.-smoothstep(-f,f,d+.52);
   vec3 base=c; vec3 s=base*uShade, h=base*uSun; vec3 col=mix(s,h,lit); col=mix(col,mix(base*uShade*.45,uInk,.35),deep*.85);
   if(uCloth>.5){ float a=abs(dot(N,uL)); col=mix(base*uShade*1.35,base*mix(uSun,uMoonCol,.5),.42+.4*smoothstep(.62,.66,a)); lit=1.; } // cloth lets the moon through
+  if(uCloth>1.5){
+    vec3 facet=normalize(cross(dFdx(vP),dFdy(vP)));
+    float sheen=abs(dot(facet,normalize(vec3(.48,.53,.68))));
+    float band=smoothstep(.52,.59,sheen)+.46*smoothstep(.8,.86,sheen);
+    col=base*(vec3(.79,.76,.91)+vec3(.22,.21,.12)*band);
+    col+=vec3(.045,.048,.1)*band+vec3(.12,.068,.02)*smoothstep(.87,.99,sheen);
+    if(uCloth>2.5) col+=vec3(.21,.036,.014)*band;
+  }
   // a hard slice of moonlight along the edge that faces the moon
   float rim=pow(1.-max(dot(N,V),0.),2.2)*smoothstep(-.35,.5,dot(-V,uL)); col+=uMoonCol*smoothstep(.34,.4,rim)*.42*(.35+base);
   for(int i=0;i<5;i++){ if(uPL[i].w<=0.) continue; vec3 q=uPL[i].xyz-vP; float a=max(0.,1.-length(q)/uPL[i].w), k=a*a*(max(dot(normalize(q),N),0.)*.8+.2); k=smoothstep(.02,.05,k)*.3+smoothstep(.16,.2,k)*.4+smoothstep(.42,.47,k)*.4; col+=base*uPC[i]*k; }
   float e=max(g,uGlow); col=mix(col,c,e);
   col=mix(col,vec3(1.),uFlash*.6);
   col=haze(col,vP,max(uKeep,e*.75));
+  // Mist across the armour where the giant rises from the water.
+  vec3 rel=vP-uGiant;
+  if(abs(rel.z)<180. && abs(rel.x)<240.){
+    float mist=(1.-smoothstep(0.,60.,vP.y))*mix(.48,1.,texture(uNoise,rel.xy*.007+vec2(uT*.012,0.)).a);
+    col=mix(col,mix(uHorF,uMoonCol,.35),mist*.9);
+    float key=clamp(1.-abs(rel.y-146.)*.006,0.,1.);
+    col+=vec3(.32,.097,.012)*key*max(0.,N.y*.68+.3)*(1.-smoothstep(35.,80.,abs(rel.x)));
+  }
   o0=vec4(col,uAlpha<1.?uAlpha*(1.-vU.x)*(1.-vU.x)*smoothstep(0.,.35,vU.y)*smoothstep(1.,.65,vU.y):max(g,uGlow*.22)); vec3 n=N/(abs(N.x)+abs(N.y)+abs(N.z)); vec2 oc=n.z>=0.?n.xy:octW(n.xy); o1=vec4(oc*.5+.5,vE/255.,uPick/255.);
 }`;
 
@@ -74,7 +116,7 @@ precision highp float; in vec2 v; layout(location=0) out vec4 o0; layout(locatio
 uniform mat4 uIVP; uniform vec3 uEye; uniform float uShoot, uMoonR;
 ${COMMON}
 void main(){
-  vec4 w=uIVP*vec4(v*2.-1.,1.,1.); vec3 d=normalize(w.xyz/w.w-uEye); vec3 c=skyGrad(d); float g=0.;
+  vec4 w=uIVP*vec4(v*2.-1.,1.,1.); vec3 d=normalize(w.xyz/w.w-uEye); vec3 c=cloudbreak(d,skyGrad(d),0.); float g=0.;
   // stars and a river of light
   float nt=uNight*smoothstep(.1,.45,d.y);
   vec3 mw=normalize(vec3(.55,.42,.3)); float band=dot(d,mw); vec2 mp=vec2(atan(d.z,d.x)*1.2,band*2.4); vec4 nz=texture(uNoise,mp*.5); vec4 nz2=texture(uNoise,mp*1.7+.3);
@@ -85,9 +127,12 @@ void main(){
   if(uShoot>0.){ vec3 a=normalize(vec3(-.5,.62,-.8)), dir=normalize(vec3(.8,-.42,.1)); vec3 hd=normalize(a+dir*uShoot*.9); vec3 rel=d-hd; float al=dot(rel,-dir), ac=length(rel+dir*al); float s=smoothstep(.0035*(1.-al*2.6),0.,ac)*step(0.,al)*smoothstep(.36,0.,al)*sin(min(uShoot*1.,1.)*3.1416); c+=s*1.4; g=max(g,s); }
   // the moon: too big, on purpose
   float md=acos(clamp(dot(d,uL),-1.,1.)); vec3 r=normalize(cross(vec3(0,1,0),uL)), u=cross(uL,r); vec2 mq=vec2(dot(d,r),dot(d,u))/uMoonR;
-  float disc=smoothstep(uMoonR+.0014,uMoonR-.0014,md); float cr=texture(uNoise,mq*.17+vec2(.31,.62)).r; float sea=smoothstep(.45,.49,cr)*.6+smoothstep(.55,.58,cr)*.4; vec3 mc=mix(uMoonCol*.97,mix(uMoonCol,uLow,.42),sea*.62);
+  float disc=smoothstep(uMoonR+.0014,uMoonR-.0014,md); float cr=texture(uNoise,mq*.23+vec2(.31,.62)).r*.8+texture(uNoise,mq*.65).a*.20; float sea=smoothstep(.45,.49,cr)*.6+smoothstep(.55,.58,cr)*.4; vec3 mc=mix(uMoonCol*.974,mix(uMoonCol,uLow,.48),sea*.7);
+  mc+=vec3(.0,.025,.054)*mq.y*clamp(uNight,0.,1.);
   float edge=smoothstep(.86,1.,length(mq)); mc=mix(mc,uMoonCol*1.05,edge*.7);
-  float halo=exp(-max(md-uMoonR,0.)*7.5); c+=uMoonCol*halo*.34*(1.-disc)+uMoonCol*smoothstep(.006,0.,abs(md-uMoonR*1.62))*.14;
+  float halo=exp(-max(md-uMoonR,0.)*7.5); c+=uMoonCol*halo*.34*(1.-disc)+uMoonCol*smoothstep(.0028,0.,abs(md-uMoonR*1.49))*.105;
+  float shaft=texture(uNoise,vec2(atan(mq.y,mq.x)*.795775,uT*.004)).a;
+  c+=uMoonCol*(.115+.32*(shaft-.5))*halo*(1.-disc)*smoothstep(.03,.15,d.y);
   c=mix(c,mc,disc); g=max(g*(1.-disc),disc*.3);
   vec4 cl=cloudAt(d,0.); c=mix(c,cl.rgb,cl.a); g*=1.-cl.a;
   // long thin veils low in the sky
@@ -116,25 +161,84 @@ void main(){
   float A=texture(uNoise,a).r, B=texture(uNoise,b).a; vec2 g=vec2(texture(uNoise,a+e.xy).r-A,texture(uNoise,a+e.yx).r-A)*13.*midd+vec2(texture(uNoise,b+e.xy).a-B,texture(uNoise,b+e.yx).a-B)*9.*near;
   vec3 N=normalize(vec3(-vW.y*1.6-g.x*.32,1.,-vW.z*1.6-g.y*.32));
   float fr=pow(1.-max(dot(N,V),0.),4.); fr=mix(fr,floor(fr*6.+.5)/6.,.55); fr=.06+.94*fr;
-  vec3 R=reflect(-V,N); R.y=abs(R.y)+.015; R=normalize(R); vec3 sky=skyGrad(R); vec4 cl=cloudAt(R,2.); sky=mix(sky,cl.rgb,cl.a*.75);
+  vec3 R=reflect(-V,N); R.y=abs(R.y)+.015; R=normalize(R); vec3 sky=cloudbreak(R,skyGrad(R),1.8); vec4 cl=cloudAt(R,2.); sky=mix(sky,cl.rgb,cl.a*.75);
   float up=vW.x+A*.7-.35; vec3 body=mix(uSeaA,uSeaB,smoothstep(-.25,-.1,up)*.6+smoothstep(.18,.3,up)*.4); body=mix(body,uSeaC,smoothstep(.5,.62,up)*.55*near);
   vec3 c=mix(body,sky,clamp(fr,0.,.92));
   // the moon road, cut into hard flakes
   float md=acos(clamp(dot(R,uL),-1.,1.)); vec2 hx=normalize(D.xz), lx=normalize(uL.xz); float col=exp(-pow(acos(clamp(dot(hx,lx),-1.,1.))/(.13+.1*near),2.));
   float fl=texture(uNoise,q*vec2(.05,.12)+vec2(0.,uT*.02)).a*.6+texture(uNoise,q*vec2(.017,.045)-vec2(uT*.01,0.)).r*.55; float road=smoothstep(.0,.05,fl-.64+col*.3-.02-.1*near)*col; float gl=smoothstep(uMoonR*1.5,uMoonR*.6,md)*midd;
-  float spark=clamp(max(road,gl*.8),0.,1.); c=mix(c,uMoonCol*1.02,spark*.9);
+  float spark=clamp(max(road,gl*.8),0.,1.);
+  float chips=texture(uNoise,q*vec2(.034,.18)+g*.03).b;
+  float glint=smoothstep(.68,.82,fl*.45+chips*.55)*midd;
+  spark*=.64+.36*smoothstep(.26,.55,chips+vW.z);
+  c=mix(c,mix(uMoonCol,vec3(1.,.67,.32),.27),spark*.86);
+  c+=uMoonCol*glint*(.5+.6*col);
+  spark=max(spark,glint);
+  float band=smoothstep(.04,.0,abs(vW.x+.32*B-.5))*midd;
+  c+=uSeaC*band*.24;
+  float blade=smoothstep(.68,.75,B+vW.z*.7)*midd;
+  c+=mix(uSeaC,vec3(1.,.7,.55),col)*blade*.41;
+  // The giant interrupts the path of light. Spread the reflection into broken ripples.
+  vec2 bearing=uGiant.xz-uEye.xz;
+  float ahead=dot(bearing,hx)-length(D.xz);
+  float across=abs(bearing.x*hx.y-bearing.y*hx.x+(A-.5)*70.);
+  if(across<220. && ahead>0.){
+    float foot=1.-smoothstep(25.,500.,ahead);
+    float shadow=(1.-smoothstep(45.,171.,across))*foot;
+    spark*=1.-shadow*.85;
+    c=mix(c,mix(uSeaA,uLow,.32),shadow*.68);
+    c+=vec3(1.,.33,.09)*shadow*step(.54,fl)*exp(-.024*across);
+  }
   // warm lights of the harbour
   float wm=exp(-length((vP.xz-uWarm.xy)*vec2(1.,.75))/uWarm.z)*uWarm.w; c+=vec3(1.,.55,.22)*wm*smoothstep(.42,.6,fl+.12*wm);
   // foam: thin drawn lines on the crests, thick lace behind the ships
   float w1=texture(uNoise,q*.034+g*.02).g, w2=texture(uNoise,q*.11-g*.02).g; float crest=smoothstep(.34,.75,vW.x+A*.35-.1);
   float lace=smoothstep(.1,.055,w1)*crest*midd+smoothstep(.085,.05,w2)*smoothstep(.55,.9,vW.x+A*.3)*near;
-  float wake=0.;
+  float wake=0., trail=0., gild=0., shadow=0., churn=0.;
   for(int i=0;i<3;i++){ vec2 r=vP.xz-uShip[i].xy; float cs=uShip[i].z, sn=uShip[i].w; vec2 s=vec2(r.x*cs-r.y*sn, r.x*sn+r.y*cs); vec2 L=uShipS[i].xy; float z=s.y+L.y*.5; if(z<-3.||z>L.y*6.) continue; // z runs from the bow backwards
     float x=abs(s.x), fade=exp(-z/(L.y*1.9)); float hw=L.x*(1.-pow(clamp(1.-z/(L.y*.55),0.,1.),2.2)); float arm=L.x*.25+z*.24+hw*.6; float n=texture(uNoise,vec2(s.x*.05,(s.y-uT*uShipS[i].z)*.035)).r-.5;
     float v=smoothstep(1.3+z*.045,0.,abs(x-arm-n*3.))*fade; float side=smoothstep(1.1,0.,x-hw-.2-n*1.2)*step(z,L.y*1.02)*step(0.,z); float tail=smoothstep(L.x*1.15+z*.03,0.,x+n*2.)*smoothstep(L.y*.86,L.y*1.05,z)*exp(-(z-L.y)/(L.y*1.3));
+    if(i==0){
+      float motion=uShipS[i].w;
+      // A broken reflection under the hull. Each lantern scatters into a column.
+      float aft=z-L.y;
+      float waterX=s.x+(B-.5)*3.+vW.y*8.;
+      shadow=(1.-smoothstep(.6,1.25,abs(waterX)/(L.x+.095*z)))*smoothstep(-4.,2.,aft)*exp(-max(0.,aft)*.045);
+      float window=1.-smoothstep(1.,3.,abs(waterX));
+      gild=(window*.7+.6*(1.-smoothstep(.1,1.2,abs(abs(waterX)-2.5))))*smoothstep(.33,.6,chips+.8*vW.z)*shadow;
+      float line=abs(x-arm-1.8*n+.32*sin(z*1.6+uT*3.4));
+      trail=fade*(1.-smoothstep(.05,.45+z*.03,line));
+      float swell=sin(.97*z-.53*x-uT*4.+n*4.);
+      churn=(1.-smoothstep(.48,1.,x/(L.x+.15*z)))*smoothstep(-2.,5.,aft)*exp(-max(0.,aft)*.035);
+      trail+=churn*smoothstep(.3,.95,swell)*(.35+chips);
+      side*=smoothstep(.55,1.,x/(hw+.04));
+      tail*=.64;
+      // As water leaves the quarter, folds meet along a narrowing centre line.
+      float strip=abs(x-(2.8-.12*aft+1.2*n+.32*sin(uT*2.-z*.67)));
+      float keel=(1.-smoothstep(.28,1.65,strip))*smoothstep(-5.,0.,aft)*(1.-smoothstep(9.,30.,aft));
+      float curl=abs(x-hw-.23-1.5*n);
+      float bowWave=(1.-smoothstep(.2,1.67,curl))*smoothstep(.0,4.,z)*(1.-smoothstep(14.,31.,z));
+      float breaker=clamp((keel+bowWave)*(1.3+chips*.68+B*.5),0.,1.);
+      trail+=breaker*.85;
+      trail*=motion; churn*=motion; breaker*=motion; v*=motion; tail*=motion; side*=motion;
+      float white=(1.-smoothstep(.21,.34,w1))*.85+.25*chips;
+      c=mix(c,vec3(.8,.97,1.),breaker*white);
+      side=max(side,breaker*white);
+      // The dark hull should not look as if it floats above its own foam.
+      float contact=(1.-smoothstep(0.,.55,abs(aft+1.7+.47*n)))*(1.-smoothstep(2.2,3.2,x));
+      shadow=max(shadow,contact);
+      gild+=contact*chips*.7;
+    }
     float k=max(max(v*1.1,side*1.2),tail*1.05); wake=max(wake,k); }
   float web=min(w1*.9+.06,w2+.02); wake=smoothstep(0.,.07,wake*.52-web)*step(.02,wake);
-  vec3 foam=mix(mix(uLow,vec3(1.),.62),uMoonCol,.35); c=mix(c,foam,clamp(max(lace*.75,wake),0.,1.));
+  vec3 foam=mix(mix(uLow,vec3(1.),.62),uMoonCol,.35);
+  c=mix(c,uSeaA,shadow*.7);
+  c+=vec3(1.,.48,.13)*gild*(1.-.63*churn);
+  vec3 surf=mix(vec3(.18,.87,1.),vec3(.13,.55,1.),smoothstep(.4,.8,chips));
+  c=mix(c,surf,min(.84,trail*.75+churn*.59));
+  float froth=clamp(max(lace*.73,wake*(.65+.35*chips))+.42*trail*smoothstep(.23,.4,chips),0.,1.);
+  c=mix(c,foam,froth); spark=max(spark*(1.-shadow),min(1.,gild+trail*.74));
+
   // the whirlpool: the sea wound into itself, darker and faster towards the middle
   vec2 vq=vP.xz-uVort.xy; float vr=length(vq)/uVort.z;
   if(vr<1.35){ float an=atan(vq.y,vq.x)/6.28318, lr=log(vr+.06), inn=smoothstep(1.3,.86,vr), lod=clamp(log2(dist*.012)+1.,0.,4.);
@@ -142,7 +246,15 @@ void main(){
     vec3 deep=mix(uSeaA*.42,vec3(.03,.005,.035),smoothstep(.8,.15,vr)), band=mix(uSeaA*.8,mix(uSeaB,uLow,.4),smoothstep(.3,.95,vr)); vec3 w=mix(deep,band,smoothstep(.47,.5,sw)*(.3+.7*smoothstep(.1,.7,vr))); w=mix(w,deep*.55,smoothstep(.42,.39,fine)*.75);
     w=mix(w,vec3(.62,.03,.08),smoothstep(.46,.1,vr)*smoothstep(.52,.56,sw)*.85); float streak=smoothstep(.02,.012,abs(sw-.485))+smoothstep(.565,.585,fine)*.9; w=mix(w,foam,clamp(streak,0.,1.)*smoothstep(.12,.45,vr)*.95);
     float lip=smoothstep(.12,0.,abs(vr-1.-(sw-.5)*.2)); w=mix(w,foam,smoothstep(.35,.42,lip*(.55+.5*ln2+.4*sw))); c=mix(c,w,inn); spark*=1.-inn; }
-  c=haze(c,vP,spark*.55); o0=vec4(c,spark*.55); o1=vec4(.5,.5,1./255.,0.);
+  c=haze(c,vP,spark*.55);
+  vec2 delta=(vP.xz-uGiant.xz)*vec2(.7,1.);
+  float radius=length(delta);
+  if(radius<200.){
+    float ring=sin(.32*radius-uT*1.74+5.*B);
+    float surf=(1.-smoothstep(45.,200.,radius))*smoothstep(.24,.82,ring);
+    c=mix(c,uMoonCol,.7*surf);
+  }
+   o0=vec4(c,spark*.55); o1=vec4(.5,.5,1./255.,0.);
 }`;
 
 /* painting the clouds once */
@@ -171,6 +283,45 @@ const DOTF = `#version 300 es
 precision highp float; in float vK; in float vA; in float vR; out vec4 o; uniform vec3 uMoonCol, uLow; uniform float uDotA;
 void main(){ vec2 q=gl_PointCoord*2.-1.; if(vK>.5){ float c=cos(vR),s=sin(vR); q=mat2(c,-s,s,c)*q; q.x/=.35+.6*abs(sin(vR*.7)); float r=length(q*vec2(1.5,1.)+vec2(0.,0.)); float k=smoothstep(.95,.85,r+.25*q.y); if(k<.02) discard; o=vec4(mix(vec3(1.,.72,.82),vec3(1.,.95,.96),step(0.,q.x)),k*vA*.92*uDotA); } else { float r=length(q), k=smoothstep(.3,.22,r)+.4*smoothstep(1.,0.,r); o=vec4(mix(uMoonCol,vec3(1.),.3),k*vA*.85*uDotA); } }`;
 
+// Ballistic spray. The emitter follows the wave field at the point of launch.
+// A pair of staggered sheets on each side leaves gaps between breakers.
+const SPRAYV = `#version 300 es
+layout(location=0) in vec4 aA;
+uniform mat4 uVP;
+uniform vec4 uHull;
+uniform vec3 uEye;
+uniform float uT, uPx;
+out float vFade, vRoll;
+${WAVE}
+void main(){
+  float side=aA.x<.5?-1.:1.;
+  float stern=step(.64,aA.z);
+  float speed=mix(2.6,5.4,aA.w);
+  float age=fract(aA.y+uT*(.84+.63*aA.x)), t=age*speed*.204;
+  float emit=mix(-11.+aA.z*17.,10.+(aA.z-.64)*9.,stern);
+  float beam=mix(1.42+.23*(emit+11.),2.72,stern);
+  float flare=mix(2.48,.85,stern)*(1.2+.62*sin(2.1*uT+side+emit*.27));
+  float x=beam+flare*t+(aA.x-.5)*.65, z=emit+t*8.5;
+  vec2 q=mat2(uHull.z,-uHull.w,uHull.w,uHull.z)*vec2(x*side,z)+uHull.xy;
+  vec3 surf=wave(q+uGo);
+  vec3 pos=vec3(q.x,surf.x*.91+.18+t*(speed-4.9*t),q.y);
+  vec4 clip=uVP*vec4(pos,1.);
+  gl_Position=clip;
+  gl_PointSize=clamp(uPx*(.022+.06*fract(aA.y*59.))*(1.15-.53*age)/max(.2,clip.w),1.,21.);
+  vFade=smoothstep(.0,.09,age)*(1.-smoothstep(.42,1.,age))*(1.-smoothstep(65.,152.,distance(pos,uEye)));
+  vRoll=side*(.2+aA.w*1.2);
+}`;
+const SPRAYF = `#version 300 es
+precision highp float;
+in float vFade,vRoll;
+out vec4 o;
+void main(){
+  vec2 p=gl_PointCoord*2.-1.;float c=cos(vRoll),s=sin(vRoll);
+  p=mat2(c,-s,s,c)*p;
+  float r=length(p*vec2(1.6,1.));
+  o=vec4(mix(vec3(1.),vec3(.32,.91,1.),smoothstep(.35,.88,r)),vFade*(1.-smoothstep(.4,1.,r)));
+}`;
+
 const INKF = `#version 300 es
 precision highp float; in vec2 v; out vec4 o; uniform sampler2D uC, uI, uD, uNoise; uniform vec2 uPx; uniform vec3 uInk; uniform float uNF, uLine; uniform vec2 uZ;
 float lin(float d){ return uZ.x*uZ.y/(uZ.y-d*(uZ.y-uZ.x)); }
@@ -179,7 +330,7 @@ void main(){
   vec4 c=texture(uC,v), i=texture(uI,v); float d=lin(texture(uD,v).r), e=0., dn=d; vec3 n=un(i.xy); float w=uLine*mix(1.25,.8,smoothstep(4.,60.,d))*(.8+.5*texture(uNoise,v*9.).r);
   for(int k=0;k<4;k++){ vec2 o2=vec2(k<2?float(k)*2.-1.:0.,k<2?0.:float(k)*2.-5.)*uPx*w; vec4 j=texture(uI,v+o2); float dj=lin(texture(uD,v+o2).r); dn=min(dn,dj);
     float id=abs(j.b-i.b)*255.; bool obj=max(i.b,j.b)*255.>1.5; float t=0.; if(obj&&id>.5) t=1.; if(obj&&dot(un(j.xy),n)<.35) t=max(t,.7); if(obj&&abs(dj-d)>.06*min(d,dj)+.25) t=1.; e=max(e,t); }
-  float fade=mix(.16,1.,exp(-dn*.0085)); vec3 ink=mix(uInk,c.rgb*.35,.35); c.rgb=mix(c.rgb,ink,e*fade); o=vec4(c.rgb,c.a);
+  float fade=mix(.17,.88,exp(-dn*.007)); vec3 ink=mix(uInk,c.rgb*.35,.35); c.rgb=mix(c.rgb,ink,e*fade); o=vec4(c.rgb,c.a);
 }`;
 const DOWNF = `#version 300 es
 precision highp float; in vec2 v; out vec4 o; uniform sampler2D uC; uniform vec2 uPx; uniform float uFirst;
@@ -197,9 +348,33 @@ void main(){
   vec3 A=.5*(texture(uC,v+dr*(-.1667)).rgb+texture(uC,v+dr*.1667).rgb), Bb=A*.5+.25*(texture(uC,v-dr*.5).rgb+texture(uC,v+dr*.5).rgb); float lB=dot(Bb,L); vec3 x=(lB<mn||lB>mx)?A:Bb;
   vec3 bl=texture(uB0,v).rgb*.5+texture(uB1,v).rgb*.6+texture(uB2,v).rgb*.75; x=1.-(1.-clamp(x,0.,1.))*(1.-clamp(bl*.62,0.,1.));
   float l=dot(x,L); x=mix(vec3(l),x,1.1); x=mix(x,x*x*(3.-2.*x),.34); x+=uTopG*.03*(1.-l);
-  vec2 q=v-.5; x*=1.-dot(q,q)*.42; float g=fract(sin(dot(gl_FragCoord.xy+fract(uT)*91.,vec2(12.9898,78.233)))*43758.5453)-.5; x+=g*.022; x=mix(x,uFadeC,uFade); o=vec4(x,1.);
+  vec2 q=v-.5; x*=1.-dot(q,q)*.42; float g=fract(sin(dot(gl_FragCoord.xy+fract(uT)*91.,vec2(12.9898,78.233)))*43758.5453)-.5; x+=g*.015; x=mix(x,uFadeC,uFade); o=vec4(x,1.);
 }`;
 
+// Test each mesh against the six clip planes in its own coordinates.
+// Conservative bounds include the full displacement of sails and waves.
+function bounds(data){
+    const box=[Infinity,Infinity,Infinity,-Infinity,-Infinity,-Infinity];
+    for(let i=0;i<data.length;i+=STRIDE)for(let j=0;j<3;j++){
+        const v=data[i+j];
+        if(v<box[j])box[j]=v;
+        if(v>box[j+3])box[j+3]=v;
+    }
+    return box;
+}
+function outside(vp,q){
+    const b=q.g.bounds,m=M.mul(vp,q.m);
+    const pad=(q.cloth?3:0)+2*Math.abs(q.sway?.[0]||0)+Math.abs(q.wave?.[0]||0)+.05;
+    for(let plane=0;plane<3;plane++)for(let sign=-1;sign<=1;sign+=2){
+        let d=m[15]+sign*m[12+plane];
+        for(let i=0;i<3;i++){
+            const a=m[4*i+3]+sign*m[4*i+plane];
+            d+=a*(a<0?b[i]-pad:b[i+3]+pad);
+        }
+        if(d<0)return true;
+    }
+    return false;
+}
 export class Renderer {
     constructor(canvas, { small = false } = {}) {
         const g = this.g = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance', preserveDrawingBuffer: false });
@@ -207,9 +382,19 @@ export class Renderer {
         this.c = canvas; this.small = small; this.scale = 1; this.parts = []; this.t = 0;
         const sh = (t, s) => { const o = g.createShader(t); g.shaderSource(o, s); g.compileShader(o); return o; };
         const prog = (vs, fs) => { const p = g.createProgram(), a = sh(g.VERTEX_SHADER, vs), b = sh(g.FRAGMENT_SHADER, fs); g.attachShader(p, a); g.attachShader(p, b); g.linkProgram(p); return { p, a, b, u: {} }; };
-        this.P = { solid: prog(VS, FS), sky: prog(TRI, SKY), sea: prog(SEAV, SEAF), puff: prog(PUFFV, PUFFF), noise: prog(TRI, NOISEF), dot: prog(DOTV, DOTF), ink: prog(TRI, INKF), down: prog(TRI, DOWNF), blur: prog(TRI, BLURF), end: prog(TRI, ENDF) };
+        this.P = { solid: prog(VS, FS), sky: prog(TRI, SKY), sea: prog(SEAV, SEAF), puff: prog(PUFFV, PUFFF), noise: prog(TRI, NOISEF), dot: prog(DOTV, DOTF), spray: prog(SPRAYV, SPRAYF), ink: prog(TRI, INKF), down: prog(TRI, DOWNF), blur: prog(TRI, BLURF), end: prog(TRI, ENDF) };
         for (const [k, q] of Object.entries(this.P)) if (!g.getProgramParameter(q.p, g.LINK_STATUS)) throw new Error(k + ': ' + (g.getShaderInfoLog(q.a) || g.getShaderInfoLog(q.b) || g.getProgramInfoLog(q.p)));
         this.empty = g.createVertexArray(); this.white = this.texture(null); this.fb = {};
+        this.storm = this.white;
+        this.stormReady = new Promise(resolve => {
+            const skyArt = new Image();
+            skyArt.onload = () => {
+                if (!g.isContextLost()) this.storm = this.texture(skyArt);
+                resolve();
+            };
+            skyArt.onerror = () => resolve(); // the procedural sky still works offline
+            skyArt.src = 'assets/images/sea/cloudbreak.webp';
+        });
         this.makeNoise(); this.makeClouds(); this.makeSea(); this.makeDots();
         this.read = new Uint8Array(4);
     }
@@ -282,10 +467,10 @@ export class Renderer {
     }
     mesh(builder) {
         const g = this.g, d = new Float32Array(builder.d), vao = g.createVertexArray(); g.bindVertexArray(vao); g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ARRAY_BUFFER, d, g.STATIC_DRAW);
-        [[0, 3, 0], [1, 3, 3], [2, 2, 6], [3, 3, 8], [4, 1, 11]].forEach(([i, n, o]) => { g.enableVertexAttribArray(i); g.vertexAttribPointer(i, n, g.FLOAT, false, STRIDE * 4, o * 4); }); return { vao, n: d.length / STRIDE };
+        [[0, 3, 0], [1, 3, 3], [2, 2, 6], [3, 3, 8], [4, 1, 11]].forEach(([i, n, o]) => { g.enableVertexAttribArray(i); g.vertexAttribPointer(i, n, g.FLOAT, false, STRIDE * 4, o * 4); }); return { vao, n: d.length / STRIDE, bounds: bounds(d) };
     }
     size() {
-        const g = this.g, r = this.c.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2), W = Math.max(2, Math.round(r.width * dpr)), H = Math.max(2, Math.round(r.height * dpr)), w = Math.max(2, Math.round(W * this.scale)), h = Math.max(2, Math.round(H * this.scale));
+        const g = this.g, r = this.c.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(3600000 / Math.max(1, r.width * r.height))), W = Math.max(2, Math.round(r.width * dpr)), H = Math.max(2, Math.round(r.height * dpr)), w = Math.max(2, Math.round(W * this.scale)), h = Math.max(2, Math.round(H * this.scale));
         if (this.c.width === W && this.c.height === H && this.w === w && this.h === h) return; this.c.width = W; this.c.height = H; this.w = w; this.h = h; this.dpr = dpr;
         const F = this.fb; for (const k in F) { [].concat(F[k]).forEach(o => o && (o instanceof WebGLTexture ? g.deleteTexture(o) : g.deleteFramebuffer(o))); }
         const col = this.tex(w, h), id = this.tex(w, h, 0, { linear: false }), dep = this.tex(w, h, 'depth', { linear: false }), ink = this.tex(w, h);
@@ -293,25 +478,51 @@ export class Renderer {
         this.bl = [4, 10, 24].map(k => { const bw = Math.max(2, Math.round(w / k)), bh = Math.max(2, Math.round(h / k)), a = this.tex(bw, bh), b = this.tex(bw, bh); this.fb['b' + k] = a; this.fb['c' + k] = b; return { w: bw, h: bh, a, b, fa: this.fb['fa' + k] = this.target([a]), fb: this.fb['fb' + k] = this.target([b]) }; });
     }
     /** what is under this point of the page (css px)? returns the pick number */
-    pick(x, y) {
-        const g = this.g; if (!this.w) return 0; const r = this.c.getBoundingClientRect(), px = Math.floor((x - r.left) / r.width * this.w), py = Math.floor((1 - (y - r.top) / r.height) * this.h);
-        g.bindFramebuffer(g.FRAMEBUFFER, this.fb.F); g.readBuffer(g.COLOR_ATTACHMENT1); g.readPixels(px, py, 1, 1, g.RGBA, g.UNSIGNED_BYTE, this.read); g.readBuffer(g.COLOR_ATTACHMENT0); return this.read[3];
+    // One readback for the entire fingertip. Empty water and noninteractive
+    // hull planks cannot mask a nearby thin object such as a guitar neck.
+    pick(x,y,radius=0,ignore=0){
+        if(!this.w)return 0;
+        const g=this.g,r=this.c.getBoundingClientRect(),scale=this.w/r.width;
+        const px=Math.floor((x-r.left)*scale),py=Math.floor((r.bottom-y)*this.h/r.height);
+        const n=Math.ceil(radius*scale),x0=Math.max(0,px-n),y0=Math.max(0,py-n);
+        const w=Math.min(this.w,px+n+1)-x0,h=Math.min(this.h,py+n+1)-y0;
+        if(w<1||h<1)return 0;
+        if(this.read.length<4*w*h)this.read=new Uint8Array(4*w*h);
+        g.bindFramebuffer(g.FRAMEBUFFER,this.fb.F);
+        g.readBuffer(g.COLOR_ATTACHMENT1);
+        g.readPixels(x0,y0,w,h,g.RGBA,g.UNSIGNED_BYTE,this.read);
+        g.readBuffer(g.COLOR_ATTACHMENT0);
+        let best=n*n+1,id=0;
+        for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+            const candidate=this.read[4*(j*w+i)+3];
+            if(!candidate||candidate===ignore)continue;
+            const d=(i+x0-px)**2+(j+y0-py)**2;
+            if(d<best){best=d;id=candidate;}
+        }
+        return id;
     }
     draw(S) {
         this.size(); const g = this.g, { cam, pal } = S, w = this.w, h = this.h, near = .3, far = 4200, VP = M.mul(M.persp(cam.fov, w / h, near, far, cam.ox || 0, cam.oy || 0), M.look(cam.eye, V.add(cam.eye, cam.dir), cam.up || [0, 1, 0])); this.VP = VP;
-        const N = { tex: this.noise }, C = { tex: this.cloud }, sky = { uCloud: C, uNoise: N, uTop: pal.top, uMid: pal.mid, uLow: pal.low, uHorF: pal.horF, uHorB: pal.horB, uMoonCol: pal.moon, uL: pal.L, uT: S.t, uNight: pal.night, uEye: cam.eye, uFogK: pal.fog };
+        const stormMix = this.storm === this.white ? 0 : 1;
+        const N = { tex: this.noise }, C = { tex: this.cloud }, sky = { uCloud: C, uNoise: N, uStorm: {tex:this.storm.t}, uStormMix:stormMix, uTop: pal.top, uMid: pal.mid, uLow: pal.low, uHorF: pal.horF, uHorB: pal.horB, uMoonCol: pal.moon, uL: pal.L, uT: S.t, uNight: pal.night, uEye: cam.eye, uGiant:S.giant, uFogK: pal.fog };
         g.disable(g.BLEND); g.disable(g.CULL_FACE); g.enable(g.DEPTH_TEST); g.depthFunc(g.LEQUAL); g.depthMask(true); g.bindFramebuffer(g.FRAMEBUFFER, this.fb.F); g.viewport(0, 0, w, h); g.clearDepth(1); g.clear(g.DEPTH_BUFFER_BIT);
         // things
-        const p = this.use('solid', { ...sky, uTex: { tex: this.white.t }, uVP: VP, uShade: pal.shade, uSun: pal.sun, uInk: pal.ink, uAlpha: 1 });
-        const pl = new Float32Array(20), pc = new Float32Array(15); (S.lights || []).slice(0, 5).forEach((l, i) => { pl.set([...l.p, l.r], i * 4); pc.set(l.c, i * 3); }); g.uniform4fv(this.u(p, 'uPL[0]'), pl); g.uniform3fv(this.u(p, 'uPC[0]'), pc); g.activeTexture(g.TEXTURE2); const U = n => this.u(p, n), Z = [0, 0, 0, 0];
-        const one = q => { g.uniformMatrix4fv(U('uM'), false, q.m); g.uniform4fv(U('uSway'), q.sway || Z); g.uniform4fv(U('uWave'), q.wave || Z); g.uniform1f(U('uHasTex'), q.tex ? 1 : 0); if (q.tex) g.bindTexture(g.TEXTURE_2D, q.tex.t); g.uniform1f(U('uPick'), q.pick || 0); g.uniform1f(U('uGlow'), q.glow || 0); g.uniform1f(U('uFlash'), q.flash || 0); g.uniform1f(U('uKeep'), q.keep || 0); g.uniform1f(U('uAlpha'), q.alpha || 1); g.uniform1f(U('uCloth'), q.cloth ? 1 : 0); g.bindVertexArray(q.g.vao); g.drawArrays(g.TRIANGLES, 0, q.g.n); };
-        const tl = this.u(p, 'uTex'); g.uniform1i(tl, 2); const soft = []; for (const q of this.parts) { if (q.hide) continue; if (q.alpha) soft.push(q); else one(q); }
+        const p = this.use('solid', { ...sky, uWind: S.still ? 0 : S.t, uTex: { tex: this.white.t }, uVP: VP, uShade: pal.shade, uSun: pal.sun, uInk: pal.ink, uAlpha: 1 });
+        const pl = new Float32Array(20), pc = new Float32Array(15); (S.lights || []).slice(0, 5).forEach((l, i) => { pl.set([...l.p, l.r], i * 4); pc.set(l.c, i * 3); }); g.uniform4fv(this.u(p, 'uPL[0]'), pl); g.uniform3fv(this.u(p, 'uPC[0]'), pc); g.activeTexture(g.TEXTURE3); const U = n => this.u(p, n), Z = [0, 0, 0, 0];
+        const one = q => { g.uniformMatrix4fv(U('uM'), false, q.m); g.uniform4fv(U('uSway'), q.sway || Z); g.uniform4fv(U('uWave'), q.wave || Z); g.uniform1f(U('uHasTex'), q.tex ? 1 : 0); if (q.tex) g.bindTexture(g.TEXTURE_2D, q.tex.t); g.uniform1f(U('uPick'), q.pick || 0); g.uniform1f(U('uGlow'), q.glow || 0); g.uniform1f(U('uFlash'), q.flash || 0); g.uniform1f(U('uKeep'), q.keep || 0); g.uniform1f(U('uAlpha'), q.alpha || 1); g.uniform1f(U('uCloth'), q.cloth || 0); g.bindVertexArray(q.g.vao); g.drawArrays(g.TRIANGLES, 0, q.g.n); };
+        const tl = this.u(p, 'uTex'); g.uniform1i(tl, 3); const soft = []; for (const q of this.parts) { if (q.hide || outside(VP,q)) continue; if (q.alpha) soft.push(q); else one(q); }
         // sea, then the sky behind everything
         const sp = this.use('sea', { ...sky, uVP: VP, uGo: S.go, uSea: pal.sea, uSeaA: pal.seaA, uSeaB: pal.seaB, uSeaC: pal.seaC, uMoonR: pal.moonR, uWarm: S.warm, uVort: S.vortex || [0, 0, 1, 0] }); g.uniform4fv(this.u(sp, 'uShip[0]'), S.ships); g.uniform4fv(this.u(sp, 'uShipS[0]'), S.shipSizes); g.bindVertexArray(this.seaVao); g.drawElements(g.TRIANGLES, this.seaN, g.UNSIGNED_INT, 0);
         g.depthMask(false); this.use('sky', { ...sky, uIVP: M.inv(VP), uShoot: S.shoot || 0, uMoonR: pal.moonR }); this.full();
         // light, ghosts, petals
-        g.bindFramebuffer(g.FRAMEBUFFER, this.fb.FC); g.enable(g.BLEND); g.blendFuncSeparate(g.SRC_ALPHA, g.ONE, g.ZERO, g.ONE); if (soft.length) { this.use('solid'); g.uniform1i(tl, 2); g.activeTexture(g.TEXTURE2); soft.forEach(one); }
+        g.bindFramebuffer(g.FRAMEBUFFER, this.fb.FC); g.enable(g.BLEND); g.blendFuncSeparate(g.SRC_ALPHA, g.ONE, g.ZERO, g.ONE); if (soft.length) { this.use('solid'); g.uniform1i(tl, 3); g.activeTexture(g.TEXTURE3); soft.forEach(one); }
         g.blendFuncSeparate(g.SRC_ALPHA, g.ONE_MINUS_SRC_ALPHA, g.ONE, g.ONE); this.use('dot', { uVP: VP, uEye: cam.eye, uT: S.t, uGo: S.go, uPx: h / Math.tan(cam.fov / 2), uMoonCol: pal.moon, uLow: pal.low, uDotA: S.dots ?? 1 }); g.bindVertexArray(this.dotVao); g.drawArrays(g.POINTS, 0, this.dotN);
+        if (!S.still && S.spray!==false && Math.hypot(cam.eye[0]-S.ships[0],cam.eye[2]-S.ships[1]) < 156) {
+            this.use('spray', {uVP: VP, uEye: cam.eye, uT:S.t, uPx:h / Math.tan(cam.fov/2),
+                uGo:S.go, uSea:pal.sea, uHull:S.ships.slice(0,4)});
+            g.bindVertexArray(this.dotVao);
+            g.drawArrays(g.POINTS,0,this.dotN);
+        }
         g.disable(g.BLEND); g.disable(g.DEPTH_TEST);
         // ink, glow, grade
         g.bindFramebuffer(g.FRAMEBUFFER, this.fb.FI); this.use('ink', { uC: { tex: this.fb.col }, uI: { tex: this.fb.id }, uD: { tex: this.fb.dep }, uNoise: N, uPx: [1 / w, 1 / h], uInk: pal.ink, uLine: Math.max(.8, h / 900), uZ: [near, far] }); this.full();
