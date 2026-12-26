@@ -104,16 +104,26 @@
 .sea__reel[aria-pressed=true] { color: var(--ink) !important; font-weight: 700; }
 .sea__reel[aria-pressed=true] img { box-shadow: 0 0 0 3px #4a50c8; }
 
+/* 3e. what they say */
+.sea__says { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 1; }
+.sea__say { position: absolute; left: 0; top: 0; margin: 0; width: max-content; max-width: min(340px, calc(100vw - 40px)); padding: 11px 17px 12px; border-radius: 18px; background: #fff; color: #17132c; font-weight: 700; font-size: 18px; line-height: 1.4; letter-spacing: -.02em; word-break: keep-all; }
+.sea__say::after { content: ''; position: absolute; left: var(--tail, 50%); top: calc(100% - 1px); width: 15px; height: calc(var(--long, 14px) * .8); margin-left: -7px; background: inherit; clip-path: polygon(0 0, 100% 0, 38% 100%); }
+.sea__say.is-on { animation: sea-say .22s cubic-bezier(.2, 1.4, .4, 1); }
+.sea__say--root { background: #16060f; color: #fff; border-radius: 4px; font-family: var(--title); font-size: clamp(22px, 2.6vw, 34px); padding: 14px 22px 15px; }
+@keyframes sea-say { from { opacity: 0; scale: .8; } }
+
 /* 3d. the notice board: public Instagram numbers */
-.sea__big { margin: 14px 0 0; font-family: var(--title); font-weight: 700; font-size: 60px; line-height: 1.1; letter-spacing: -.04em; }
-.sea__big span { margin-left: 8px; font-size: 20px; letter-spacing: -.02em; }
-.sea__big + .sea__line { margin-top: 6px; }
+.sea__two { display: flex; flex-wrap: wrap; gap: 4px 28px; margin: 16px 0 0; }
+.sea__two dt { font-size: 15px; font-weight: 600; color: var(--soft); }
+.sea__two dd { margin: 2px 0 0; font-family: var(--title); font-weight: 700; font-size: 40px; line-height: 1.15; letter-spacing: -.045em; }
+.sea__two + .sea__line { margin-top: 10px; }
 .sea__bars, .sea__top { list-style: none; margin: 24px 0 0; padding: 0; }
 .sea__bars li + li { margin-top: 16px; }
 .sea__row { display: flex; justify-content: space-between; font-size: 17px; }
 .sea__row span { font-weight: 700; font-variant-numeric: tabular-nums; }
 .sea__bars i { display: block; height: 8px; margin: 7px 0 4px; border-radius: 0 4px 4px 0; background: #4a50c8; }
 .sea__ids { display: flex; flex-wrap: wrap; column-gap: 12px; }
+.sea__ids span { font-size: 14px; font-weight: 600; color: var(--soft); }
 .sea__ids a { padding: 3px 0; color: var(--soft); font-size: 14px; text-decoration: none; }
 .sea__ids a:hover, .sea__top a:hover span { text-decoration: underline; }
 .sea__sub { margin: 32px 0 0; font-size: 19px; font-weight: 700; }

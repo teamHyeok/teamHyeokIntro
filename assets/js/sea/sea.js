@@ -2,11 +2,11 @@
  * sea.js — runs the voyage: the camera, the helm, what happens when something is touched.
  * Product texts and links come from assets/data/apps.js.
  */
-import { Renderer } from './render.js';
+import { Renderer } from './render.js?v=20261229';
 import { M, V } from './geom.js';
 import { PALETTES } from './sky.js';
-import { buildWorld } from './world.js?v=20261228';
-import { sound } from './sound.js?v=20261228';
+import { buildWorld } from './world.js?v=20261229';
+import { sound } from './sound.js?v=20261229';
 
 const PI = Math.PI, qs = new URLSearchParams(location.search), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const root = document.getElementById('sea'), $ = s => root.querySelector(s), canvas = $('.sea__canvas'), panel = $('.sea__panel'), tagsEl = $('.sea__tags'), tip = $('.sea__tip');
@@ -18,10 +18,12 @@ const el = (t, c, x) => { const e = document.createElement(t); if (c) e.classNam
 const MONS = {
     kraken: ['마감 크라켄', '25일이 지나면 다리를 하나씩 올려요.', [34, 14, 98], 27, .86, -14],
     serpent: ['수정 요청 바다뱀', '하나를 고치면 저쪽에서 또 올라와요.', [-96, 22, 150], 44, .86, -92],
-    giant: ['삶', '무지막지한 삶아 덤벼라', [-10, 70, 430], 118, .86],
+    giant: ['삶', '무지막지한 삶아 덤벼라', [104, 62, 600], 198, .74, 0, 1.1],
     whale: ['번아웃 고래', '크고 조용해요. 등에 타면 쉬었다 갈 수 있어요.', [40, -60, 175], 0, .8],
     angler: ['알림 아귀', '불빛만 잠깐 보려다 세 시간이 가요.', [-5, 7, 38], 8, .8],
     jelly: ['버그 해파리', '한 마리를 잡으면 두 마리가 떠올라요.', [6, -30, 120], 10, .85],
+    snobs: ['븅신들', '기차는 개가 짖어도 간다.', [31.4, 9.6, .7], 9.2, .86, 0, 1.75],
+    root: ['역겨운 뿌리', '', [-126, 62, 13], 11, .82, 0, 1.3],
     shark: ['월요일 지느러미', '멀리 있는 것 같아도 꼭 와요.', null, 0, .7]
 };
 /* our own channels: pressing the guitar or the television opens these in the panel */
@@ -29,10 +31,12 @@ const CHANNELS = {
     guitar: { name: '찬혁이네 혼자방안', line: '기타 치고 노래하는 음악 일기장.', id: 'alonemannevergiveup', posts: [['Dg81HggSTLO', '수평선, 한국말로 불러 보기'], ['DhML4fWPw6a', '시한부는 죽지않아 EP1'], ['DfXY79JB15Q', '혼자 방 안에서']] },
     tv: { name: 'stopfuss', line: '호들갑 떨지 마. 영상 편집 연습 채널.', id: 'stopfuss.kr', posts: [['Dg8xft_zIFQ', '기타 치는 밤'], ['DgYfI-OTCbL', '멸치 칼국수로 알리오 올리오']] }
 };
+/* what they say when you look their way */
+const SAYS = { snobs: ['적당히 살아 그냥..', '지팔자 지가 꼬네 ~', '그냥 하라는대로만 살면 탄탄대론데 ..', '뭐가 그렇게 하고 싶은게 많아 ..'], root: ['복수하고 싶지?', '이리 와서 복수해.'] };
 const HITS = ['맞았는데 꿈쩍도 안 해요.', '이쪽을 봤어요.', '조금 물러났어요.', '화난 것 같아요.', '오늘은 봐준대요.'];
 
 /* ---------- state ---------- */
-let R, W, state = 'intro', t = 0, last = 0, yaw = 0, pitch = .03, heading = 0, turn = 0, wheelA = 0, steer = null, speed = 8, hourKey = 'dusk', pal = null, palFrom = null, palT = 1, go = [0, 0], drag = null, focus = null, area = null, fade = 0, flash = {}, shoot = 0, nextShoot = 6, ball = null, hot = 0, zoom = 1, seen = false, hits = 0;
+let R, W, state = 'intro', t = 0, last = 0, yaw = 0, pitch = .03, heading = 0, turn = 0, wheelA = 0, steer = null, speed = 8, hourKey = 'dusk', pal = null, palFrom = null, palT = 1, go = [0, 0], drag = null, focus = null, area = null, fade = 0, flash = {}, shoot = 0, nextShoot = 6, ball = null, hot = 0, zoom = 1, seen = false, hits = 0, focusT = 0;
 const EYE = [0, 4.02, 6.5], cam = { eye: [-9, 5, 34], dir: [0, 0, -1], up: [0, 1, 0], fov: .8, ox: 0, oy: 0 }; let shot = null; // {from, to(), k, d}
 const portrait = () => innerWidth < innerHeight * .85, wide = () => innerWidth >= 860, dirOf = (y, p) => [Math.sin(y) * Math.cos(p), Math.sin(p), -Math.cos(y) * Math.cos(p)];
 
@@ -54,7 +58,10 @@ const views = {
     thing: (m, y, d, f) => { const k = portrait() ? 1.45 + (f - .8) : 1, o = M.mul(W.me.m, m); return at(M.pt(o, [d * .12, y + .12, d * k]).slice(0, 3), M.pt(o, [0, y, 0]).slice(0, 3), f); },
     app: s => { const g = W.signs[s], k = portrait() ? 1.55 : 1; return at([g.x + 3, g.y + 1.5, g.z - 25 * k], [g.x, g.y - .6, g.z], .84); },
     ship: (o, h, d) => { const p = o.pos, n = V.norm([p[0], 0, p[2]]), k = portrait() ? 1.5 : 1, r = [-n[2], 0, n[0]]; return at([p[0] - n[0] * d * k + r[0] * d * .2, h * .62, p[2] - n[2] * d * k + r[2] * d * .2], [p[0], h, p[2]], .86); },
-    mon: k => { const [, , off, up, f] = MONS[k], o = W.mons[k]; if (!off) return deck(); const p = o.pos, z = portrait() ? 1.35 : 1; return at([p[0] + off[0], Math.max(3, p[1] + off[1]), p[2] + off[2] * z], [p[0] + (MONS[k][5] || 0), p[1] + up, p[2]], f); }
+    mon: k => { const [, , off, up, f, , tall] = MONS[k], o = W.mons[k]; if (!off) return deck(); const p = o.pos, z = portrait() ? tall || 1.35 : 1; const x = tall ? z : 1;
+        // the whirlpool never quite lets you hold still
+        if (k === 'root' && !still) { const s = t - focusT, near = 1 - .2 * (1 - Math.exp(-s * .16)), a = Math.sin(s * .21) * .2; const c = Math.cos(a), d = Math.sin(a), q = off[0] * z * near, w = off[2] * z * near; return at([p[0] + q * c - w * d, off[1] * near + Math.sin(s * .9) * .8, p[2] + q * d + w * c], [p[0], up, p[2]], f); }
+        return at([p[0] + off[0] * x, Math.max(3, p[1] + off[1]), p[2] + off[2] * z], [p[0] + (MONS[k][5] || 0), p[1] + up, p[2]], f); }
 };
 function fly(view, d = 1.9) { shot = { from: { eye: cam.eye.slice(), dir: cam.dir.slice(), fov: cam.fov, ox: cam.ox, oy: cam.oy }, view, k: still ? 1 : 0, d }; }
 const later = (s, f) => setTimeout(f, still ? 60 : s * 1000);
@@ -90,10 +97,10 @@ function channelPanel(c) {
 let board = null;
 function boardPanel(d) {
     openPanel(box => {
-        const big = el('p', 'sea__big', num(d.followers)); big.append(el('span', '', '팔로워')); const max = d.apps[0].followers, list = el('ul', 'sea__bars'), [, mo, da] = d.date.split('-').map(Number);
-        d.apps.forEach(a => { const li = el('li'), head = el('div', 'sea__row'), bar = el('i'), ids = el('div', 'sea__ids'); head.append(el('b', '', a.name), el('span', '', num(a.followers))); bar.style.width = Math.max(.8, a.followers / max * 100) + '%'; a.accounts.forEach(x => { const l = el('a', '', '@' + x.handle); l.href = insta(x.handle); l.target = '_blank'; l.rel = 'noopener'; ids.append(l); }); li.append(head, bar, ids); list.append(li); });
+        const two = el('dl', 'sea__two'); [['조회·노출', d.views], ['팔로워', d.followers]].forEach(([k, v]) => { const g = el('div'); g.append(el('dt', '', k), el('dd', '', num(v))); two.append(g); }); const max = d.apps[0].followers, list = el('ul', 'sea__bars'), [, mo, da] = d.date.split('-').map(Number);
+        d.apps.forEach(a => { const li = el('li'), head = el('div', 'sea__row'), bar = el('i'), ids = el('div', 'sea__ids'); head.append(el('b', '', a.name), el('span', '', num(a.followers))); bar.style.width = Math.max(.8, a.followers / max * 100) + '%'; a.accounts.forEach(x => { const l = el('a', '', '@' + x.handle); l.href = insta(x.handle); l.target = '_blank'; l.rel = 'noopener'; ids.append(l); }); if (a.views) ids.append(el('span', '', `조회 ${num(a.views)}`)); li.append(head, bar, ids); list.append(li); });
         const top = el('ol', 'sea__top'); d.top.forEach(t => { const li = el('li'), l = el('a'); l.href = t.url; l.target = '_blank'; l.rel = 'noopener'; l.append(el('span', '', t.text), el('small', '', `${t.name} · 좋아요 ${num(t.likes)}`)); li.append(l); top.append(li); });
-        box.append(el('h2', 'sea__name', '인스타 성과판'), big, el('p', 'sea__line', `게시물 ${num(d.posts)}개 · 좋아요 ${num(d.likes)}개`), list, el('h3', 'sea__sub', '반응이 좋았던 글'), top, el('p', 'sea__note', `인스타에 공개된 숫자예요. 팔로워는 ${mo}월 ${da}일 기준이고, 좋아요는 그 전에 읽은 값일 수 있어요.`));
+        box.append(el('h2', 'sea__name', '인스타 성과판'), two, el('p', 'sea__line', `게시물 ${num(d.posts)}개 · 좋아요 ${num(d.likes)}개`), list, el('h3', 'sea__sub', '반응이 좋았던 글'), top, el('p', 'sea__note', `인스타에 공개된 숫자예요. 팔로워는 ${mo}월 ${da}일 기준이고, 조회와 좋아요는 그 전에 읽은 값일 수 있어요. 사진 글은 대부분 인스타가 조회수를 공개하지 않아서 합계에 없어요.`));
     }, null, 'board');
 }
 const card = $('.sea__card');
@@ -112,7 +119,7 @@ function touch(key) {
     if (key === 'pc') return computer();
     if (key === 'cat') { sound.play('meow'); W.cat.t = t; return; }
     if (key === 'wheel') { hint('키를 잡고 옆으로 끌어 보세요'); return; }
-    if (MONS[key]) { focus = key; sound.play(key === 'whale' || key === 'jelly' ? 'whale' : 'roar'); flash[key] = .35; if (MONS[key][2]) fly(() => views.mon(key), key === 'giant' ? 2.6 : 2.1); showCard(MONS[key][0], MONS[key][1], ['대포 쏘기', () => fire(key)]); return mode('focus'); }
+    if (MONS[key]) { focus = key; focusT = t; sound.play({ whale: 'whale', jelly: 'whale', snobs: 'scoff', root: 'abyss', giant: 'life' }[key] || 'roar'); if (!SAYS[key]) flash[key] = .35; if (MONS[key][2]) fly(() => views.mon(key), key === 'giant' ? 2.6 : 2.1); showCard(MONS[key][0], MONS[key][1], ['대포 쏘기', () => fire(key)]); return mode('focus'); }
 }
 function openApp(slug) { const a = APPS[slug]; if (!a) return; hideCard(); if (slug === 'yusulga' && !area) return touch('yusulga'); sound.play('bell'); focus = 'app:' + slug; const far = !area; if (far) area = { y: 0, p: 0 }; fly(() => { const v = views.app(slug); v.ox = side(); v.oy = -low(); return v; }, far ? 2.4 : 1.2); later(far ? 1.5 : .55, () => focus === 'app:' + slug && appPanel(a)); mode('focus'); }
 function harbor() { sound.play('gull'); focus = 'harbor'; area = { y: 0, p: 0 }; closePanel(); hideCard(); fly(HARBOR, 2.5); mode('focus'); hint('간판을 누르면 그 가게로 가요'); }
@@ -131,10 +138,10 @@ function hint(s) { const h = $('.sea__hint'); h.textContent = s; h.classList.add
 function hideTip() { tip.hidden = true; }
 
 /* ---------- tags: where to look ---------- */
-const TAGS = [['harbor', '서비스 항구', () => [0, 66, W.HZ + 30]], ['frog', '개구리 해적단', () => V.add(W.frog.pos, [0, 46, 0])], ['yusulga', '유술가들', () => V.add(W.yusul.pos, [0, 48, 0])], ['pc', '컴퓨터', () => M.pt(M.mul(W.me.m, W.pcM), [0, 1.78, 0]).slice(0, 3)], ['tv', 'TV', () => M.pt(M.mul(W.me.m, W.tvM), [0, 1.62, 0]).slice(0, 3)], ['guitar', '기타', () => M.pt(M.mul(W.me.m, W.guitarM), [0, 1.62, 0]).slice(0, 3)], ['giant', '삶', () => V.add(W.mons.giant.pos, [0, 312, 0])]];
+const TAGS = [['harbor', '서비스 항구', () => [0, 66, W.HZ + 30]], ['frog', '개구리 해적단', () => V.add(W.frog.pos, [0, 46, 0])], ['yusulga', '유술가들', () => V.add(W.yusul.pos, [0, 48, 0])], ['pc', '컴퓨터', () => M.pt(M.mul(W.me.m, W.pcM), [0, 1.78, 0]).slice(0, 3)], ['tv', 'TV', () => M.pt(M.mul(W.me.m, W.tvM), [0, 1.62, 0]).slice(0, 3)], ['guitar', '기타', () => M.pt(M.mul(W.me.m, W.guitarM), [0, 1.62, 0]).slice(0, 3)], ['giant', '삶', () => V.add(W.mons.giant.pos, [0, 388, 0])], ['snobs', '작은 섬', () => V.add(W.mons.snobs.pos, [0, -9, 0])], ['root', '소용돌이', () => V.add(W.mons.root.pos, [0, -14, 0])]];
 const tags = [];
 function buildTags() {
-    TAGS.forEach(([k, n, p]) => { const small = portrait() && (k === 'tv' || k === 'guitar'), b = el('button', 'sea-tag' + (small ? ' sea-tag--dot' : '')); b.type = 'button'; if (small) b.setAttribute('aria-label', n); b.append(el('i'), el('span', '', n)); b.onclick = () => k === 'giant' ? lookAt('giant') : touch(k); tagsEl.append(b); tags.push({ b, k, p, dot: small }); });
+    TAGS.forEach(([k, n, p]) => { const small = portrait() && (k === 'tv' || k === 'guitar'), b = el('button', 'sea-tag' + (small ? ' sea-tag--dot' : '')); b.type = 'button'; if (small) b.setAttribute('aria-label', n); b.append(el('i'), el('span', '', n)); b.onclick = () => k === 'giant' ? lookAt(k) : touch(k); tagsEl.append(b); tags.push({ b, k, p, dot: small }); });
     ['kraken', 'serpent', 'whale', 'angler', 'jelly'].forEach(k => { const b = el('button', 'sea-tag sea-tag--dot'); b.type = 'button'; b.setAttribute('aria-label', MONS[k][0]); b.onclick = () => touch(k); tagsEl.append(b); tags.push({ b, k, dot: true, p: () => { const o = W.mons[k], m = MONS[k]; return V.add(o.pos, [0, ({ kraken: 40, serpent: 86, angler: 27, jelly: 10, whale: 0 })[k], 0]); } }); });
     W.spots.forEach(s => { const b = el('button', 'sea-tag sea-tag--sign'); b.type = 'button'; b.setAttribute('aria-label', APPS[s.slug].name); b.onclick = () => openApp(s.slug); tagsEl.append(b); tags.push({ b, k: 'app:' + s.slug, sign: true, p: () => { const g = W.signs[s.slug]; return [g.x, g.y, g.z]; } }); });
 }
@@ -147,10 +154,29 @@ function placeTags() {
         if (g.b.hidden) continue; const p = g.p(), q = M.pt(R.VP, p), front = q[3] > 0; let x = (q[0] * .5 + .5) * w, y = (.5 - q[1] * .5) * h; const on = front && x > 0 && x < w;
         if (g.dot || g.sign) { g.b.style.visibility = on && y > 0 && y < h ? '' : 'hidden'; if (g.sign) { const s = clamp(h / Math.tan(cam.fov / 2) * 6.3 / Math.max(1, q[3]), 20, 400); g.b.style.width = s + 'px'; g.b.style.height = s * .52 + 'px'; g.b.style.transform = `translate(${x - s / 2}px,${y - s * .26}px)`; } else g.b.style.transform = `translate(${x - 22}px,${y - 22}px)`; continue; }
         const bw = g.bw || (g.bw = g.b.offsetWidth); let side = ''; if (!on) { const a = near(Math.atan2(p[0] - cam.eye[0], -(p[2] - cam.eye[2])) - Math.atan2(cam.dir[0], -cam.dir[2])); side = a > 0 && Math.abs(a) < 2.5 ? 'r' : 'l'; }
+        if (side && (g.k === 'tv' || g.k === 'guitar' || portrait() && (g.k === 'frog' || g.k === 'yusulga'))) { g.b.style.visibility = 'hidden'; g.side = 'off'; continue; } g.b.style.visibility = '';
         g.b.dataset.side = side; g.side = side; g.x = side === 'r' ? w - bw - m : side === 'l' ? m : clamp(x - bw / 2, m, w - bw - m); g.y = side ? h * .5 : clamp(y - 44, 74, h - 120);
     }
     // the ones waiting at the edges stand in a neat column
-    for (const s of ['l', 'r']) tags.filter(g => !g.dot && !g.sign && !g.b.hidden && g.side === s).forEach((g, i, a) => { g.y = h * (portrait() ? .37 : .6) + (i - (a.length - 1) / 2) * 50; }); for (const g of tags) if (!g.dot && !g.sign && !g.b.hidden) g.b.style.transform = `translate(${g.x}px,${g.y}px)`;
+    for (const s of ['l', 'r']) tags.filter(g => !g.dot && !g.sign && !g.b.hidden && g.side === s).forEach((g, i, a) => { g.y = h * (portrait() ? .3 : .6) + (i - (a.length - 1) / 2) * 50; }); for (const g of tags) if (g.side === '' && !g.dot && !g.sign && !g.b.hidden && tags.some(o => (o.side === 'l' || o.side === 'r') && !o.b.hidden && Math.abs(o.y - g.y) < 42 && Math.abs(o.x - g.x) < 130)) g.b.style.visibility = 'hidden'; for (const g of tags) if (!g.dot && !g.sign && !g.b.hidden) g.b.style.transform = `translate(${g.x}px,${g.y}px)`;
+}
+
+/* ---------- voices ---------- */
+const says = [];
+function buildSays() {
+    const box = el('div', 'sea__says'); root.insertBefore(box, card);
+    SAYS.snobs.forEach((x, i) => says.push({ k: 'snobs', i, at: () => { const p = W.cast.people[i], m = W.mons.snobs.m; return M.pt(m, p.mouth).slice(0, 3); } })); SAYS.root.forEach((x, i) => says.push({ k: 'root', i, at: () => M.pt(W.mons.root.m, W.cast.mouth.root).slice(0, 3) }));
+    says.forEach(q => { q.b = el('p', 'sea__say sea__say--' + q.k, SAYS[q.k][q.i]); q.b.style.visibility = 'hidden'; box.append(q.b); });
+}
+/** from the deck one voice at a time; up close they all talk over each other, if the screen has room */
+function speak() {
+    const w = innerWidth, h = innerHeight; for (const q of says) {
+        const n = SAYS[q.k].length, here = focus === q.k, s = here ? t - focusT - 1.5 : t; let on = false;
+        if (here) on = s > 0 && (q.k === 'snobs' && !portrait() ? s > q.i * .9 : q.k === 'root' && s > 2 ? q.i === (s % 7 < 2.4 ? 0 : 1) : Math.floor(s / 2.4) % n === q.i); else if (state === 'free' && !drag) on = Math.floor(t / 2.8) % n === q.i;
+        if (on) { const p = q.at(), v = M.pt(R.VP, p); let x = (v[0] * .5 + .5) * w, y = (.5 - v[1] * .5) * h; on = v[3] > 0 && x > 30 && x < w - 30 && y > 60 && y < h;
+            if (on) { const bw = q.bw || (q.bw = q.b.offsetWidth), lift = here && q.k === 'snobs' && !portrait() ? [18, 92, 18, 92][q.i] : 14, X = clamp(x - bw / 2, 10, w - bw - 10); q.b.style.setProperty('--tail', clamp(x - X, 18, bw - 18) + 'px'); q.b.style.setProperty('--long', lift + 'px'); q.b.style.transform = `translate(${X}px,${Math.max(70, y - q.b.offsetHeight - lift)}px)`; } }
+        if (on !== q.on) { q.on = on; q.b.style.visibility = on ? '' : 'hidden'; q.b.classList.toggle('is-on', on); }
+    }
 }
 
 /* ---------- hands ---------- */
@@ -175,7 +201,7 @@ function bind() {
 function enter() { if (state !== 'intro' || !R) { enter.want = true; return; } sound.unlock(); sound.sea(); sound.play('bell'); root.classList.add('is-in'); fly(deck, 3); later(2.3, () => { focus = null; mode('free'); hint('끌어서 둘러보고, 궁금한 걸 눌러 보세요'); }); }
 
 /* ---------- every frame ---------- */
-const NAMES = { harbor: '서비스 항구', frog: '개구리 해적단', yusulga: '유술가들', pc: '컴퓨터', cat: '고양이', wheel: '키', guitar: '기타', tv: 'TV', board: '인스타 성과판' };
+const NAMES = { harbor: '서비스 항구', frog: '개구리 해적단', yusulga: '유술가들', pc: '컴퓨터', cat: '고양이', wheel: '키', snobs: '작은 섬', root: '소용돌이', guitar: '기타', tv: 'TV', board: '인스타 성과판' };
 function hover() { if (!hot || drag || state === 'intro') { canvas.style.cursor = drag ? 'grabbing' : 'grab'; return; } const k = keyAt(...hot), n = k && (NAMES[k] || (MONS[k] && MONS[k][0]) || (k.startsWith('app:') && APPS[k.slice(4)].name)) || (!k && moonAt(...hot) ? (hourKey === 'day' ? '해' : '달') : null); canvas.style.cursor = n ? 'pointer' : 'grab'; if (!n || (focus === 'harbor' && k === 'harbor')) return hideTip(); tip.textContent = n; tip.hidden = false; tip.style.transform = `translate(${Math.min(hot[0] + 16, innerWidth - tip.offsetWidth - 10)}px,${hot[1] + 18}px)`; }
 const set = (o, m) => { o.m = m; };
 function step(dt) {
@@ -192,40 +218,41 @@ function step(dt) {
     W.boats.forEach(b => { const [x, z, a] = b.boat; b.m = float(x, W.HZ + z, a, 11, 1.6, amt * .6); });
     for (const o of Object.values(W.mons)) { const bob = Math.sin(t * .5 + o.pos[0]) * (o.key === 'whale' ? 6 : o.key === 'giant' ? 2 : o.key === 'jelly' ? 2 : 1.1) * (still ? 0 : 1); let [x, y, z] = o.pos, a = o.yaw; if (o.key === 'whale' && !still) { x += Math.sin(t * .04) * 60; a += Math.cos(t * .04) * .12; } o.m = M.mul(M.t(x, y + bob, z), M.ry(a)); if (o.s) o.m = M.mul(o.m, M.s(o.s, o.s, o.s)); }
     if (W.mons.whale) W.whaleNow = W.mons.whale.m;
-    W.jl.forEach(o => { const [x, y, z, s] = o.j, k = Math.sin(t * 1.3 + o.ph); o.base = M.mul(M.t(x, y + Math.sin(t * .4 + o.ph) * 4 + k * 1.2, z), M.s(s * (1 + k * .05), s * (1 - k * .07), s * (1 + k * .05))); });
+    W.jl.forEach(o => { o.hide = focus === 'giant'; const [x, y, z, s] = o.j, k = Math.sin(t * 1.3 + o.ph); o.base = M.mul(M.t(x, y + Math.sin(t * .4 + o.ph) * 4 + k * 1.2, z), M.s(s * (1 + k * .05), s * (1 - k * .07), s * (1 + k * .05))); });
     W.tail.base = M.mul(M.t(0, 9, 74), M.rx(Math.sin(t * .9) * .26 * (still ? 0 : 1)));
+    W.cast.step(t, still, flash);
     for (const p of W.parts) if (p.on) p.m = M.mul(p.on.m, p.base); else if (!p.boat && !p.fin) p.m = p.base;
     set(W.wheel, M.mul(W.me.m, M.mul(M.mul(M.t(0, 3.06, 5), M.s(.84, .84, .84)), M.mul(M.rx(-.2), M.rz(-wheelA)))));
     const ct = W.cat.t ? t - W.cat.t : 9, nod = ct < 1 ? Math.sin(ct * PI) : 0; set(W.cat.head, M.mul(W.me.m, M.mul(W.cat.m, M.mul(M.t(0, .4 + nod * .02, .02), M.mul(M.ry(Math.sin(t * .3) * .3 * (1 - nod)), M.rx(-nod * .45))))));
     W.beam.m = M.mul(W.beam.base, M.ry(t * .32)); W.fins.forEach(f => { const [x, z, i] = f.fin, a = t * (.12 + i * .02) + i * 2, r = 9 + i * 2.4, X = x + Math.cos(a) * r, Z = z + Math.sin(a) * r; f.m = M.mul(M.t(X, waveAt(X, Z) - .4, Z), M.ry(-a - PI / 2)); });
     for (const p of W.parts) if (p.key && flash[p.key]) p.flash = flash[p.key]; else p.flash = 0; for (const k in flash) { flash[k] -= dt * 1.6; if (flash[k] <= 0) delete flash[k]; }
     // a cannonball
-    if (ball) { const k = (t - ball.t) / ball.d; if (k >= 1) { sound.play('hit'); flash[ball.key] = 1; const s = HITS[hits++ % HITS.length]; if (!card.hidden) card.querySelector('p').textContent = s; ball = null; W.shot.hide = true; } else { const p = V.mix(ball.a, ball.to, k); p[1] += Math.sin(k * PI) * V.len(V.sub(ball.to, ball.a)) * .12; W.shot.hide = false; W.shot.m = M.mul(M.t(...p), M.s(.7 + k * 1.4, .7 + k * 1.4, .7 + k * 1.4)); } }
+    if (ball) { const k = (t - ball.t) / ball.d; if (k >= 1) { sound.play('hit'); flash[ball.key] = 1; const s = HITS[hits++ % HITS.length]; if (!card.hidden && !SAYS[ball.key]) card.querySelector('p').textContent = s; ball = null; W.shot.hide = true; } else { const p = V.mix(ball.a, ball.to, k); p[1] += Math.sin(k * PI) * V.len(V.sub(ball.to, ball.a)) * .12; W.shot.hide = false; W.shot.m = M.mul(M.t(...p), M.s(.7 + k * 1.4, .7 + k * 1.4, .7 + k * 1.4)); } }
     // shooting stars
     nextShoot -= dt; if (nextShoot < 0) { nextShoot = 9 + Math.random() * 12; shoot = .001; } if (shoot) { shoot += dt * 1.1; if (shoot > 1) shoot = 0; }
     // camera
     const now = state === 'intro' ? introView() : views && shot ? shot.view() : deck(); let c = now;
     if (shot && shot.k < 1) { shot.k = Math.min(1, shot.k + dt / shot.d); const k = ease(shot.k), f = shot.from, far = V.len(V.sub(f.eye, now.eye)); const eye = V.mix(f.eye, now.eye, k); eye[1] += Math.sin(k * PI) * Math.min(26, far * .09); const a0 = Math.atan2(f.dir[0], -f.dir[2]), a1 = Math.atan2(now.dir[0], -now.dir[2]), p0 = Math.asin(clamp(f.dir[1], -1, 1)), p1 = Math.asin(clamp(now.dir[1], -1, 1)), kk = clamp(k * 1.25, 0, 1); c = { eye, dir: dirOf(a0 + near(a1 - a0) * kk, lerp(p0, p1, kk)), fov: lerp(f.fov, now.fov, k), ox: lerp(f.ox, now.ox || 0, k), oy: lerp(f.oy, now.oy || 0, k) }; }
     if (shot && shot.view === deck && shot.k >= 1) shot = null;
-    cam.eye = c.eye; cam.dir = c.dir; cam.fov = c.fov; cam.ox = c.ox || 0; cam.oy = c.oy || 0; const r = state === 'free' && !still ? W.me.m : null; cam.up = r ? V.norm([r[4] * .45, 1, r[6] * .45]) : [0, 1, 0]; const floor = waveAt(cam.eye[0], cam.eye[2]) + 1.2; if (cam.eye[1] < floor) cam.eye[1] = floor;
+    cam.eye = c.eye; cam.dir = c.dir; cam.fov = c.fov; cam.ox = c.ox || 0; cam.oy = c.oy || 0; const r = state === 'free' && !still ? W.me.m : null; cam.up = r ? V.norm([r[4] * .45, 1, r[6] * .45]) : focus === 'root' && !still ? V.norm([Math.sin((t - focusT) * .33) * .07, 1, Math.sin((t - focusT) * .33) * .05]) : [0, 1, 0]; const floor = waveAt(cam.eye[0], cam.eye[2]) + 1.2; if (cam.eye[1] < floor) cam.eye[1] = floor;
     fade = leaving ? clamp((t - leaving) / .6, 0, 1) : 0;
 }
 const introView = () => { const k = Math.min(1, t / 9), p = portrait(); const e = p ? [-4 + k * 2, 5.4, 44 - k * 5] : [-10.5 + k * 2.4, 5.2, 35 - k * 4]; return { eye: e, dir: dirOf(p ? .02 : -.04 + k * .02, p ? .1 : .14), fov: p ? 1.02 : .92, ox: 0 }; };
 function draw() {
     const s = [], z = []; const h = heading; s.push(0, 0, Math.cos(h), -Math.sin(h)); z.push(3.7, 29, 8, 0); for (const o of [W.frog, W.yusul]) { s.push(o.pos[0], o.pos[2], Math.cos(o.yaw), Math.sin(o.yaw)); z.push(...o.size, 0); }
     const n = pal.night > .5 ? 1 : .25, l = p => M.pt(W.me.m, p).slice(0, 3), fl = 1 + (still ? 0 : Math.sin(t * 9) * .03 + Math.sin(t * 5.3) * .04), lights = [{ p: l([0, 5.3, -1.3]), r: 8, c: [.6 * n * fl, .33 * n, .16 * n] }, { p: l([3, 4.4, 5]), r: 4.4, c: [.62 * n * fl, .33 * n, .15 * n] }, { p: l([-3, 4.4, 5]), r: 4.4, c: [.62 * n, .33 * n * fl, .15 * n] }, { p: V.add(W.mons.angler.pos, [-4, 16, 19]), r: 34, c: [1 * n, .85 * n, .35 * n] }, state === 'intro' ? { p: l([0, 3.2, 18]), r: 9, c: [.7 * n, .4 * n, .2 * n] } : { p: [0, 10, W.HZ - 6], r: 120, c: [.6 * n, .32 * n, .14 * n] }];
-    R.draw({ t, cam, pal, go, ships: s, shipSizes: z, lights, warm: [0, W.HZ - 30, 62, n * .9], shoot: pal.night > .5 ? shoot : 0, fade, fadeC: [.96, .97, 1], dots: 1 });
+    R.draw({ t, cam, pal, go, vortex: W.cast.vortex, ships: s, shipSizes: z, lights, warm: [0, W.HZ - 30, 62, n * .9], shoot: pal.night > .5 ? shoot : 0, fade, fadeC: [.96, .97, 1], dots: 1 });
 }
 let slow = 0, n = 0;
 function loop(ms) {
-    const dt = Math.min(.05, (ms - last) / 1000 || .016), raw = ms - last; last = ms; t += dt; step(dt); draw(); placeTags(); if (n++ % 4 === 0) hover();
+    const dt = Math.min(.05, (ms - last) / 1000 || .016), raw = ms - last; last = ms; t += dt; step(dt); draw(); placeTags(); speak(); if (n++ % 4 === 0) hover();
     // keep it smooth on slower machines
     if (n > 40 && raw < 400) { slow = lerp(slow, raw, .04); if (n % 50 === 0) { if (slow > 27 && R.scale > .5) { R.scale *= .85; slow = 16; } } } requestAnimationFrame(loop);
 }
 export async function start() {
     const small = Math.min(screen.width, screen.height) < 700; const f = Promise.race([Promise.all(['700 40px "Gmarket Sans"', '600 20px Pretendard'].map(x => document.fonts.load(x, '팀혁'))), new Promise(r => setTimeout(r, 1500))]);
     R = new Renderer(canvas, { small }); if (small) R.scale = .75; await f; W = buildWorld(R, LIST); R.scale = +qs.get('scale') || R.scale; if (PALETTES[qs.get('sky')]) hourKey = qs.get('sky'); pal = PALETTES[hourKey]; W.shot.hide = true;
-    buildTags(); bind(); syncTags(); W.pictures(); fetch('assets/data/insta.json?v=20261226').then(r => r.json()).then(d => { board = d; W.drawBoard(d); }).catch(() => { }); last = performance.now(); cam.eye = introView().eye; step(.016); draw(); root.classList.add('is-ready'); requestAnimationFrame(loop);
+    buildTags(); buildSays(); bind(); syncTags(); W.pictures(); fetch('assets/data/insta.json?v=20261229').then(r => r.json()).then(d => { board = d; W.drawBoard(d); }).catch(() => { }); last = performance.now(); cam.eye = introView().eye; step(.016); draw(); root.classList.add('is-ready'); requestAnimationFrame(loop);
     const again = (() => { try { const v = sessionStorage.getItem('th.sea'); sessionStorage.setItem('th.sea', '1'); return v; } catch (e) { return null; } })();
     if (enter.want) enter(); else if (again && !qs.has('intro') || qs.has('skip')) { root.classList.add('is-in'); state = 'free'; mode('free'); addEventListener('pointerdown', () => { sound.unlock(); sound.sea(); }, { once: true }); }
     canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); location.hash = 'list'; });

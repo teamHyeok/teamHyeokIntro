@@ -103,13 +103,13 @@ vec3 wave(vec2 p){ // height, slopes
   for(int i=0;i<5;i++){ float a=dot(p,w[i].xy)+uT*w[i].w; r.x+=w[i].z*sin(a); r.yz+=w[i].z*cos(a)*w[i].xy; } return r*uSea;
 }`;
 const SEAV = `#version 300 es
-layout(location=0) in vec2 aP; uniform mat4 uVP; uniform vec3 uEye; uniform float uT; ${WAVE}
+layout(location=0) in vec2 aP; uniform mat4 uVP; uniform vec3 uEye; uniform float uT; uniform vec4 uVort; ${WAVE}
 out vec3 vP; out vec3 vW;
-void main(){ vec2 p=aP+uEye.xz; float d=length(aP), k=exp(-d*.0032); vW=wave(p+uGo); vP=vec3(p.x,vW.x*k,p.y); vW*=k; gl_Position=uVP*vec4(vP,1.); }`;
+void main(){ vec2 p=aP+uEye.xz; float d=length(aP), k=exp(-d*.0032); vW=wave(p+uGo); float vr=clamp(1.-length(p-uVort.xy)/uVort.z,0.,1.); k*=1.-smoothstep(0.,.2,vr); vP=vec3(p.x,vW.x*k-uVort.w*pow(vr,1.7),p.y); vW*=k; gl_Position=uVP*vec4(vP,1.); }`;
 const SEAF = `#version 300 es
 precision highp float; in vec3 vP; in vec3 vW; layout(location=0) out vec4 o0; layout(location=1) out vec4 o1;
 ${COMMON}${FOG}
-uniform vec2 uGo; uniform vec3 uSeaA, uSeaB, uSeaC; uniform vec4 uShip[3]; uniform vec4 uShipS[3]; uniform float uMoonR; uniform vec4 uWarm;
+uniform vec2 uGo; uniform vec3 uSeaA, uSeaB, uSeaC; uniform vec4 uShip[3]; uniform vec4 uShipS[3]; uniform float uMoonR; uniform vec4 uWarm, uVort;
 void main(){
   vec2 q=vP.xz+uGo; vec3 D=vP-uEye; float dist=length(D); vec3 V=-D/dist; float near=exp(-dist*.02), midd=exp(-dist*.006);
   vec2 e=vec2(.004,0.); vec2 a=q*.021+vec2(uT*.006,uT*.011), b=q*.063+vec2(-uT*.013,uT*.009);
@@ -135,6 +135,13 @@ void main(){
     float k=max(max(v*1.1,side*1.2),tail*1.05); wake=max(wake,k); }
   float web=min(w1*.9+.06,w2+.02); wake=smoothstep(0.,.07,wake*.52-web)*step(.02,wake);
   vec3 foam=mix(mix(uLow,vec3(1.),.62),uMoonCol,.35); c=mix(c,foam,clamp(max(lace*.75,wake),0.,1.));
+  // the whirlpool: the sea wound into itself, darker and faster towards the middle
+  vec2 vq=vP.xz-uVort.xy; float vr=length(vq)/uVort.z;
+  if(vr<1.35){ float an=atan(vq.y,vq.x)/6.28318, lr=log(vr+.06), inn=smoothstep(1.3,.86,vr), lod=clamp(log2(dist*.012)+1.,0.,4.);
+    float turn=an+uT*.035, arm=lr*1.5-turn*2., sw=textureLod(uNoise,vec2(lr*.2+uT*.012,arm),lod*.6).r, fine=textureLod(uNoise,vec2(lr*.34+uT*.02,arm+.37),lod*.6).a, ln2=textureLod(uNoise,vec2(turn*4.+lr*1.5,lr*1.2-turn*3.),lod).g;
+    vec3 deep=mix(uSeaA*.42,vec3(.03,.005,.035),smoothstep(.8,.15,vr)), band=mix(uSeaA*.8,mix(uSeaB,uLow,.4),smoothstep(.3,.95,vr)); vec3 w=mix(deep,band,smoothstep(.47,.5,sw)*(.3+.7*smoothstep(.1,.7,vr))); w=mix(w,deep*.55,smoothstep(.42,.39,fine)*.75);
+    w=mix(w,vec3(.62,.03,.08),smoothstep(.46,.1,vr)*smoothstep(.52,.56,sw)*.85); float streak=smoothstep(.02,.012,abs(sw-.485))+smoothstep(.565,.585,fine)*.9; w=mix(w,foam,clamp(streak,0.,1.)*smoothstep(.12,.45,vr)*.95);
+    float lip=smoothstep(.12,0.,abs(vr-1.-(sw-.5)*.2)); w=mix(w,foam,smoothstep(.35,.42,lip*(.55+.5*ln2+.4*sw))); c=mix(c,w,inn); spark*=1.-inn; }
   c=haze(c,vP,spark*.55); o0=vec4(c,spark*.55); o1=vec4(.5,.5,1./255.,0.);
 }`;
 
@@ -280,7 +287,7 @@ export class Renderer {
     size() {
         const g = this.g, r = this.c.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2), W = Math.max(2, Math.round(r.width * dpr)), H = Math.max(2, Math.round(r.height * dpr)), w = Math.max(2, Math.round(W * this.scale)), h = Math.max(2, Math.round(H * this.scale));
         if (this.c.width === W && this.c.height === H && this.w === w && this.h === h) return; this.c.width = W; this.c.height = H; this.w = w; this.h = h; this.dpr = dpr;
-        const F = this.fb; for (const k in F) { [].concat(F[k]).forEach(o => o && (g.isTexture(o) ? g.deleteTexture(o) : g.deleteFramebuffer(o))); }
+        const F = this.fb; for (const k in F) { [].concat(F[k]).forEach(o => o && (o instanceof WebGLTexture ? g.deleteTexture(o) : g.deleteFramebuffer(o))); }
         const col = this.tex(w, h), id = this.tex(w, h, 0, { linear: false }), dep = this.tex(w, h, 'depth', { linear: false }), ink = this.tex(w, h);
         this.fb = { col, id, dep, ink, F: this.target([col, id], dep), FC: this.target([col], dep), FI: this.target([ink]) };
         this.bl = [4, 10, 24].map(k => { const bw = Math.max(2, Math.round(w / k)), bh = Math.max(2, Math.round(h / k)), a = this.tex(bw, bh), b = this.tex(bw, bh); this.fb['b' + k] = a; this.fb['c' + k] = b; return { w: bw, h: bh, a, b, fa: this.fb['fa' + k] = this.target([a]), fb: this.fb['fb' + k] = this.target([b]) }; });
@@ -300,7 +307,7 @@ export class Renderer {
         const one = q => { g.uniformMatrix4fv(U('uM'), false, q.m); g.uniform4fv(U('uSway'), q.sway || Z); g.uniform4fv(U('uWave'), q.wave || Z); g.uniform1f(U('uHasTex'), q.tex ? 1 : 0); if (q.tex) g.bindTexture(g.TEXTURE_2D, q.tex.t); g.uniform1f(U('uPick'), q.pick || 0); g.uniform1f(U('uGlow'), q.glow || 0); g.uniform1f(U('uFlash'), q.flash || 0); g.uniform1f(U('uKeep'), q.keep || 0); g.uniform1f(U('uAlpha'), q.alpha || 1); g.uniform1f(U('uCloth'), q.cloth ? 1 : 0); g.bindVertexArray(q.g.vao); g.drawArrays(g.TRIANGLES, 0, q.g.n); };
         const tl = this.u(p, 'uTex'); g.uniform1i(tl, 2); const soft = []; for (const q of this.parts) { if (q.hide) continue; if (q.alpha) soft.push(q); else one(q); }
         // sea, then the sky behind everything
-        const sp = this.use('sea', { ...sky, uVP: VP, uGo: S.go, uSea: pal.sea, uSeaA: pal.seaA, uSeaB: pal.seaB, uSeaC: pal.seaC, uMoonR: pal.moonR, uWarm: S.warm }); g.uniform4fv(this.u(sp, 'uShip[0]'), S.ships); g.uniform4fv(this.u(sp, 'uShipS[0]'), S.shipSizes); g.bindVertexArray(this.seaVao); g.drawElements(g.TRIANGLES, this.seaN, g.UNSIGNED_INT, 0);
+        const sp = this.use('sea', { ...sky, uVP: VP, uGo: S.go, uSea: pal.sea, uSeaA: pal.seaA, uSeaB: pal.seaB, uSeaC: pal.seaC, uMoonR: pal.moonR, uWarm: S.warm, uVort: S.vortex || [0, 0, 1, 0] }); g.uniform4fv(this.u(sp, 'uShip[0]'), S.ships); g.uniform4fv(this.u(sp, 'uShipS[0]'), S.shipSizes); g.bindVertexArray(this.seaVao); g.drawElements(g.TRIANGLES, this.seaN, g.UNSIGNED_INT, 0);
         g.depthMask(false); this.use('sky', { ...sky, uIVP: M.inv(VP), uShoot: S.shoot || 0, uMoonR: pal.moonR }); this.full();
         // light, ghosts, petals
         g.bindFramebuffer(g.FRAMEBUFFER, this.fb.FC); g.enable(g.BLEND); g.blendFuncSeparate(g.SRC_ALPHA, g.ONE, g.ZERO, g.ONE); if (soft.length) { this.use('solid'); g.uniform1i(tl, 2); g.activeTexture(g.TEXTURE2); soft.forEach(one); }
