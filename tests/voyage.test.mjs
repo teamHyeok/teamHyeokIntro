@@ -19,7 +19,9 @@ function advance(sim,seconds,helm=0,hz=60){
 test('every pair of destinations can be sailed or skipped on either layout',()=>{
     for(const wide of [true,false]){
         const places=coast(wide);
-        for(const from in places)for(const to in places)for(const hz of [0,30,60]){
+        const destinations=Object.keys(places).filter(key=>places[key].reach);
+        assert.equal(destinations.length,8);
+        for(const from of destinations)for(const to of destinations)for(const hz of [0,30,60]){
             const sim=voyage(places);
             sim.finish(from);sim.depart(from);
             assert.ok(sim.sail(to),from+' → '+to);
@@ -110,4 +112,16 @@ test('chart previews follow the actual dock and leave the current voyage alone',
     assert.deepEqual(sim.boat.auto,course);
     sim.skip();
     assert.equal(sim.boat.z,130);
+});
+
+test('scenery is still solid but cannot interrupt a trip',()=>{
+    const places=coast(),sim=voyage(places);
+    sim.sail('frog');
+    const route=sim.boat.auto;
+    for(const key of ['angler','kraken','serpent','shark']){
+        if(key!=='shark')assert.ok(places[key].clearance>0);
+        assert.equal(sim.course(key),null);
+        assert.equal(sim.sail(key),false);
+        assert.equal(sim.boat.auto,route);
+    }
 });

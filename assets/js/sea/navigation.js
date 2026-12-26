@@ -9,10 +9,11 @@ const forward = (p,h,d) => ({x:p.x+Math.sin(h)*d, z:p.z-Math.cos(h)*d});
 const rates = [0,3.8,15];
 // Distance for a deliberate visit, minimum hull clearance on a plotted
 // course, then the more generous stand-off while cruising freely.
+// A null arrival radius means scenery. It still obstructs a plotted route.
 const radii = {
     giant:[790,420,1110], snobs:[66,48,76], root:[182,154,175],
-    frog:[91,62,171], yusulga:[95,64,171], angler:[72,52,114],
-    kraken:[136,97,183], serpent:[210,179,254], whale:[125,0,0], jelly:[89,0,0]
+    frog:[91,62,171], yusulga:[95,64,171], angler:[null,52,114],
+    kraken:[null,97,183], serpent:[null,179,254], whale:[125,0,0], jelly:[89,0,0]
 };
 export function chart(W,wide=false){
     W.mons.giant.pos=[wide?-165:0,-26,-1450];
@@ -94,7 +95,7 @@ export function voyage(places,still=false){
     // line crosses a reef or the dock is closer than the town.
     function course(key){
         const dest=places[key];
-        if(!dest)return null;
+        if(!dest?.reach)return null;
         const points=path(boat,dest,reefs);
         if(!points.length)return null;
         const length=points.reduce((d,p,i)=>d+distance(i?points[i-1]:boat,p),0);
@@ -112,6 +113,7 @@ export function voyage(places,still=false){
     }
     function finish(key){
         const p=places[key];
+        if(!p?.reach)return;
         if(key==='harbor'){
             Object.assign(boat,approachPoint(p));
         }else if(distance(boat,p)>p.reach){

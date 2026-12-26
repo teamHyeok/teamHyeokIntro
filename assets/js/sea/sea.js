@@ -2,18 +2,19 @@
  * sea.js — runs the voyage: the camera, the helm, what happens when something is touched.
  * Product texts and links come from assets/data/apps.js.
  */
-import { Renderer } from './render.js?v=20270121';
+import { deckZoom, DECK_LIMIT } from './zoom.js?v=20270122';
+import { Renderer } from './render.js?v=20270122';
 import { M, V } from './geom.js';
 import { PALETTES } from './sky.js?v=20270107';
-import { buildWorld } from './world.js?v=20270107';
+import { buildWorld } from './world.js?v=20270122';
 import { sound } from './sound.js?v=20270108';
-import { chart, voyage, bearing } from './navigation.js?v=20270121';
-import { wildlife } from './wildlife.js?v=20270121';
+import { chart, voyage, bearing } from './navigation.js?v=20270122';
+import { wildlife } from './wildlife.js?v=20270122';
 import { fitDeck } from './deck.js?v=20270112';
-import { cameraTools } from './photo.js?v=20270121';
-import { directory } from './directory.js?v=20270121';
-import { ports } from './port.js?v=20270121';
-import { controls, destinations, visit } from './helm.js?v=20270121';
+import { cameraTools } from './photo.js?v=20270122';
+import { directory } from './directory.js?v=20270122';
+import { ports } from './port.js?v=20270122';
+import { controls, destinations, visit } from './helm.js?v=20270122';
 
 const PI = Math.PI, qs = new URLSearchParams(location.search), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const root = document.getElementById('sea'), $ = s => root.querySelector(s), canvas = $('.sea__canvas'), panel = $('.sea__panel'), tip = $('.sea__tip');
@@ -23,15 +24,11 @@ const el = (t, c, x) => { const e = document.createElement(t); if (c) e.classNam
 
 /* ---------- who lives out there ---------- */
 const MONS = {
-    kraken: ['마감 크라켄', '25일이 지나면 다리를 하나씩 올려요.', [34, 14, 98], 27, .86, -14],
-    serpent: ['수정 요청 바다뱀', '하나를 고치면 저쪽에서 또 올라와요.', [-96, 22, 150], 44, .86, -92],
     giant: ['삶', '무지막지한 삶아 덤벼라', [0, 94, 834], 190, .98, 0, 1.27],
     whale: ['번아웃 고래', '크고 조용해요. 등에 타면 쉬었다 갈 수 있어요.', [40, -60, 175], 0, .8],
-    angler: ['알림 아귀', '불빛만 잠깐 보려다 세 시간이 가요.', [-7, 8, 56], 8, .9],
     jelly: ['버그 해파리', '한 마리를 잡으면 두 마리가 떠올라요.', [6, -30, 120], 10, .85],
     snobs: ['븅신들', '기차는 개가 짖어도 간다.', [42, 10.8, .9], 8.2, .92, 0, 1.55],
     root: ['역겨운 뿌리', '', [-126, 62, 13], 11, .82, 0, 1.3],
-    shark: ['월요일 지느러미', '멀리 있는 것 같아도 꼭 와요.', null, 0, .7]
 };
 /* our own channels: pressing the guitar or the television opens these in the panel */
 const CHANNELS = {
@@ -51,7 +48,7 @@ $('.sea__foot').append(continuation);
 continuation.onclick=()=>sail(tour[0],tour.slice(1));
 let state='intro',focus=null,focusT=0,t=0,last=0,yaw=0,pitch=0,zoom=1,wheelA=0;
 let hourKey='dusk',pal,palFrom,palT=1,shoot=0,nextShoot=6,ball=null,hits=0;
-let launch=0,drag=null,hot=0,view='ship',zoomGoal=1;
+let launch=0,drag=null,hot=0,hoverAfter=0,view='ship',zoomGoal=1;
 const flash={};
 const cam={eye:[0,5,34],dir:[0,0,-1],up:[0,1,0],fov:1,ox:0,oy:0};
 const portrait = () => innerWidth < innerHeight * .85, wide = () => innerWidth >= 860, dirOf = (y, p) => [Math.sin(y) * Math.cos(p), Math.sin(p), -Math.cos(y) * Math.cos(p)];
@@ -66,23 +63,30 @@ const float = (x, z, a, L, w, amt = 1) => { const f = [Math.sin(-a), -Math.cos(-
 // A wide view needs real parallax. Pull the camera up and behind the
 // hull instead of stretching the deck with an extreme field of view.
 const zoomTo=v=>{zoomGoal=clamp(v,.18,3.2);};
-const pullback=()=>clamp((.96-zoom)/.76,0,1);
+const brake=deckZoom();
+function adjustZoom(delta){
+    if(!delta)return;
+    const free=state==='free'&&!photo.view&&!boat.auto;
+    zoomTo(free?brake.move(zoomGoal,delta,performance.now()):zoomGoal*Math.exp(-delta));
+}
+const pullback=()=>clamp((DECK_LIMIT-zoom)/(DECK_LIMIT-.18),0,1);
 function deck(){
     const h=boat.heading,angle=h+yaw,compact=!wide(),tall=portrait();
     const rocking=still?0:.003*Math.sin(t*1.15);
     const out=pullback(), chase=view==='chase';
     const tilt=tall?.054:compact?-.05:.001;
     const deckEye=M.pt(W.me.m,compact?[0,4.52,1.18]:[-.38,4.73,7.25]).slice(0,3);
-    const fov=(tall?1.22:1.1)/Math.max(zoom,.96);
+    const fov=(tall?1.22:1.1)/Math.max(zoom,DECK_LIMIT);
     if(photo.view==='sea'){
         return {eye:[boat.x,5.5+out*145,boat.z],dir:dirOf(angle,pitch+.065-out*.4),fov};
     }
     if(!chase&&!out)return {eye:deckEye,dir:dirOf(angle,pitch+tilt+rocking),fov};
-    const boom=chase?1:clamp(out*3.4,0,1);
+    const u=chase?1:clamp(out*3.6,0,1),boom=u*u*(3-2*u);
     const d=(tall?75:89)+out*out*192, height=(tall?25:33)+out*out*169;
     const aft=[boat.x-5*Math.cos(angle)-d*Math.sin(angle),height,
                boat.z-5*Math.sin(angle)+d*Math.cos(angle)];
     const eye=V.mix(deckEye,aft,boom);
+    eye[1]+=12*boom*(1-boom);
     const down=lerp(tall?-.026:-.06,tall?-.25:-.262,out*out);
     return {eye,dir:dirOf(angle+.035*boom,lerp(tilt,down,boom)+pitch+rocking),
         fov:lerp(fov,(tall?1.14:1.01)/Math.max(1,zoom)+out*.11,boom)};
@@ -182,7 +186,7 @@ function say(i){
     line.pitch=[1.04,.79,1.21,.94][i];line.rate=1.08;line.volume=.68;
     speakLine=line;speechSynthesis.speak(line);
 }
-function center(){yaw=pitch=0;zoom=zoomGoal=1;}
+function center(){brake.reset();yaw=pitch=0;zoom=zoomGoal=1;}
 function rememberView(){
     courseView??={yaw,pitch,zoom,zoomGoal};
 }
@@ -198,7 +202,7 @@ function takePhoto(){
     photo.open(state==='focus'?'hidden':boat.auto||launch?'chase':'bow');
 }
 function endPhoto(event){
-    photo.close();
+    brake.reset();photo.close();
     ({yaw,pitch,zoom,zoomGoal,hourKey,palFrom,palT}=savedView);
     root.dataset.sky=hourKey;
     savedView=null;helm.reset();
@@ -227,6 +231,7 @@ function unwind(){
     }
 }
 function clearScene(){
+    brake.reset();
     root.classList.remove('is-learning');
     launch=0;hot=0;hideTip();silence();hideCard();
     continuation.hidden=true;whaleRide=false;jellyLight=-10;
@@ -330,14 +335,14 @@ function touch(id){
     if(id==='cat'){sound.play('meow');W.cat.t=t;helm.suggest();return;}
     if(id==='wheel'){help();return;}
     if(id==='harbor')return arrive(id);
-    if(places[id])return sail(id);
+    if(places[id]?.reach)return sail(id);
     if(id==='map'||CHANNELS[id]||id==='board'||(id.startsWith('app:')&&APPS[id.slice(4)])){
         arrive(id);
-    }else if(id==='shark')arrive(id);
+    }
 }
 function help(){hint('키를 좌우로 끌어 배를 돌려요');}
 function fire(key) {
-    if (ball) return; const o = W.mons[key], to = o ? V.add(o.pos, [0, (MONS[key][3] || 6) * .8, key === 'angler' ? 8 : 0]) : V.add(cam.eye, V.mul(cam.dir, 90)); sound.play('cannon'); const a = V.add(cam.eye, V.add(V.mul(cam.dir, 6), [2.5, -4, 0])); ball = { a, to, key, t, d: clamp(V.len(V.sub(to, a)) / 190, .5, 1.5) };
+    if (ball) return; const o = W.mons[key], to = o ? V.add(o.pos, [0, (MONS[key][3] || 6) * .8, 0]) : V.add(cam.eye, V.mul(cam.dir, 90)); sound.play('cannon'); const a = V.add(cam.eye, V.add(V.mul(cam.dir, 6), [2.5, -4, 0])); ball = { a, to, key, t, d: clamp(V.len(V.sub(to, a)) / 190, .5, 1.5) };
 }
 function hint(s) { const h = $('.sea__hint'); h.textContent = s; h.classList.add('is-on'); clearTimeout(hint.t); hint.t = setTimeout(() => h.classList.remove('is-on'), 4200); }
 function hideTip() { tip.hidden = true; }
@@ -402,7 +407,7 @@ function bind(){
             pulse.animate([{opacity:1,scale:'.6'},{opacity:0,scale:'1.4'}],{duration:still?0:320});
         }else{
             drag.multi=true;
-            drag.ratio=zoomGoal/Math.max(span(),1);
+            drag.span=Math.max(span(),1);
         }
         hideTip();root.classList.add('is-drag');
     };
@@ -410,13 +415,16 @@ function bind(){
         const p=fingers.get(e.pointerId);
         if(!drag||!p){
             hot=e.pointerType==='mouse'&&state==='free'?[e.clientX,e.clientY]:0;
+            if(hot){hoverAfter=performance.now()+85;if(!tip.hidden)hideTip();}
             return;
         }
         const dx=e.clientX-p.x,dy=e.clientY-p.y;
         p.x=e.clientX;p.y=e.clientY;
         if(!panel.hidden)return;
         if(fingers.size>=2){
-            zoomTo(drag.ratio*span());
+            const width=Math.max(1,span());
+            adjustZoom(Math.log(drag.span/width));
+            drag.span=width;
             return;
         }
         drag.moved+=Math.hypot(dx,dy);
@@ -448,7 +456,7 @@ function bind(){
         e.preventDefault();
         hideTip();hot=0;
         const pixels=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?innerHeight:1);
-        zoomTo(zoomGoal*Math.exp(-pixels*(e.ctrlKey?.01:.002)));
+        adjustZoom(pixels*(e.ctrlKey?.009:.0015));
     },{passive:false});
     let swipe;
     panel.addEventListener('touchstart',e=>{
@@ -512,7 +520,11 @@ function hover() { if (!hot || drag || state !== 'free'||launch||boat.auto||phot
 const set = (o, m) => { o.m = m; };
 function step(dt){
     const cameraTime=dt;
-    zoom=still||Math.abs(zoomGoal-zoom)<.001?zoomGoal:lerp(zoom,zoomGoal,1-Math.exp(-dt*17));
+    if(still||Math.abs(zoomGoal-zoom)<.001)zoom=zoomGoal;
+    else if(Math.min(zoom,zoomGoal)<DECK_LIMIT){
+        const change=(zoomGoal-zoom)*(1-Math.exp(-dt*10));
+        zoom+=clamp(change,-1.25*dt,1.25*dt);
+    }else zoom=lerp(zoom,zoomGoal,1-Math.exp(-dt*17));
     if(photo.view)dt=0;
     const target=PALETTES[hourKey];
     palT=Math.min(1,palT+dt/1.8);
@@ -605,17 +617,28 @@ function draw(){
         spray:view!=='hidden'&&boat.speed>1});
     helm.update(R,view,name,W);speak();
 }
-let slow=16.7,n=0,raf=0;
+let slow=16.7,n=0,raf=0,resizeAfter=0;
 function loop(ms){
     if(document.hidden||browser.active)return;
     const raw=ms-last,dt=clamp(raw/1000,0,.066);
+    // Read the completed pick buffer just once when the pointer settles.
+    // Taps and clicks always use keyAt immediately.
+    if(hot&&ms>=hoverAfter){hover();hot=0;}
     last=ms;if(!photo.view)t+=dt;step(dt);draw();
-    if(n++%4===0&&hot){hover();hot=0;}
-    if(n>25&&raw>0&&raw<300){
+    if(++n>25&&raw>0&&raw<300){
         slow=lerp(slow,raw,.05);
-        if(n%75===0&&!(qs.has('debug')&&qs.has('scale'))){
-            if(slow>22)R.scale=Math.max(.58,R.scale*.89);
-            else if(slow<18.2)R.scale=Math.min(R.small?1.1:1,R.scale+.05);
+        // Resizing every intermediate texture is expensive. Use a long
+        // recovery window and leave resolution alone during gestures.
+        if(n%60===0&&ms>=resizeAfter&&!drag&&!launch&&zoomGoal===zoom&&!photo.view&&
+            !(qs.has('debug')&&qs.has('scale'))){
+            const ceiling=R.small?1.1:1;
+            if(slow>22){
+                R.scale=Math.max(.58,R.scale*.87);
+                resizeAfter=ms+1100;
+            }else if(slow<18&&R.scale<ceiling){
+                R.scale=Math.min(ceiling,R.scale+.16);
+                resizeAfter=ms+1800;
+            }
         }
     }
     raf=requestAnimationFrame(loop);

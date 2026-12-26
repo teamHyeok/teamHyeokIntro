@@ -397,11 +397,19 @@ export class Renderer {
         });
         this.makeNoise(); this.makeClouds(); this.makeSea(); this.makeDots();
         this.read = new Uint8Array(4);
+        this.lightPositions = new Float32Array(20);
+        this.lightColors = new Float32Array(15);
+        this.noWave = new Float32Array(4);
+        this.soft = [];
+        for (const name of ['uM', 'uSway', 'uWave', 'uHasTex', 'uPick', 'uGlow', 'uFlash', 'uKeep', 'uAlpha', 'uCloth']) {
+            this.u(this.P.solid, name);
+        }
     }
     u(p, n) { return n in p.u ? p.u[n] : (p.u[n] = this.g.getUniformLocation(p.p, n)); }
     use(k, vals = {}) {
         const g = this.g, p = this.P[k]; g.useProgram(p.p); let unit = 0;
-        for (const [n, v] of Object.entries(vals)) {
+        for (const n in vals) {
+            const v = vals[n];
             const l = this.u(p, n); if (!l) { if (v && v.tex !== undefined) unit++; continue; }
             if (typeof v === 'number') g.uniform1f(l, v);
             else if (v.tex !== undefined) { g.activeTexture(g.TEXTURE0 + unit); g.bindTexture(g.TEXTURE_2D, v.tex); g.uniform1i(l, unit++); }
@@ -409,10 +417,15 @@ export class Renderer {
         }
         return p;
     }
+    storage(texture, w, h, depth = false) {
+        const g = this.g;
+        g.bindTexture(g.TEXTURE_2D, texture);
+        g.texImage2D(g.TEXTURE_2D, 0, depth ? g.DEPTH_COMPONENT24 : g.RGBA8, w, h, 0,
+            depth ? g.DEPTH_COMPONENT : g.RGBA, depth ? g.UNSIGNED_INT : g.UNSIGNED_BYTE, null);
+    }
     tex(w, h, f, { mip = false, linear = true, wrap = false } = {}) {
-        const g = this.g, t = g.createTexture(); g.bindTexture(g.TEXTURE_2D, t);
-        const [i, fm, ty] = f === 'depth' ? [g.DEPTH_COMPONENT24, g.DEPTH_COMPONENT, g.UNSIGNED_INT] : [g.RGBA8, g.RGBA, g.UNSIGNED_BYTE];
-        g.texImage2D(g.TEXTURE_2D, 0, i, w, h, 0, fm, ty, null);
+        const g = this.g, t = g.createTexture();
+        this.storage(t, w, h, f === 'depth');
         g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, mip ? g.LINEAR_MIPMAP_LINEAR : linear ? g.LINEAR : g.NEAREST); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MAG_FILTER, linear ? g.LINEAR : g.NEAREST);
         g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, wrap ? g.REPEAT : g.CLAMP_TO_EDGE); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, wrap === true ? g.REPEAT : g.CLAMP_TO_EDGE); return t;
     }
@@ -470,12 +483,48 @@ export class Renderer {
         [[0, 3, 0], [1, 3, 3], [2, 2, 6], [3, 3, 8], [4, 1, 11]].forEach(([i, n, o]) => { g.enableVertexAttribArray(i); g.vertexAttribPointer(i, n, g.FLOAT, false, STRIDE * 4, o * 4); }); return { vao, n: d.length / STRIDE, bounds: bounds(d) };
     }
     size() {
-        const g = this.g, r = this.c.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(3600000 / Math.max(1, r.width * r.height))), W = Math.max(2, Math.round(r.width * dpr)), H = Math.max(2, Math.round(r.height * dpr)), w = Math.max(2, Math.round(W * this.scale)), h = Math.max(2, Math.round(H * this.scale));
-        if (this.c.width === W && this.c.height === H && this.w === w && this.h === h) return; this.c.width = W; this.c.height = H; this.w = w; this.h = h; this.dpr = dpr;
-        const F = this.fb; for (const k in F) { [].concat(F[k]).forEach(o => o && (o instanceof WebGLTexture ? g.deleteTexture(o) : g.deleteFramebuffer(o))); }
-        const col = this.tex(w, h), id = this.tex(w, h, 0, { linear: false }), dep = this.tex(w, h, 'depth', { linear: false }), ink = this.tex(w, h);
-        this.fb = { col, id, dep, ink, F: this.target([col, id], dep), FC: this.target([col], dep), FI: this.target([ink]) };
-        this.bl = [4, 10, 24].map(k => { const bw = Math.max(2, Math.round(w / k)), bh = Math.max(2, Math.round(h / k)), a = this.tex(bw, bh), b = this.tex(bw, bh); this.fb['b' + k] = a; this.fb['c' + k] = b; return { w: bw, h: bh, a, b, fa: this.fb['fa' + k] = this.target([a]), fb: this.fb['fb' + k] = this.target([b]) }; });
+        const g = this.g, r = this.c.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(3600000 / Math.max(1, r.width * r.height)));
+        const W = Math.max(2, Math.round(r.width * dpr)), H = Math.max(2, Math.round(r.height * dpr));
+        const w = Math.max(2, Math.round(W * this.scale)), h = Math.max(2, Math.round(H * this.scale));
+        // Updating either canvas attribute resets the entire drawing buffer.
+        // Internal resolution changes only need storage on the existing targets.
+        if (this.c.width !== W) this.c.width = W;
+        if (this.c.height !== H) this.c.height = H;
+        this.dpr = dpr;
+        if (this.w === w && this.h === h) return;
+        this.w = w;
+        this.h = h;
+        const F = this.fb;
+        if (F.F) {
+            g.bindFramebuffer(g.FRAMEBUFFER, null);
+            this.storage(F.col, w, h);
+            this.storage(F.id, w, h);
+            this.storage(F.dep, w, h, true);
+            this.storage(F.ink, w, h);
+            for (const b of this.bl) {
+                const bw = Math.max(2, Math.round(w / b.k)), bh = Math.max(2, Math.round(h / b.k));
+                if (b.w === bw && b.h === bh) continue;
+                this.storage(b.a, bw, bh);
+                this.storage(b.b, bw, bh);
+                b.w = bw;
+                b.h = bh;
+            }
+            return;
+        }
+        F.col = this.tex(w, h);
+        F.id = this.tex(w, h, 0, { linear: false });
+        F.dep = this.tex(w, h, 'depth', { linear: false });
+        F.ink = this.tex(w, h);
+        F.F = this.target([F.col, F.id], F.dep);
+        F.FC = this.target([F.col], F.dep);
+        F.FI = this.target([F.ink]);
+        this.bl = [4, 10, 24].map(k => {
+            const bw = Math.max(2, Math.round(w / k)), bh = Math.max(2, Math.round(h / k));
+            const a = F['b' + k] = this.tex(bw, bh), b = F['c' + k] = this.tex(bw, bh);
+            const fa = F['fa' + k] = this.target([a]), fb = F['fb' + k] = this.target([b]);
+            return { k, w: bw, h: bh, a, b, fa, fb };
+        });
     }
     /** what is under this point of the page (css px)? returns the pick number */
     // One readback for the entire fingertip. Empty water and noninteractive
@@ -501,6 +550,24 @@ export class Renderer {
         }
         return id;
     }
+    // Maintain draw order and pick IDs. Reuse uniforms only within one pass,
+    // since animated parts may have changed since the previous frame.
+    drawPart(q, last) {
+        const g = this.g, u = this.P.solid.u;
+        g.uniformMatrix4fv(u.uM, false, q.m);
+        if (!last || q.sway !== last.sway) g.uniform4fv(u.uSway, q.sway || this.noWave);
+        if (!last || q.wave !== last.wave) g.uniform4fv(u.uWave, q.wave || this.noWave);
+        if (!last || !!q.tex !== !!last.tex) g.uniform1f(u.uHasTex, q.tex ? 1 : 0);
+        if (q.tex && q.tex !== last?.tex) g.bindTexture(g.TEXTURE_2D, q.tex.t);
+        if (!last || q.pick !== last.pick) g.uniform1f(u.uPick, q.pick || 0);
+        if (!last || q.glow !== last.glow) g.uniform1f(u.uGlow, q.glow || 0);
+        if (!last || q.flash !== last.flash) g.uniform1f(u.uFlash, q.flash || 0);
+        if (!last || q.keep !== last.keep) g.uniform1f(u.uKeep, q.keep || 0);
+        if (!last || q.alpha !== last.alpha) g.uniform1f(u.uAlpha, q.alpha || 1);
+        if (!last || q.cloth !== last.cloth) g.uniform1f(u.uCloth, q.cloth || 0);
+        g.bindVertexArray(q.g.vao);
+        g.drawArrays(g.TRIANGLES, 0, q.g.n);
+    }
     draw(S) {
         this.size(); const g = this.g, { cam, pal } = S, w = this.w, h = this.h, near = .3, far = 4200, VP = M.mul(M.persp(cam.fov, w / h, near, far, cam.ox || 0, cam.oy || 0), M.look(cam.eye, V.add(cam.eye, cam.dir), cam.up || [0, 1, 0])); this.VP = VP;
         const stormMix = this.storm === this.white ? 0 : 1;
@@ -508,14 +575,39 @@ export class Renderer {
         g.disable(g.BLEND); g.disable(g.CULL_FACE); g.enable(g.DEPTH_TEST); g.depthFunc(g.LEQUAL); g.depthMask(true); g.bindFramebuffer(g.FRAMEBUFFER, this.fb.F); g.viewport(0, 0, w, h); g.clearDepth(1); g.clear(g.DEPTH_BUFFER_BIT);
         // things
         const p = this.use('solid', { ...sky, uWind: S.still ? 0 : S.t, uTex: { tex: this.white.t }, uVP: VP, uShade: pal.shade, uSun: pal.sun, uInk: pal.ink, uAlpha: 1 });
-        const pl = new Float32Array(20), pc = new Float32Array(15); (S.lights || []).slice(0, 5).forEach((l, i) => { pl.set([...l.p, l.r], i * 4); pc.set(l.c, i * 3); }); g.uniform4fv(this.u(p, 'uPL[0]'), pl); g.uniform3fv(this.u(p, 'uPC[0]'), pc); g.activeTexture(g.TEXTURE3); const U = n => this.u(p, n), Z = [0, 0, 0, 0];
-        const one = q => { g.uniformMatrix4fv(U('uM'), false, q.m); g.uniform4fv(U('uSway'), q.sway || Z); g.uniform4fv(U('uWave'), q.wave || Z); g.uniform1f(U('uHasTex'), q.tex ? 1 : 0); if (q.tex) g.bindTexture(g.TEXTURE_2D, q.tex.t); g.uniform1f(U('uPick'), q.pick || 0); g.uniform1f(U('uGlow'), q.glow || 0); g.uniform1f(U('uFlash'), q.flash || 0); g.uniform1f(U('uKeep'), q.keep || 0); g.uniform1f(U('uAlpha'), q.alpha || 1); g.uniform1f(U('uCloth'), q.cloth || 0); g.bindVertexArray(q.g.vao); g.drawArrays(g.TRIANGLES, 0, q.g.n); };
-        const tl = this.u(p, 'uTex'); g.uniform1i(tl, 3); const soft = []; for (const q of this.parts) { if (q.hide || outside(VP,q)) continue; if (q.alpha) soft.push(q); else one(q); }
+        const pl = this.lightPositions, pc = this.lightColors;
+        pl.fill(0);
+        pc.fill(0);
+        for (let i = 0; i < Math.min(S.lights?.length || 0, 5); i++) {
+            const l = S.lights[i];
+            pl.set(l.p, 4 * i);
+            pl[4 * i + 3] = l.r;
+            pc.set(l.c, 3 * i);
+        }
+        g.uniform4fv(this.u(p, 'uPL[0]'), pl);
+        g.uniform3fv(this.u(p, 'uPC[0]'), pc);
+        g.activeTexture(g.TEXTURE3);
+        const soft = this.soft;
+        soft.length = 0;
+        let last = null;
+        for (const q of this.parts) {
+            if (q.hide || outside(VP, q)) continue;
+            if (q.alpha) soft.push(q);
+            else {
+                this.drawPart(q, last);
+                last = q;
+            }
+        }
         // sea, then the sky behind everything
         const sp = this.use('sea', { ...sky, uVP: VP, uGo: S.go, uSea: pal.sea, uSeaA: pal.seaA, uSeaB: pal.seaB, uSeaC: pal.seaC, uMoonR: pal.moonR, uWarm: S.warm, uVort: S.vortex || [0, 0, 1, 0] }); g.uniform4fv(this.u(sp, 'uShip[0]'), S.ships); g.uniform4fv(this.u(sp, 'uShipS[0]'), S.shipSizes); g.bindVertexArray(this.seaVao); g.drawElements(g.TRIANGLES, this.seaN, g.UNSIGNED_INT, 0);
         g.depthMask(false); this.use('sky', { ...sky, uIVP: M.inv(VP), uShoot: S.shoot || 0, uMoonR: pal.moonR }); this.full();
         // light, ghosts, petals
-        g.bindFramebuffer(g.FRAMEBUFFER, this.fb.FC); g.enable(g.BLEND); g.blendFuncSeparate(g.SRC_ALPHA, g.ONE, g.ZERO, g.ONE); if (soft.length) { this.use('solid'); g.uniform1i(tl, 3); g.activeTexture(g.TEXTURE3); soft.forEach(one); }
+        g.bindFramebuffer(g.FRAMEBUFFER, this.fb.FC); g.enable(g.BLEND); g.blendFuncSeparate(g.SRC_ALPHA, g.ONE, g.ZERO, g.ONE);
+        if (soft.length) {
+            this.use('solid');
+            g.activeTexture(g.TEXTURE3);
+            for (let i = 0; i < soft.length; i++) this.drawPart(soft[i], soft[i - 1]);
+        }
         g.blendFuncSeparate(g.SRC_ALPHA, g.ONE_MINUS_SRC_ALPHA, g.ONE, g.ONE); this.use('dot', { uVP: VP, uEye: cam.eye, uT: S.t, uGo: S.go, uPx: h / Math.tan(cam.fov / 2), uMoonCol: pal.moon, uLow: pal.low, uDotA: S.dots ?? 1 }); g.bindVertexArray(this.dotVao); g.drawArrays(g.POINTS, 0, this.dotN);
         if (!S.still && S.spray!==false && Math.hypot(cam.eye[0]-S.ships[0],cam.eye[2]-S.ships[1]) < 156) {
             this.use('spray', {uVP: VP, uEye: cam.eye, uT:S.t, uPx:h / Math.tan(cam.fov/2),
