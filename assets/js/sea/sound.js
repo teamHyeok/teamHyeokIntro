@@ -16,6 +16,7 @@ const pluck = (f, t, v = .5, d = 1.6) => { [1, 2, 3, 4].forEach((k, i) => osc('t
 const LIB = {
     meow: t => { const o = ac.createOscillator(), b = ac.createBiquadFilter(), g = ac.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(440, t); o.frequency.linearRampToValueAtTime(700, t + .13); o.frequency.linearRampToValueAtTime(440, t + .5); b.type = 'bandpass'; b.Q.value = 3; b.frequency.setValueAtTime(900, t); b.frequency.linearRampToValueAtTime(1900, t + .16); b.frequency.linearRampToValueAtTime(700, t + .52); env(g, t, .06, .8, .5); o.connect(b); b.connect(g); g.connect(out); o.start(t); o.stop(t + .7); pluck(110, t + .62, .5, 2); },
     boot: t => { osc('square', 880, t, .003, .08, .1); noise(t + .15, .05, .1, .5, 'bandpass', 3000, 8); noise(t + 1.1, .5, .3, .5, 'bandpass', 500, 1, 4200); },
+    strum: t => [82.4, 110, 146.8, 196, 246.9, 329.6].forEach((f, i) => { osc('triangle', f * 2, t + i * .045, .003, .2, 1.8); osc('sawtooth', f * 2, t + i * .045, .002, .03, .5); }),
     bell: t => [523.25, 1046.5, 1569.7, 2793].forEach((f, i) => osc('sine', f, t, .004, .22 / (i + 1), 2.2 / (i * .5 + 1))),
     chime: t => [659.3, 830.6, 987.8, 1318.5, 1661.2].forEach((f, i) => osc('sine', f, t + i * .11, .01, .13, 1.6)),
     horn: t => [110, 164.8, 220].forEach((f, i) => { osc('sawtooth', f, t, .18, .07, 1.3); osc('sine', f, t, .18, .16, 1.4); }),
@@ -27,7 +28,7 @@ const LIB = {
     hit: t => { osc('sine', 84, t, .004, .8, .5, 30); noise(t, .004, .55, .7, 'bandpass', 500, .6, 140); }
 };
 /* the sea itself: two slow swells of noise and a few warm chords that never quite repeat */
-let ambient = null;
+let ambient = null, low = .5;
 const CH = [[146.8, 220, 277.2, 370], [123.5, 185, 293.7, 370], [98, 196, 246.9, 370], [110, 220, 277.2, 329.6]];
 function chords() {
     if (!ac || !ambient) return; const t = ac.currentTime + .05, c = CH[ambient.i++ % CH.length];
@@ -38,7 +39,9 @@ function chords() {
 export const sound = {
     get on() { return on; },
     unlock: () => boot(),
-    set(v) { on = v; if (ac) out.gain.value = v ? .5 : 0; },
+    set(v) { on = v; if (ac) out.gain.value = v ? low : 0; },
+    /** step back while a video plays */
+    duck(v) { low = v ? .05 : .5; if (ac && on) out.gain.setTargetAtTime(low, ac.currentTime, .2); },
     sea() {
         if (ambient || !boot()) return; ambient = { i: 0 }; noise(ac.currentTime, .01, .0002, .01);
         [[420, .055, .09], [900, .024, .13]].forEach(([f, v, r]) => { const s = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(), l = ac.createOscillator(), k = ac.createGain(); s.buffer = nb; s.loop = true; b.type = 'lowpass'; b.frequency.value = f; g.gain.value = v; l.frequency.value = r; k.gain.value = v * .6; l.connect(k); k.connect(g.gain); s.connect(b); b.connect(g); g.connect(out); s.start(); l.start(); });

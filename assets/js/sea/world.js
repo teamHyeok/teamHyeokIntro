@@ -90,6 +90,35 @@ export function buildWorld(R, APPS) {
     });
     const pcScreen = add({ on: me, pick: 'pc', m: pcM, tex: screen, glow: .92 }, b => b.col('#ffffff').quad([-.385, .955, .145], [.385, .955, .145], [.385, 1.49, .145], [-.385, 1.49, .145]));
 
+    /* ---------- three things of our own on deck: a guitar, a television, a notice board ---------- */
+    const guitarM = M.mul(tall ? M.t(-1.95, DY, -.3) : M.t(-2.42, DY, -.1), M.ry(tall ? .2 : .3));
+    add({ on: me, pick: 'guitar', m: guitarM }, b => {
+        const body = []; for (let i = 0; i < 44; i++) { const a = i / 44 * TAU, k = .5 - Math.cos(a) * .5, w = Math.pow(Math.max(0, Math.sin(PI * k)), .55) * (.235 - .055 * sst(.3, .8, k) - .05 * Math.exp(-Math.pow((k - .58) / .13, 2))); body.push([(a < PI ? 1 : -1) * w, k * .62]); }
+        b.col('#3b2230').tube([[-.2, 0, .22], [0, .12, -.02], [.2, 0, .22]], .018, 5).tube([[0, .12, -.02], [0, .62, -.2]], .018, 5);
+        b.push().at(0, .1, .06).rx(-.16); b.col('#8a4328').slab(body, .15); b.push().at(0, .008, .078).sc(.965, .975, 1).col('#e9a14f').slab(body, .012).pop();
+        b.col('#5a2c1e').push().at(0, .385, .085).rx(PI / 2).cyl(0, 0, 0, .082, .008, .082, 24).pop(); b.col('#170f18').push().at(0, .385, .09).rx(PI / 2).cyl(0, 0, 0, .066, .008, .066, 24).pop();
+        b.col('#3b2230').box(0, .15, .095, .2, .035, .02).box(0, .46, .098, .062, .78, .026); b.col('#d8cbb4'); for (let i = 0; i < 9; i++) b.box(0, .66 + i * .063 - i * i * .0006, .113, .06, .006, .004);
+        b.col('#8a4328').push().at(0, 1.33, .085).rx(-.12).slab(rrect(.1, .19, .02), .028).pop(); [-1, 1].forEach(q => [0, 1, 2].forEach(i => b.col('#f4efe6').ball(q * .068, 1.275 + i * .055, .08, .017, .013, .012, 8)));
+        b.col('#fff3d8'); for (let i = 0; i < 6; i++) { const x = (i - 2.5) * .0088; b.tube([[x * 1.5, .16, .112], [x, 1.25, .118]], .0016, 3); } b.pop();
+    });
+    const tvM = M.mul(tall ? M.t(-1.22, DY, -.5) : M.t(-1.5, DY, -.15), M.ry(tall ? .12 : .2));
+    const tvTex = canvas(640, 480, (g, w, h) => { g.fillStyle = '#1b2036'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.font = `700 78px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('STOPFUSS', w / 2, h / 2); });
+    add({ on: me, pick: 'tv', m: tvM }, b => {
+        b.col('#80503a').box(0, 0, 0, 1, .46, .62); [.06, .23, .4].forEach(y => b.col('#5e382c').box(0, y, .315, 1.03, .035, .025));
+        b.fuse(k => k.col('#d8503f').push().at(0, .85, 0).slab(rrect(1.06, .76, .1), .5).pop()); b.fuse(k => k.col('#f6e7cb').push().at(0, .85, .25).slab(rrect(.98, .68, .07), .03).pop());
+        b.col('#221a2c').push().at(-.1, .85, .268).slab(rrect(.72, .57, .08), .02).pop(); [.98, .8].forEach(y => { b.col('#3b2230').push().at(.375, y, .27).rx(PI / 2).cyl(0, 0, 0, .055, .04, .05, 16).pop(); b.col('#f6e7cb').box(.375, y - .005, .312, .012, .05, .006); }); b.col('#3b2230'); [0, 1, 2].forEach(i => b.box(.375, .6 + i * .035, .268, .13, .014, .01));
+        b.col('#2a2536').ball(0, 1.24, -.05, .1, .05, .1, 12); [[-.42, 1.82], [.36, 1.88]].forEach(([x, y]) => { b.col('#cfc7d8').tube([[0, 1.25, -.05], [x, y, -.1]], .011, 5); b.col('#ffd98a').ball(x, y, -.1, .028, .028, .028, 8); });
+    });
+    add({ on: me, pick: 'tv', m: tvM, tex: tvTex, glow: .95 }, b => b.col('#ffffff').quad([-.43, .595, .282], [.23, .595, .282], [.23, 1.105, .282], [-.43, 1.105, .282]));
+    const boardM = M.t(0, tall ? 3.95 : 3.42, -1.3), boardTex = canvas(1024, 640, (g, w, h) => { g.fillStyle = '#f7efe4'; g.fillRect(0, 0, w, h); });
+    add({ on: me, pick: 'board', m: boardM }, b => { b.col('#5e382c').box(0, -.04, -.03, 1.84, 1.18, .06); b.col(GOLD); [[-.86, .02], [.86, .02], [-.86, 1.08], [.86, 1.08]].forEach(([x, y]) => b.ball(x, y, .02, .028, .028, .02, 8)); b.col('#171024').tube([[-.8, 1.13, 0], [0, 1.5, .02], [.8, 1.13, 0]], .014, 5); });
+    add({ on: me, pick: 'board', m: boardM, tex: boardTex, glow: .78 }, b => b.col('#ffffff').quad([-.84, .02, .012], [.84, .02, .012], [.84, 1.07, .012], [-.84, 1.07, .012]));
+    /** the board only ever knows public Instagram numbers (assets/data/insta.json) */
+    const drawBoard = d => boardTex.redraw((g, w, h) => {
+        g.fillStyle = '#f7efe4'; g.fillRect(0, 0, w, h); g.fillStyle = '#1a1630'; g.textBaseline = 'alphabetic'; g.textAlign = 'left'; g.font = `700 54px ${FONT}`; g.fillText('인스타 성과판', 56, 96); g.font = `700 150px ${FONT}`; const n = d.followers.toLocaleString('ko-KR'); g.fillText(n, 50, 250); const x = 50 + g.measureText(n).width + 24; g.font = `700 46px ${FONT}`; g.fillText('팔로워', x, 248);
+        const top = d.apps.slice(0, 4), m = top[0].followers; top.forEach((a, i) => { const y = 316 + i * 78; g.fillStyle = '#1a1630'; g.font = `700 42px ${FONT}`; g.fillText(a.name, 56, y + 42); g.fillStyle = '#4a50c8'; g.fillRect(290, y + 8, Math.max(6, 470 * a.followers / m), 40); g.fillStyle = '#1a1630'; g.fillText(a.followers.toLocaleString('ko-KR'), 290 + 470 * a.followers / m + 18, y + 43); });
+    });
+
     // the ship's cat
     const cat = { m: M.id() }, ORANGE = '#f08a4b';
     const catM = M.mul(M.t(-1.62, DY + .82, 3.7), M.ry(.62)); add({ on: me }, b => { b.col('#80503a').lathe(-1.62, DY, 3.7, [[0, 0], [.3, 0], [.38, .42], [.31, .82], [0, .82]], 14); b.col(GOLD).lathe(-1.62, DY, 3.7, [[.35, .24], [.37, .3]], 14).lathe(-1.62, DY, 3.7, [[.365, .54], [.35, .6]], 14); });
@@ -261,6 +290,6 @@ export function buildWorld(R, APPS) {
 
     const shot = add({}, b => b.col('#15101f').ball(0, 0, 0, 1, 1, 1, 14)); shot.boat = true;
 
-    return { parts, picks, me, shot, wheel, pcM, pcScreen, screen, cat: { body: catB, head: catH, m: catM }, frog, yusul, boats, beam, mons, jl, tail, fins, signs, spots, HZ,
-        async pictures() { await Promise.all(list.map(async a => { icons[a.slug] = await image(a.icon); })); signTex.redraw(drawSigns); const s = await image('assets/images/sea/list.webp'); if (s) screen.redraw((g, w, h) => { g.drawImage(s, 0, 0, w, h); }); } };
+    return { parts, picks, me, shot, wheel, pcM, pcScreen, screen, cat: { body: catB, head: catH, m: catM }, frog, yusul, boats, beam, mons, jl, tail, fins, signs, spots, HZ, guitarM, tvM, boardM, drawBoard,
+        async pictures() { await Promise.all(list.map(async a => { icons[a.slug] = await image(a.icon); })); signTex.redraw(drawSigns); const s = await image('assets/images/sea/list.webp'); if (s) screen.redraw((g, w, h) => { g.drawImage(s, 0, 0, w, h); }); const c = await image('assets/images/sea/insta/Dg8xft_zIFQ.webp'); if (c) tvTex.redraw((g, w, h) => { const k = w / c.width; g.drawImage(c, 0, -c.height * k * .16, w, c.height * k); g.fillStyle = 'rgba(12,14,36,.16)'; for (let y = 0; y < h; y += 8) g.fillRect(0, y, w, 3); g.fillStyle = '#fff'; g.font = `700 46px ${FONT}`; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillText('CH 1  stopfuss', 30, 66); }); } };
 }

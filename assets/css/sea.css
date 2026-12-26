@@ -94,7 +94,36 @@
 .sea__shots { display: flex; gap: 8px; margin: 22px -28px 0 0; padding-right: 28px; overflow-x: auto; scrollbar-width: none; }
 .sea__shots img { height: 216px; width: auto; flex: none; border-radius: 10px; display: block; background: #eceef5; }
 
+/* 3c. a channel: the video plays right here */
+.sea__body { container-type: inline-size; }
+.sea__video { margin-top: 20px; height: calc(54px + 125cqw); overflow: hidden; border-radius: 10px; background: #0d0f2b; }
+.sea__video iframe { display: block; width: 100%; height: calc(200px + 125cqw); border: 0; }
+.sea__reels { display: flex; gap: 10px; margin-top: 14px; }
+.sea .sea__reel { flex: 0 1 104px; min-width: 0; align-self: flex-start; padding: 0; border: 0; background: none; color: var(--soft); font-size: 14px; line-height: 1.4; text-align: left; cursor: pointer; word-break: keep-all; }
+.sea__reel img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; margin-bottom: 7px; }
+.sea__reel[aria-pressed=true] { color: var(--ink) !important; font-weight: 700; }
+.sea__reel[aria-pressed=true] img { box-shadow: 0 0 0 3px #4a50c8; }
+
+/* 3d. the notice board: public Instagram numbers */
+.sea__big { margin: 14px 0 0; font-family: var(--title); font-weight: 700; font-size: 60px; line-height: 1.1; letter-spacing: -.04em; }
+.sea__big span { margin-left: 8px; font-size: 20px; letter-spacing: -.02em; }
+.sea__big + .sea__line { margin-top: 6px; }
+.sea__bars, .sea__top { list-style: none; margin: 24px 0 0; padding: 0; }
+.sea__bars li + li { margin-top: 16px; }
+.sea__row { display: flex; justify-content: space-between; font-size: 17px; }
+.sea__row span { font-weight: 700; font-variant-numeric: tabular-nums; }
+.sea__bars i { display: block; height: 8px; margin: 7px 0 4px; border-radius: 0 4px 4px 0; background: #4a50c8; }
+.sea__ids { display: flex; flex-wrap: wrap; column-gap: 12px; }
+.sea__ids a { padding: 3px 0; color: var(--soft); font-size: 14px; text-decoration: none; }
+.sea__ids a:hover, .sea__top a:hover span { text-decoration: underline; }
+.sea__sub { margin: 32px 0 0; font-size: 19px; font-weight: 700; }
+.sea__top { margin-top: 8px; }
+.sea__top a { display: block; padding: 10px 0; color: var(--ink); text-decoration: none; font-size: 16px; line-height: 1.45; word-break: keep-all; }
+.sea__top small { display: block; color: var(--soft); font-size: 14px; }
+.sea__note { margin: 18px 0 0; color: var(--soft); font-size: 14px; line-height: 1.6; word-break: keep-all; }
+
 @media (max-width: 859px) {
+    .sea__panel[data-kind=media], .sea__panel[data-kind=board] { max-height: 76% !important; }
     .sea__panel { left: 0; right: 0; top: auto; bottom: 0; width: auto; margin: 0; max-height: 54%; border-radius: 16px 16px 0 0; padding: 26px 20px max(22px, env(safe-area-inset-bottom)); transform: translateY(28px); }
     .sea__name { font-size: 29px; } .sea__line { font-size: 16px; }
     .sea .sea-tag { font-size: 15px; }
