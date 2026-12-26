@@ -240,19 +240,19 @@ export function buildWorld(R, APPS) {
     // 1. kraken: arms around a half-sunk head
     const krR = t => 21.5 * Math.pow(Math.max(.0001, Math.sin(PI * (.1 + .9 * Math.pow(t, 1.15)))), .62) + .02;
     const kr = mon('kraken', { pos: [-108, 0, -268], yaw: .36, s: .84 });
-    add({ on: kr, pick: 'kraken', sway: [1.6, .05, .9, 30] }, b => {
+    add({ on: kr, sway: [1.6, .05, .9, 30] }, b => {
         b.fuse(k => { k.col('#a8325c').grid((u, v) => { const a = u * TAU, r = krR(v); return [Math.sin(a) * r, -8 + v * 60, Math.cos(a) * r * .9 - v * v * 20]; }, 40, 18, { flip: 1, }); });
         for (let i = 0; i < 16; i++) { const a = rr(-1.3, 1.3), t = rr(.42, .86), r = krR(t) * .985, q = rr(1, 2.4); b.col('#e27c93').push().at(Math.sin(a) * r, -8 + t * 60, Math.cos(a) * r * .9 - t * t * 20).ry(a).ball(0, 0, 0, q, q * 1.2, .7, 9).pop(); }
         [-1, 1].forEach(s => { b.col('#3a0f34').push().at(s * 10.5, 9, 14.4).ry(s * .5).rz(s * -.42).slab(circle(5.8, 20, 3.3), 3).pop(); b.col(glow('#ffe35c', .95)).push().at(s * 10.8, 9, 15.6).ry(s * .5).rz(s * -.42).slab(circle(4.8, 20, 2.3), 2.4).pop(); b.col('#1a0720').push().at(s * 10.4, 8.8, 17).ry(s * .5).slab(circle(.8, 10, 2.2), .7).pop(); });
     });
-    const arm = (o, x, z, H, r, lean, curl, col, suck, phase, spd = .7) => add({ on: o, pick: o.key, m: M.mul(M.t(x, 0, z), M.ry(phase)), sway: [H * .1, .045, spd, H] }, b => { const n = 44, pts = []; let px = 0, py = -6; for (let i = 0; i <= n; i++) { const t = i / n, th = lean * 2 * t - .22 * Math.sin(t * 4) + curl * Math.pow(Math.max(0, (t - .36) / .64), 1.7), ds = H * 1.55 / n * (1 - .62 * t); pts.push([px, py, 0]); px += Math.sin(th) * ds; py += Math.cos(th) * ds; } b.col(col).tube(pts, t => r * (1 - Math.pow(t, 1.3) * .93), 14); for (let i = 3; i < n - 2; i++) { const t = i / n, p = pts[i], d = V.norm(V.sub(pts[i + 1], pts[i - 1])), nn = [d[1], -d[0], 0], w = r * (1 - Math.pow(t, 1.3) * .93); [-1, 1].forEach(s => b.col(suck).ball(p[0] + nn[0] * w * .84, p[1] + nn[1] * w * .84, s * w * .42, w * .27, w * .27, w * .27, 7)); } });
+    const arm = (o, x, z, H, r, lean, curl, col, suck, phase, spd = .7) => add({ on: o, m: M.mul(M.t(x, 0, z), M.ry(phase)), sway: [H * .1, .045, spd, H] }, b => { const n = 44, pts = []; let px = 0, py = -6; for (let i = 0; i <= n; i++) { const t = i / n, th = lean * 2 * t - .22 * Math.sin(t * 4) + curl * Math.pow(Math.max(0, (t - .36) / .64), 1.7), ds = H * 1.55 / n * (1 - .62 * t); pts.push([px, py, 0]); px += Math.sin(th) * ds; py += Math.cos(th) * ds; } b.col(col).tube(pts, t => r * (1 - Math.pow(t, 1.3) * .93), 14); for (let i = 3; i < n - 2; i++) { const t = i / n, p = pts[i], d = V.norm(V.sub(pts[i + 1], pts[i - 1])), nn = [d[1], -d[0], 0], w = r * (1 - Math.pow(t, 1.3) * .93); [-1, 1].forEach(s => b.col(suck).ball(p[0] + nn[0] * w * .84, p[1] + nn[1] * w * .84, s * w * .42, w * .27, w * .27, w * .27, 7)); } });
     [[-46, 6, 62, 4.6, -.1, 5.2, .2], [42, 0, 70, 5, .05, 4.8, 2.9], [-30, 34, 40, 3.6, .2, 4.4, -.3], [30, 32, 46, 3.8, .15, 5.6, 3.3], [-70, -20, 52, 4, 0, 4.2, .6], [66, -14, 54, 4.2, 0, 5, 2.6], [0, -34, 84, 5.4, .1, 5, 1.2]].forEach(([x, z, H, r, l, c, p], i) => arm(kr, x, z, H, r, l, c, i % 2 ? '#b83a63' : '#a8325c', '#ffc2b4', p, .55 + i * .06));
 
     // 2. sea serpent: loops in and out of the water
     const sp = mon('serpent', { pos: [120, 0, -330], yaw: -.35 });
     const SP = Array.from({ length: 90 }, (_, i) => { const t = i / 89, x = 150 - t * 260, k = Math.sin(t * PI * 3.4 + .4); return t < .8 ? [x, k * 27 - 4 - t * 4, Math.sin(t * 6) * 22] : null; }).filter(Boolean), last = SP[SP.length - 1]; for (let i = 1; i <= 26; i++) { const t = i / 26; SP.push([last[0] - t * 26 - Math.sin(t * PI) * 13, last[1] + t * 74 + Math.sin(t * PI) * 6, last[2] + t * 22]); }
     for (let k = 0; k < 14; k++) for (let i = 1; i < SP.length - 1; i++) SP[i] = V.mix(SP[i], V.mul(V.add(SP[i - 1], SP[i + 1]), .5), .7);
-    add({ on: sp, pick: 'serpent', sway: [5, .03, .6, 70] }, b => {
+    add({ on: sp, sway: [5, .03, .6, 70] }, b => {
         const rad = t => 8.6 * Math.pow(Math.sin(PI * Math.min(.5, t * 1.6 + .03)), .8); b.col('#2f8f8a').tube(SP, rad, 14); const n = SP.length;
         for (let i = 4; i < n - 1; i += 1) { const p = SP[i], d = V.norm(V.sub(SP[Math.min(n - 1, i + 1)], SP[i - 1])), up = V.norm(V.sub([0, 1, 0], V.mul(d, d[1]))), upr = i > n - 24 ? V.norm([.9, .2, -.3]) : up, r = rad(i / (n - 1)), c = V.add(p, V.mul(upr, r * .8)); const a = V.add(c, V.mul(d, 1.9)), e = V.sub(c, V.mul(d, 1.9)), tp = V.add(V.add(c, V.mul(upr, r * (.9 + .4 * Math.sin(i * .5)))), V.mul(d, -2.2)), nn = V.norm(V.cross(d, upr)); b.col(i % 2 ? '#ffd07a' : '#f59a62').tri([a, e, tp], [nn, nn, nn]); b.e = 9; }
         const h = SP[n - 1]; b.push().at(h[0] - 4, h[1] + 3, h[2] + 4).ry(-.5);
@@ -271,7 +271,7 @@ export function buildWorld(R, APPS) {
 
     // 5. angler: a lamp first, then the teeth
     const an = mon('angler', { pos: [31, 0, -128], yaw: -.22 });
-    add({ on: an, pick: 'angler' }, b => {
+    add({ on: an }, b => {
         b.fuse(k => k.grid((u, v) => { const a = v * TAU, t = u, r = 11.5 * Math.pow(Math.sin(PI * (t * .86 + .1)), .8) * (1 + .05 * Math.sin(a * 6)); return [Math.sin(a) * r * 1.1, Math.cos(a) * r * .86 + 1.4, 9 - t * 34]; }, 24, 24, { flip: 1, col: (u, v) => hex(Math.cos(v * TAU) > .4 ? '#3b2b6b' : Math.sin(u * 60) * Math.sin(v * 60) > .72 ? '#8a5fb8' : '#4c3a86') }));
         b.col('#e0567c').push().at(0, 1.6, 8.6).slab(circle(8.8, 26, 5.2), 2.4).pop(); b.col('#1a0b28').push().at(0, 1.5, 9.6).slab(circle(7.6, 26, 4.2), 1.4).pop();
         for (let i = 0; i < 9; i++) { const a = (i - 4) / 4 * 1.15, x = Math.sin(a) * 7.6; b.col('#fff6e0').push().at(x, 1.8 + Math.cos(a) * 4.6, 10.4).rx(PI).rz(a * .3).cyl(0, 0, 0, .75, 3.6 - Math.abs(a) * 1.2, 0, 6).pop(); b.push().at(x * .94, 1.2 - Math.cos(a) * 4.4, 10.4).cyl(0, 0, 0, .7, 3 - Math.abs(a), 0, 6).pop(); }
@@ -286,10 +286,32 @@ export function buildWorld(R, APPS) {
     }), { j: [x, y, z, s], ph: i * 1.7 }), Object.assign(add({ on: je, pick: 'jelly', keep: .3, sway: [-9, .11, 1.1, -46] }, b => { const c = [['#ff9ad1', '#ffd6ef'], ['#8fb8ff', '#dcebff'], ['#c79bff', '#f0dcff']][i % 3]; for (let k = 0; k < 9; k++) { const a = k / 9 * TAU, r = k % 2 ? 8 : 4; b.col(glow(c[k % 2], .45)).tube(Array.from({ length: 14 }, (_, n) => [Math.sin(a) * r + Math.sin(n * .8 + k) * 1.1, -n * (k % 2 ? 2.6 : 3.4), Math.cos(a) * r + Math.cos(n * .7 + k) * 1.1]), t => (k % 2 ? .34 : .8) * (1 - t * .85), 5); } }), { j: [x, y, z, s], ph: i * 1.7 })));
 
     // 7. fins that circle
-    const fins = [[-22, -70], [16, -84], [-48, -110], [52, -150], [-8, -160]].map(([x, z], i) => Object.assign(add({ pick: 'shark' }, b => { b.col('#2c3468').slab([[-3, -2], [3.4, -2], [2.2, 1.6], [3, 5.4], [-.4, 3.2]], .5); }), { fin: [x, z, i] }));
+    const fins = [[-22, -70], [16, -84], [-48, -110], [52, -150], [-8, -160]].map(([x, z], i) => Object.assign(add({}, b => { b.col('#2c3468').slab([[-3, -2], [3.4, -2], [2.2, 1.6], [3, 5.4], [-.4, 3.2]], .5); }), { fin: [x, z, i] }));
+
+    // Two drifts of paper lanterns. The lit mouth, folded paper and cap
+    // share one ink contour. Each drift is submitted as a single mesh.
+    const lanterns = [
+        [[-37, 21, 5.4], [-34, 19, 2], [-32, 14, 1.4], [-26, 15, 2.8],
+         [-19, 12, 1.8], [-17, 18, 4.2], [-14, 14, 1.2], [-13, 10, 1.8],
+         [13, 11, 1.4], [15, 16, 2.4], [21, 20, 1.7], [26, 22, 3.5], [31, 28, 2]],
+        [[-31, 24, 2.1], [-25, 23, 1.2], [-19, 26, 2.4], [-13, 24, 1.6],
+         [12, 20, 1.6], [16, 25, 4.8], [17, 21, 1.5], [24, 19, 1.4],
+         [30, 16, 2.6], [34, 15, 1.4], [36, 19, 5.2], [40, 23, 1.9]]
+    ].map((group, i) => add({ keep: .74, glow: .55 }, b => {
+        for (const [az, el, size] of group) {
+            const a=az*PI/180, r=i?385:465;
+            b.push().at(r*Math.sin(a),r*Math.tan(el*PI/180),-r*Math.cos(a))
+                .rz(.11*Math.cos(az)).sc(size*r/400);
+            b.fuse(k=>k.col(glow('#ffe096')).cyl(0,0,0,.67,.45,.91,8,false)
+                .col(glow('#ff9b43',.9)).cyl(0,.45,0,.91,1.35,1.08,8,false,false)
+                .col(glow('#ff5236',.68)).cyl(0,1.8,0,1.08,.56,.8,8,true,false)
+                .col(glow('#fffaad')).cyl(0,-.21,0,.36,.25,.53,6));
+            b.pop();
+        }
+    }));
 
     const shot = add({}, b => b.col('#15101f').ball(0, 0, 0, 1, 1, 1, 14)); shot.boat = true;
 
-    return { parts, picks, cast, me, shot, wheel, pcM, pcScreen, screen, cat: { body: catB, head: catH, m: catM }, frog, yusul, boats, beam, mons, jl, tail, fins, signs, spots, HZ, guitarM, tvM, boardM, drawBoard,
+    return { parts, picks, cast, me, lanterns, shot, wheel, pcM, pcScreen, screen, cat: { body: catB, head: catH, m: catM }, frog, yusul, boats, beam, mons, jl, tail, fins, signs, spots, HZ, guitarM, tvM, boardM, drawBoard,
         async pictures() { await Promise.all([petrel, ...list.map(async a => { icons[a.slug] = await image(a.icon); })]); signTex.redraw(drawSigns); const s = await image('assets/images/sea/list.webp'); if (s) screen.redraw((g, w, h) => { g.drawImage(s, 0, 0, w, h); }); const c = await image('assets/images/sea/insta/Dg8xft_zIFQ.webp'); if (c) tvTex.redraw((g, w, h) => { const k = w / c.width; g.drawImage(c, 0, -c.height * k * .16, w, c.height * k); g.fillStyle = 'rgba(12,14,36,.16)'; for (let y = 0; y < h; y += 8) g.fillRect(0, y, w, 3); g.fillStyle = '#fff'; g.font = `700 46px ${FONT}`; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillText('CH 1  stopfuss', 30, 66); }); } };
 }

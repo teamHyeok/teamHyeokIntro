@@ -19,7 +19,9 @@ function advance(sim,seconds,helm=0,hz=60){
 test('every pair of destinations can be sailed or skipped on either layout',()=>{
     for(const wide of [true,false]){
         const places=coast(wide);
-        for(const from in places)for(const to in places)for(const hz of [0,30,60]){
+        const destinations=Object.keys(places).filter(key=>places[key].reach);
+        assert.equal(destinations.length,8);
+        for(const from of destinations)for(const to of destinations)for(const hz of [0,30,60]){
             const sim=voyage(places);
             sim.finish(from);sim.depart(from);
             assert.ok(sim.sail(to),from+' → '+to);
@@ -27,13 +29,13 @@ test('every pair of destinations can be sailed or skipped on either layout',()=>
             assert.equal(arrival,to);
             assert.ok(distance(places[to],sim.boat)<=places[to].reach+.01);
             assert.equal(sim.boat.auto,null);
-            assert.equal(sim.boat.trapped,to==='root');
+            assert.ok(distance(sim.boat,places.root)>=154-.001);
         }
     }
 });
 test('steering is continuous through a full turn, then holds the bearing',()=>{
     const sim=voyage(coast());
-    advance(sim,5,1);
+    advance(sim,7.25,1);
     advance(sim,1);
     const {heading,x}=sim.boat;
     advance(sim,2);
@@ -41,40 +43,64 @@ test('steering is continuous through a full turn, then holds the bearing',()=>{
     assert.ok(Math.abs(heading-sim.boat.heading)<.001);
     assert.ok(sim.boat.x>x+5);
 });
-test('an unattended voyage meets the giant, reduced motion waits for input',()=>{
+test('cruising stays on course indefinitely, with water still streaming past the bow',()=>{
     for(const wide of [true,false]){
-        const places=coast(wide);
-        assert.equal(advance(voyage(places),90),'giant');
+        const places=coast(wide), sim=voyage(places);
+        assert.equal(advance(sim,180),undefined);
+        const {z}=sim.boat,flow=sim.flow[1];
+        assert.equal(advance(sim,180),undefined);
+        assert.ok(z<-100 && sim.boat.z<=z);
+        assert.ok(sim.flow[1]<flow-650);
+        assert.equal(sim.boat.heading,0);
+        assert.equal(sim.boat.x,0);
+        for(const key of ['frog','yusulga','giant']){
+            assert.ok(distance(places[key],sim.boat)>=places[key].clearance-.001);
+        }
         const stopped=voyage(places,true);
         advance(stopped,90);
         assert.equal(stopped.boat.z,0);
+        assert.deepEqual(stopped.flow,[0,0]);
     }
 });
-test('the current catches a passing ship and can be escaped with the helm or a button',()=>{
-    for(const held of [false,true]){
-        const sim=voyage(coast());
-        Object.assign(sim.boat,{x:158,z:-26,heading:Math.PI/2});
-        assert.equal(advance(sim,5),'root');
-        advance(sim,6);
-        if(held)assert.equal(advance(sim,2,-1),'escaped');
-        else sim.depart('root');
-        assert.equal(advance(sim,7),undefined);
-        assert.equal(sim.boat.trapped,false);
-        assert.ok(distance(coast().root,sim.boat)>130);
+test('heading straight at a landmark or the edge never starts dialogue or a forced turn',()=>{
+    const places=coast();
+    for(let deg=0;deg<360;deg+=5){
+        const sim=voyage(places),angle=deg*Math.PI/180;
+        Object.assign(sim.boat,{heading:angle,throttle:2});
+        for(let t=0;t<120;t++){
+            assert.equal(advance(sim,1,0,30),undefined);
+            assert.ok(Math.cos(sim.boat.heading-angle)>.999999);
+            for(const p of Object.values(places)){
+                assert.ok(distance(p,sim.boat)>=(p.clearance??125)-.001,p.key);
+            }
+        }
     }
 });
-test('approaching the island triggers the encounter and the sea edge turns the boat back',()=>{
+test('a detour including multiple visits resumes the saved position, heading, throttle and speed',()=>{
+    for(const skip of [true,false]){
+        const places=coast(),sim=voyage(places);
+        advance(sim,1,.4);advance(sim,2);
+        const before=structuredClone(sim.boat);
+        for(const id of ['root','frog','whale','jelly','giant']){
+            assert.ok(sim.sail(id));
+            assert.equal(skip?sim.skip():advance(sim,14),id);
+            assert.ok(distance(places.root,sim.boat)>=154-.001);
+        }
+        sim.depart();
+        assert.deepEqual(sim.boat,before);
+    }
+});
+test('taking over a plotted trip keeps the current position and releases the rudder promptly',()=>{
     const sim=voyage(coast());
-    sim.boat.heading=-Math.PI/2;
-    assert.equal(advance(sim,10),'snobs');
-    Object.assign(sim.boat,{x:620,z:-237,heading:Math.PI/2});
+    sim.sail('giant');advance(sim,1.4);
+    const z=sim.boat.z;
+    sim.stopRoute();sim.depart();
+    assert.ok(z<-10);assert.equal(sim.boat.z,z);
+    advance(sim,1,1);
+    const h=sim.boat.heading;
     advance(sim,1);
-    assert.equal(sim.boat.returning,true);
-    advance(sim,12);
-    assert.equal(sim.boat.returning,false);
-    assert.ok(sim.boat.x<560);
+    assert.ok(Math.abs(h-sim.boat.heading)<.035);
 });
-
 test('chart previews follow the actual dock and leave the current voyage alone',()=>{
     const sim=voyage(coast());
     Object.assign(sim.boat,{x:-480,z:140});
@@ -87,11 +113,15 @@ test('chart previews follow the actual dock and leave the current voyage alone',
     sim.skip();
     assert.equal(sim.boat.z,130);
 });
-test('sailing under airborne creatures by hand opens their encounters',()=>{
-    const places=coast();
-    for(const key of ['whale','jelly']){
-        const sim=voyage(places);
-        Object.assign(sim.boat,{x:places[key].x,z:places[key].z+80,heading:0});
-        assert.equal(advance(sim,7),key);
+
+test('scenery is still solid but cannot interrupt a trip',()=>{
+    const places=coast(),sim=voyage(places);
+    sim.sail('frog');
+    const route=sim.boat.auto;
+    for(const key of ['angler','kraken','serpent','shark']){
+        if(key!=='shark')assert.ok(places[key].clearance>0);
+        assert.equal(sim.course(key),null);
+        assert.equal(sim.sail(key),false);
+        assert.equal(sim.boat.auto,route);
     }
 });

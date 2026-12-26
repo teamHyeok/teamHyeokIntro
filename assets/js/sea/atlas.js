@@ -1,4 +1,4 @@
-import { bearing, wrap } from './navigation.js?v=20270117';
+import { bearing, wrap } from './navigation.js?v=20270122';
 
 // Distort long stretches of open water so the chart stays readable on a phone.
 const width=340,height=238;
@@ -24,10 +24,7 @@ const icons={
     frog:'M2 9h20l-3 10H5ZM4 9C0 3 9 1 9 7h6c0-6 9-4 5 2M8 14q4 4 8 0M7 10v1m10-1v1',
     yusulga:'M3 15h18l-5 6H8ZM11 2v11H3ZM14 5v8h6Z',
     whale:'M2 10q2-5 11-1l5 3q-2-5 4-6v6c0 10-22 10-20-2Zm4 2v1M10 6q-1-5-5-3m6 2q1-4 4-3',
-    jelly:'M3 12a9 9 0 0 1 18 0ZM6 13q-3 4 0 7m4-8q-3 5 1 10m3-10q4 4 1 8m3-8q-2 4 2 7',
-    kraken:'M7 13Q2 2 12 2t5 11m-9 0q-8 0-5 6m7-6q-6 5-1 9m5-9q5 4 0 9m3-9q6 0 4 6M8 8l2 1m6-1-2 1',
-    serpent:'M2 18q3-5 8-1t9-1q4-4-3-7l-5-1-1-4 7-2 2 3-2 4M3 21q3-4 7-1t11-1M14 5h1',
-    angler:'M2 11q5-7 13-1l7-3-2 6 2 5-7-2q-10 6-13-1l5-2Zm11-3Q9-2 4 5M9 11h1'
+    jelly:'M3 12a9 9 0 0 1 18 0ZM6 13q-3 4 0 7m4-8q-3 5 1 10m3-10q4 4 1 8m3-8q-2 4 2 7'
 };
 const star=(x,y,r)=>`<path fill="#ffe3aa" d="M${x-r} ${y}l${r*.76} -1 ${r*.24} -${r*1.4} 1 ${r*1.4} ${r-1} 1 -${r-1} 1 -1 ${r*1.4} -1 -${r*1.4}Z"/>`;
 function chartArt(boat,plans,visited,places){
@@ -80,9 +77,10 @@ function button(text,fn){
     return b;
 }
 const stops=['frog','whale','jelly'];
+const destinations=[...Object.keys(drawings),...Object.keys(icons)];
 export function mapControls(box,nav,places,name,touch,sail,release,visited,photo){
     const {boat}=nav;
-    const plans=Object.fromEntries(Object.keys(places).map(id=>[id,nav.course(id)]));
+    const plans=Object.fromEntries(destinations.map(id=>[id,nav.course(id)]));
     const map=document.createElement('div');
     map.className='atlas';
     map.innerHTML=chartArt(boat,plans,visited,places);
@@ -116,7 +114,11 @@ export function mapControls(box,nav,places,name,touch,sail,release,visited,photo
     const throttle=document.createElement('div'),deck=document.createElement('div');
     throttle.className='atlas-speed';deck.className='atlas-deck';
     ['정지','순항','전속'].forEach((v,i)=>{
-        const b=button(v,()=>{boat.throttle=i;release();});
+        const b=button(v,()=>{
+            boat.throttle=i;
+            if(boat.auto)nav.stopRoute();
+            release();
+        });
         b.setAttribute('aria-pressed',boat.throttle===i);
         throttle.append(b);
     });

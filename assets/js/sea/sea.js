@@ -2,17 +2,19 @@
  * sea.js — runs the voyage: the camera, the helm, what happens when something is touched.
  * Product texts and links come from assets/data/apps.js.
  */
-import { Renderer } from './render.js?v=20270117';
+import { deckZoom, DECK_LIMIT } from './zoom.js?v=20270122';
+import { Renderer } from './render.js?v=20270122';
 import { M, V } from './geom.js';
-import { PALETTES } from './sky.js?v=20270107';
-import { buildWorld } from './world.js?v=20270107';
+import { PALETTES } from './sky.js?v=20270122';
+import { buildWorld } from './world.js?v=20270122';
 import { sound } from './sound.js?v=20270108';
-import { chart, voyage, distance, bearing } from './navigation.js?v=20270117';
-import { wildlife } from './wildlife.js?v=20270117';
+import { chart, voyage, bearing } from './navigation.js?v=20270122';
+import { wildlife } from './wildlife.js?v=20270122';
 import { fitDeck } from './deck.js?v=20270112';
-import { cameraTools } from './photo.js?v=20270117';
-import { ports } from './port.js?v=20270117';
-import { controls, destinations, visit } from './helm.js?v=20270117';
+import { cameraTools } from './photo.js?v=20270122';
+import { directory } from './directory.js?v=20270122';
+import { ports } from './port.js?v=20270122';
+import { controls, destinations, visit } from './helm.js?v=20270122';
 
 const PI = Math.PI, qs = new URLSearchParams(location.search), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const root = document.getElementById('sea'), $ = s => root.querySelector(s), canvas = $('.sea__canvas'), panel = $('.sea__panel'), tip = $('.sea__tip');
@@ -22,15 +24,11 @@ const el = (t, c, x) => { const e = document.createElement(t); if (c) e.classNam
 
 /* ---------- who lives out there ---------- */
 const MONS = {
-    kraken: ['마감 크라켄', '25일이 지나면 다리를 하나씩 올려요.', [34, 14, 98], 27, .86, -14],
-    serpent: ['수정 요청 바다뱀', '하나를 고치면 저쪽에서 또 올라와요.', [-96, 22, 150], 44, .86, -92],
-    giant: ['삶', '무지막지한 삶아 덤벼라', [0, 62, 600], 198, .74, 0, 1.1],
+    giant: ['삶', '무지막지한 삶아 덤벼라', [0, 94, 834], 190, .98, 0, 1.27],
     whale: ['번아웃 고래', '크고 조용해요. 등에 타면 쉬었다 갈 수 있어요.', [40, -60, 175], 0, .8],
-    angler: ['알림 아귀', '불빛만 잠깐 보려다 세 시간이 가요.', [-5, 7, 38], 8, .8],
     jelly: ['버그 해파리', '한 마리를 잡으면 두 마리가 떠올라요.', [6, -30, 120], 10, .85],
-    snobs: ['븅신들', '기차는 개가 짖어도 간다.', [31.4, 9.6, .7], 9.2, .86, 0, 1.75],
+    snobs: ['븅신들', '기차는 개가 짖어도 간다.', [42, 10.8, .9], 8.2, .92, 0, 1.55],
     root: ['역겨운 뿌리', '', [-126, 62, 13], 11, .82, 0, 1.3],
-    shark: ['월요일 지느러미', '멀리 있는 것 같아도 꼭 와요.', null, 0, .7]
 };
 /* our own channels: pressing the guitar or the television opens these in the panel */
 const CHANNELS = {
@@ -43,40 +41,56 @@ const HITS = ['맞았는데 꿈쩍도 안 해요.', '이쪽을 봤어요.', '조
 
 /* ---------- state ---------- */
 let R,W,nav,boat,places,helm,showDeck,fauna,photo;
-let savedView=null,tour=[],whaleRide=false,jellyLight=-10,rideStart=0;
+let browser,courseView=null,savedView=null,tour=[],whaleRide=false,jellyLight=-10,rideStart=0;
 const continuation=el('button','sea-btn sea-next');
 continuation.hidden=true;
 $('.sea__foot').append(continuation);
 continuation.onclick=()=>sail(tour[0],tour.slice(1));
 let state='intro',focus=null,focusT=0,t=0,last=0,yaw=0,pitch=0,zoom=1,wheelA=0;
 let hourKey='dusk',pal,palFrom,palT=1,shoot=0,nextShoot=6,ball=null,hits=0;
-let launch=0,drag=null,hot=0,view='ship',approach=0;
-const go=[0,0],flash={};
+let launch=0,drag=null,hot=0,hoverAfter=0,view='ship',zoomGoal=1;
+const flash={};
 const cam={eye:[0,5,34],dir:[0,0,-1],up:[0,1,0],fov:1,ox:0,oy:0};
 const portrait = () => innerWidth < innerHeight * .85, wide = () => innerWidth >= 860, dirOf = (y, p) => [Math.sin(y) * Math.cos(p), Math.sin(p), -Math.cos(y) * Math.cos(p)];
 
 const mixPal = (a, b, k) => { const o = {}; for (const n in a) o[n] = Array.isArray(a[n]) ? a[n].map((v, i) => lerp(v, b[n][i], k)) : lerp(a[n], b[n], k); o.L = V.norm(o.L); return o; };
 const WV = [[.03, .105, .62, .62], [-.12, .13, .3, 1.02], [.27, .21, .13, 1.5], [-.35, .42, .075, 2.1], [.62, -.2, .05, 2.3]];
-const waveAt = (x, z) => { const k = Math.exp(-Math.hypot(x - cam.eye[0], z - cam.eye[2]) * .0032); let h = 0; for (const [a, b, c, w] of WV) h += c * Math.sin((x + go[0]) * a + (z + go[1]) * b + t * w); return h * pal.sea * k; };
+const waveAt = (x, z) => { const k = Math.exp(-Math.hypot(x - cam.eye[0], z - cam.eye[2]) * .0032); let h = 0; for (const [a, b, c, w] of WV) h += c * Math.sin((x + nav.flow[0]) * a + (z + nav.flow[1]) * b + t * w); return h * pal.sea * k; };
 /** sits a hull on the water */
 const float = (x, z, a, L, w, amt = 1) => { const f = [Math.sin(-a), -Math.cos(-a)], r = [Math.cos(-a), Math.sin(-a)], q = L * .36, b = waveAt(x + f[0] * q, z + f[1] * q), s = waveAt(x - f[0] * q, z - f[1] * q), p = waveAt(x - r[0] * w, z - r[1] * w), o = waveAt(x + r[0] * w, z + r[1] * w); return M.mul(M.mul(M.t(x, (b + s) * .5 * amt, z), M.ry(a)), M.mul(M.rx(Math.atan2(b - s, q * 2) * amt), M.rz(Math.atan2(o - p, w * 2) * amt * .8))); };
 
 /* ---------- camera shots ---------- */
+// A wide view needs real parallax. Pull the camera up and behind the
+// hull instead of stretching the deck with an extreme field of view.
+const zoomTo=v=>{zoomGoal=clamp(v,.18,3.2);};
+const brake=deckZoom();
+function adjustZoom(delta){
+    if(!delta)return;
+    const free=state==='free'&&!photo.view&&!boat.auto;
+    zoomTo(free?brake.move(zoomGoal,delta,performance.now()):zoomGoal*Math.exp(-delta));
+}
+const pullback=()=>clamp((DECK_LIMIT-zoom)/(DECK_LIMIT-.18),0,1);
 function deck(){
-    const h=boat.heading,k=approach,compact=!wide(),tall=portrait();
+    const h=boat.heading,angle=h+yaw,compact=!wide(),tall=portrait();
     const rocking=still?0:.003*Math.sin(t*1.15);
+    const out=pullback(), chase=view==='chase';
+    const tilt=tall?.054:compact?-.05:.001;
+    const deckEye=M.pt(W.me.m,compact?[0,4.52,1.18]:[-.38,4.73,7.25]).slice(0,3);
+    const fov=(tall?1.22:1.1)/Math.max(zoom,DECK_LIMIT);
     if(photo.view==='sea'){
-        return {eye:[boat.x,5.5,boat.z],dir:dirOf(h+yaw,pitch+.065+approach*.2),fov:(tall?1.12:.95)/zoom};
+        return {eye:[boat.x,5.5+out*145,boat.z],dir:dirOf(angle,pitch+.065-out*.4),fov};
     }
-    if(view==='chase'){
-        const d=tall?59+k*8:70;
-        const angle=h+yaw;
-        const x=boat.x-5*Math.cos(angle)-d*Math.sin(angle),z=boat.z-5*Math.sin(angle)+d*Math.cos(angle);
-        return {eye:[x,tall?20-k*5:24,z],dir:dirOf(angle+.039,(tall?-.031:.025)+rocking+k*.19+pitch),fov:((tall?1.12:.95)-.19*k)/zoom};
-    }
-    const eye=M.pt(W.me.m,compact?[0,4.38,1.1]:[0,4.08,6.5]).slice(0,3);
-    const tilt=tall?.048:compact?-.055:.018;
-    return {eye,dir:dirOf(yaw+h,pitch+tilt+rocking+k*.20),fov:((tall?1.19:1)-.18*k)/zoom};
+    if(!chase&&!out)return {eye:deckEye,dir:dirOf(angle,pitch+tilt+rocking),fov};
+    const u=chase?1:clamp(out*3.6,0,1),arm=u*u*(3-2*u);
+    const boom=compact?arm:arm*(.54+.46*arm);
+    const d=(tall?75:89)+out*out*192, height=(tall?25:33)+out*out*169;
+    const aft=[boat.x-5*Math.cos(angle)-d*Math.sin(angle),height,
+               boat.z-5*Math.sin(angle)+d*Math.cos(angle)];
+    const eye=V.mix(deckEye,aft,boom);
+    eye[1]+=12*boom*(1-boom);
+    const down=lerp(tall?-.026:-.06,tall?-.25:-.262,out*out);
+    return {eye,dir:dirOf(angle+.035*boom,lerp(tilt,down,boom)+pitch+rocking),
+        fov:lerp(fov,(tall?1.14:1.01)/Math.max(1,zoom)+out*.11,boom)};
 }
 const HARBOR=()=>({eye:[-6,16,119],dir:dirOf(PI,portrait()?-.14:.03),fov:.95});
 const at = (eye, look, fov) => ({ eye, dir: V.norm(V.sub(look, eye)), fov, ox: 0 });
@@ -89,11 +103,7 @@ const views = {
             const target=V.add(W.mons.giant.pos,[0,198,0]);
             return at(eye,target,portrait()?1.14:.92);
         }
-        // Keep the ship in the foreground while the current pulls it in.
-        if(k==='root'&&!still){
-            const a=bearing(places.root,boat),c=Math.cos(a),d=Math.sin(a);
-            return at([p[0]+169*d,69,p[2]-169*c],[p[0]+5*c,1,p[2]+5*d],.98);
-        }
+        if(k==='root')return at([p[0]-342,141,p[2]+85],[p[0]-12,6,p[2]],portrait()?1.21:.98);
         return at([p[0] + off[0] * x, Math.max(3, p[1] + off[1]), p[2] + off[2] * z], [p[0] + (MONS[k][5] || 0), p[1] + up, p[2]], f); }
 };
 /* ---------- panel ---------- */
@@ -177,17 +187,24 @@ function say(i){
     line.pitch=[1.04,.79,1.21,.94][i];line.rate=1.08;line.volume=.68;
     speakLine=line;speechSynthesis.speak(line);
 }
-function center(){yaw=pitch=0;zoom=1;}
+function center(){brake.reset();yaw=pitch=0;zoom=zoomGoal=1;}
+function rememberView(){
+    courseView??={yaw,pitch,zoom,zoomGoal};
+}
+function restoreView(){
+    if(courseView)({yaw,pitch,zoom,zoomGoal}=courseView);
+    courseView=null;
+}
 function takePhoto(){
-    if(state==='intro'||photo.view||(!panel.hidden&&focus!=='map'))return;
+    if(state==='intro'||browser.active||photo.view||(!panel.hidden&&focus!=='map'))return;
     if(focus==='map'){clearScene();mode('free');}
-    savedView={yaw,pitch,zoom,hourKey,palFrom,palT};
+    savedView={yaw,pitch,zoom,zoomGoal,hourKey,palFrom,palT};
     remember();helm.reset();hideTip();silence();
     photo.open(state==='focus'?'hidden':boat.auto||launch?'chase':'bow');
 }
 function endPhoto(event){
-    photo.close();
-    ({yaw,pitch,zoom,hourKey,palFrom,palT}=savedView);
+    brake.reset();photo.close();
+    ({yaw,pitch,zoom,zoomGoal,hourKey,palFrom,palT}=savedView);
     root.dataset.sky=hourKey;
     savedView=null;helm.reset();
     if(boat.auto||state==='focus'){
@@ -198,8 +215,6 @@ function mode(s){
     state=s;
     root.classList.toggle('is-free',s==='free');
     root.classList.toggle('is-away',s==='focus');
-    root.classList.toggle('is-trapped',boat.trapped);
-    $('.sea__back').textContent=boat.trapped?'빠져나오기':'배로 돌아가기';
     if(s==='focus'&&panel.hidden)$('.sea__back').focus({preventScroll:true});
 }
 // At most one history entry per trip. Reopening a sheet while back() is
@@ -217,6 +232,7 @@ function unwind(){
     }
 }
 function clearScene(){
+    brake.reset();
     root.classList.remove('is-learning');
     launch=0;hot=0;hideTip();silence();hideCard();
     continuation.hidden=true;whaleRide=false;jellyLight=-10;
@@ -225,14 +241,20 @@ function clearScene(){
     $('.sea__hint').classList.remove('is-on');
 }
 function release(event){
+    if(browser.active)return dismissDirectory(event);
     if(state==='intro')return;
     if(photo.view)return endPhoto(event);
-    tour=[];
     const was=focus;
-    if(places[was])nav.depart(was);
-    nav.stopRoute();
+    const resume=!!(boat.auto&&was);
+    if(!resume){
+        tour=[];
+        nav.depart();
+        restoreView();
+    }
     clearScene();mode('free');
-    if(event?.type!=='popstate')unwind();
+    if(resume){
+        if(event?.type==='popstate')remember();
+    }else if(event?.type!=='popstate')unwind();
     if(was&&!document.activeElement.closest('.sea__bar,.sea-controls'))$('.sea-map').focus({preventScroll:true});
 }
 function takeOver(){
@@ -241,23 +263,28 @@ function takeOver(){
         try { localStorage.setItem('sea.learned','1'); } catch {}
         takeOver.used=true;
     }
-    if(boat.auto||launch){release();center();}
+    if(boat.auto||launch){
+        nav.stopRoute();tour=[];courseView=null;launch=0;
+        unwind();
+    }
     if(!boat.throttle)boat.throttle=1;
 }
 function skip(){
     if(boat.auto)arrive(nav.skip());
-    else {launch=0;center();}
+    else launch=0;
 }
 function sail(key,rest=[]){
     if(!nav.sail(key)){hint('항로를 찾을 수 없어요');return;}
-    tour=rest;
-    clearScene();center();remember();mode('free');
+    rememberView();tour=rest;
+    clearScene();remember();mode('free');
+    yaw=pitch=0;
+    zoom=zoomGoal=Math.min(1,courseView.zoomGoal);
     sound.play('bell');
     if(still)skip();
 }
 function arrive(id){
-    if(id==='escaped'){helm.reset();release();hint('소용돌이에서 빠져나왔어요');return;}
-    clearScene();center();remember();helm.reset();focus=id;focusT=t;
+    if(places[id]&&!boat.auto){rememberView();center();}
+    clearScene();remember();helm.reset();focus=id;focusT=t;
     if(places[id])visit(id);
     if(id==='harbor'){
         sound.play('gull');
@@ -296,7 +323,7 @@ function arrive(id){
         }];
         showCard(MONS[id][0],MONS[id][1],action);
     }
-    if(tour.length&&panel.hidden&&!boat.trapped){
+    if(tour.length&&panel.hidden){
         continuation.textContent='다음 · '+name(tour[0])+' ›';
         continuation.hidden=false;
     }
@@ -304,20 +331,19 @@ function arrive(id){
 }
 function touch(id){
     if(!id||state==='intro'||photo.view)return;
-    tour=[];
     hot=0;hideTip();
-    if(id==='pc'){sound.play('boot');location.hash='list';return;}
+    if(id==='pc')return openDirectory('./#list');
     if(id==='cat'){sound.play('meow');W.cat.t=t;helm.suggest();return;}
     if(id==='wheel'){help();return;}
-    if(id==='harbor'){nav.finish(id);arrive(id);return;}
-    if(places[id])return sail(id);
+    if(id==='harbor')return arrive(id);
+    if(places[id]?.reach)return sail(id);
     if(id==='map'||CHANNELS[id]||id==='board'||(id.startsWith('app:')&&APPS[id.slice(4)])){
-        nav.stopRoute();arrive(id);
-    }else if(id==='shark')arrive(id);
+        arrive(id);
+    }
 }
 function help(){hint('키를 좌우로 끌어 배를 돌려요');}
 function fire(key) {
-    if (ball) return; const o = W.mons[key], to = o ? V.add(o.pos, [0, (MONS[key][3] || 6) * .8, key === 'angler' ? 8 : 0]) : V.add(cam.eye, V.mul(cam.dir, 90)); sound.play('cannon'); const a = V.add(cam.eye, V.add(V.mul(cam.dir, 6), [2.5, -4, 0])); ball = { a, to, key, t, d: clamp(V.len(V.sub(to, a)) / 190, .5, 1.5) };
+    if (ball) return; const o = W.mons[key], to = o ? V.add(o.pos, [0, (MONS[key][3] || 6) * .8, 0]) : V.add(cam.eye, V.mul(cam.dir, 90)); sound.play('cannon'); const a = V.add(cam.eye, V.add(V.mul(cam.dir, 6), [2.5, -4, 0])); ball = { a, to, key, t, d: clamp(V.len(V.sub(to, a)) / 190, .5, 1.5) };
 }
 function hint(s) { const h = $('.sea__hint'); h.textContent = s; h.classList.add('is-on'); clearTimeout(hint.t); hint.t = setTimeout(() => h.classList.remove('is-on'), 4200); }
 function hideTip() { tip.hidden = true; }
@@ -328,13 +354,13 @@ function buildSays() {
     SAYS.snobs.forEach((x, i) => says.push({ k: 'snobs', i, at: () => { const p = W.cast.people[i], m = W.mons.snobs.m; return M.pt(m, p.mouth).slice(0, 3); } })); SAYS.root.forEach((x, i) => says.push({ k: 'root', i, at: () => M.pt(W.mons.root.m, W.cast.mouth.root).slice(0, 3) }));
     says.forEach(q => { q.b = el('p', 'sea__say sea__say--' + q.k, SAYS[q.k][q.i]); q.b.style.visibility = 'hidden'; box.append(q.b); });
 }
-/** from the deck one voice at a time; up close they all talk over each other, if the screen has room */
+/** Alternate the speakers so their balloons remain distinct when zoomed out. */
 function speak() {
     const w = innerWidth, h = innerHeight; for (const q of says) {
         const n = SAYS[q.k].length, here = focus === q.k, s = here ? t - focusT - .1 : t; let on = false;
-        if (here) on = s > 0 && (q.k === 'snobs' && !portrait() ? s > q.i * .9 : q.k === 'root' && s > 2 ? q.i === (s % 7 < 2.4 ? 0 : 1) : Math.floor(s / 2.4) % n === q.i);
+        if (here) on = s > 0 && (q.k === 'root' && s > 2 ? q.i === (s % 7 < 2.4 ? 0 : 1) : Math.floor(s / 2.4) % n === q.i);
         if (on) { const p = q.at(), v = M.pt(R.VP, p); let x = (v[0] * .5 + .5) * w, y = (.5 - v[1] * .5) * h; on = v[3] > 0 && x > 30 && x < w - 30 && y > 60 && y < h;
-            if (on) { const bw = q.bw || (q.bw = q.b.offsetWidth), lift = here && q.k === 'snobs' && !portrait() ? [18, 92, 18, 92][q.i] : 14, X = clamp(x - bw / 2, 10, w - bw - 10); q.b.style.setProperty('--tail', clamp(x - X, 18, bw - 18) + 'px'); q.b.style.setProperty('--long', lift + 'px'); q.b.style.transform = `translate(${X}px,${Math.max(70, y - q.b.offsetHeight - lift)}px)`; } }
+            if (on) { const bw = q.bw || (q.bw = q.b.offsetWidth), lift = q.k==='snobs'?24:14, X = clamp(x - bw / 2, 10, w - bw - 10); q.b.style.setProperty('--tail', clamp(x - X, 18, bw - 18) + 'px'); q.b.style.setProperty('--long', lift + 'px'); q.b.style.transform = `translate(${X}px,${Math.max(70, y - q.b.offsetHeight - lift)}px)`; } }
         if (on !== q.on) { if (on && q.k === "snobs") say(q.i); q.on = on; q.b.style.visibility = on ? '' : 'hidden'; q.b.classList.toggle('is-on', on); }
     }
 }
@@ -344,7 +370,31 @@ const keyAt = (x, y, radius=0) => { const n = R.pick(x, y, radius, W.picks.index
 const moonAt = (x, y) => { const r = canvas.getBoundingClientRect(), nx = (x - r.left) / r.width * 2 - 1, ny = 1 - (y - r.top) / r.height * 2, i = M.inv(R.VP), p = M.pt(i, [nx, ny, 1]), d = V.norm(V.sub(p, cam.eye)); return Math.acos(clamp(V.dot(d, pal.L), -1, 1)) < pal.moonR * 1.1; };
 const HOURS = ['dusk', 'night', 'day'];
 function nextSky() { palFrom = pal; hourKey = HOURS[(HOURS.indexOf(hourKey) + 1) % 3]; palT = still || photo.view ? 1 : 0; sound.play('chime'); root.dataset.sky = hourKey; }
+// One history entry per overlay. A list opened from a panel or an
+// auto-route can be dismissed without also closing the underlying trip.
+function openDirectory(url){
+    if(browser.active)return;
+    remember();helm.reset();hideTip();silence();
+    browser.open(url);
+    sound.pause(true);
+    cancelAnimationFrame(raf);
+}
+function dismissDirectory(event){
+    if(!browser.active)return;
+    browser.close();sound.pause(document.hidden);
+    if(state==='focus'||boat.auto){
+        if(event?.type==='popstate')remember();
+    }else if(event?.type!=='popstate')unwind();
+    if(!document.hidden){last=performance.now();raf=requestAnimationFrame(loop);}
+}
 function bind(){
+    root.addEventListener('click',e=>{
+        const a=e.target.closest('a[href]');
+        if(!a||e.defaultPrevented||a.target==='_blank'||a.hasAttribute('download')||
+           e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||a.origin!==location.origin)return;
+        e.preventDefault();
+        openDirectory(a.hash==='#list'?'./#list':a.href);
+    });
     const fingers=new Map(),pulse=$('.sea-pulse');
     const span=()=>{const [a,b]=fingers.values();return Math.hypot(a.x-b.x,a.y-b.y);};
     canvas.onpointerdown=e=>{
@@ -358,7 +408,7 @@ function bind(){
             pulse.animate([{opacity:1,scale:'.6'},{opacity:0,scale:'1.4'}],{duration:still?0:320});
         }else{
             drag.multi=true;
-            drag.ratio=zoom/Math.max(span(),1);
+            drag.span=Math.max(span(),1);
         }
         hideTip();root.classList.add('is-drag');
     };
@@ -366,17 +416,20 @@ function bind(){
         const p=fingers.get(e.pointerId);
         if(!drag||!p){
             hot=e.pointerType==='mouse'&&state==='free'?[e.clientX,e.clientY]:0;
+            if(hot){hoverAfter=performance.now()+85;if(!tip.hidden)hideTip();}
             return;
         }
         const dx=e.clientX-p.x,dy=e.clientY-p.y;
         p.x=e.clientX;p.y=e.clientY;
-        if(state!=='free'&&!photo.view)return;
+        if(!panel.hidden)return;
         if(fingers.size>=2){
-            zoom=clamp(drag.ratio*span(),.8,3.2);
+            const width=Math.max(1,span());
+            adjustZoom(Math.log(drag.span/width));
+            drag.span=width;
             return;
         }
         drag.moved+=Math.hypot(dx,dy);
-        if(drag.moved<6||drag.multi)return;
+        if(drag.moved<6||drag.multi||state!=='free'&&!photo.view)return;
         const k=cam.fov/innerHeight*1.15;
         yaw=near(yaw-dx*k);
         pitch=clamp(pitch+dy*k,-.75,.95);
@@ -399,9 +452,12 @@ function bind(){
         else if(moonAt(e.clientX,e.clientY))nextSky();
     };
     canvas.onpointerleave=()=>{hot=0;hideTip();canvas.style.cursor='grab';};
-    canvas.addEventListener('wheel',e=>{
+    root.addEventListener('wheel',e=>{
+        if(browser.active||!panel.hidden||state==='intro')return;
         e.preventDefault();
-        if(state==='free'||photo.view)zoom=clamp(zoom*Math.exp(-e.deltaY*.0012),.8,3.2);
+        hideTip();hot=0;
+        const pixels=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?innerHeight:1);
+        adjustZoom(pixels*(e.ctrlKey?.009:.0015));
     },{passive:false});
     let swipe;
     panel.addEventListener('touchstart',e=>{
@@ -433,7 +489,8 @@ function bind(){
     addEventListener('pointerdown',unlock,{once:true});
     addEventListener('keydown',unlock,{once:true});
     document.addEventListener('visibilitychange',()=>{
-        sound.pause(document.hidden);
+        sound.pause(document.hidden||browser.active);
+        if(browser.active)return;
         if(document.hidden){
             cancelAnimationFrame(raf);helm.reset();silence();
             if(!panel.hidden&&panel.dataset.kind==='media'){
@@ -464,38 +521,40 @@ function hover() { if (!hot || drag || state !== 'free'||launch||boat.auto||phot
 const set = (o, m) => { o.m = m; };
 function step(dt){
     const cameraTime=dt;
+    if(still||Math.abs(zoomGoal-zoom)<.001)zoom=zoomGoal;
+    else if(Math.min(zoom,zoomGoal)<DECK_LIMIT){
+        const change=(zoomGoal-zoom)*(1-Math.exp(-dt*10));
+        // Keep some travel time for the move past the mast even when
+        // a second large wheel event has already requested the horizon.
+        const rate=zoom>.68&&zoom<.92 ? .59 : 1.35;
+        zoom+=clamp(change,-rate*dt,rate*dt);
+    }else zoom=lerp(zoom,zoomGoal,1-Math.exp(-dt*17));
     if(photo.view)dt=0;
     const target=PALETTES[hourKey];
     palT=Math.min(1,palT+dt/1.8);
     const base=palT<1?mixPal(palFrom,target,ease(palT)):target;
-    if(state==='free'||boat.trapped||photo.view){
+    if(state==='free'||photo.view){
         const k=helm.keys;
-        if(state==='free'||photo.view){
-            const x=Number(k.has('arrowright'))-Number(k.has('arrowleft'));
-            const y=Number(k.has('arrowup'))-Number(k.has('arrowdown'));
-            yaw=near(yaw+x*cameraTime*1.1);
-            pitch=clamp(pitch+y*cameraTime*.8,-.75,.95);
-        }
+        const x=Number(k.has('arrowright'))-Number(k.has('arrowleft'));
+        const y=Number(k.has('arrowup'))-Number(k.has('arrowdown'));
+        yaw=near(yaw+x*cameraTime*1.1);
+        pitch=clamp(pitch+y*cameraTime*.8,-.75,.95);
         const id=dt?nav.tick(dt,helm.steer):null;
         if(id)arrive(id);
-        if(launch>0&&dt>=launch)center();
         launch=Math.max(0,launch-dt);
     }
     view=state==='intro'?'ship':boat.auto||launch?'chase':(places[focus]||focus?.startsWith('app:'))?'hidden':'bow';
     if(photo.view)view=photo.view==='sea'?'hidden':photo.view;
-    showDeck((view==='bow'&&wide())||(boat.trapped&&!still)?'ship':view);
-    approach=clamp((915-distance(boat,places.giant))/485,0,1);
-    pal={...base,L:dirOf(Math.atan2(places.giant.x,915),lerp(.247+.16*approach,.41,clamp(1-base.night,0,1))),fog:.00122};
+    if(view==='bow'&&pullback()>.07)view='wide';
+    showDeck(view==='wide'||(view==='bow'&&wide())||focus==='root'?'ship':view);
+    pal={...base,L:dirOf(bearing(boat,places.giant),lerp(.223,.41,clamp(1-base.night,0,1))),fog:.00122};
     wheelA=lerp(wheelA,boat.turn*1.5,1-Math.exp(-dt*7));
     const amt=still?0:1;
     const hull=float(boat.x,boat.z,-boat.heading,27,3.4,amt*(view==='bow'?.32:1));
-    const basin=boat.trapped?Math.max(0,1-distance(boat,places.root)/W.cast.vortex[2]):0;
-    const drop=W.cast.vortex[3]*Math.pow(basin,1.7);
-    W.me.m=M.mul(hull,M.mul(M.t(0,.15-drop,0),M.rz(-(boat.turn*.045+basin*.64)*amt)));
+    W.me.m=M.mul(hull,M.mul(M.t(0,.15,0),M.rz(-boat.turn*.03*amt)));
     const hop = W.frog.hop ? Math.max(0, Math.sin(Math.min(1, (t - W.frog.hop) / .9) * PI)) * 3 : 0; W.frog.m = M.mul(M.t(0, hop, 0), float(...[W.frog.pos[0], W.frog.pos[2]], W.frog.yaw, 44, 5, amt)); W.yusul.m = float(W.yusul.pos[0], W.yusul.pos[2], W.yusul.yaw, 52, 6, amt);
     W.boats.forEach(b => { const [x, z, a] = b.boat; b.m = float(x, W.HZ + z, a, 11, 1.6, amt * .6); });
     for (const o of Object.values(W.mons)) { const bob = Math.sin(t * .5 + o.pos[0]) * (o.key === 'whale' ? 6 : o.key === 'giant' ? 2 : o.key === 'jelly' ? 2 : 1.1) * (still ? 0 : 1); let [x, y, z] = o.pos, a = o.yaw;
-        if(o.key==='root'&&boat.trapped&&!still)a=PI-bearing(places.root,boat)+.09;
         if(o.key==='whale'&&whaleRide){
             const phase=still?0:(t-rideStart)*.27;
             const heading=bearing(places.whale,places.giant);
@@ -514,10 +573,16 @@ function step(dt){
     W.tail.base = M.mul(M.t(0, 9, 74), M.rx(Math.sin(t * .9) * .26 * (still ? 0 : 1)));
     W.cast.step(t, still, flash);
     for (const p of W.parts) if (p.on) p.m = M.mul(p.on.m, p.base); else if (!p.boat && !p.fin) p.m = p.base;
+    for(const [i,lights] of W.lanterns.entries()){
+        const phase=still?0:t*(i?.15:.11);
+        const lift=(hourKey==='day'?400:-250)*(1-Math.min(1,base.night));
+        lights.hide=base.night<.02;
+        lights.m=M.t(boat.x+8*Math.sin(phase),6*Math.sin(phase*.8)+lift,boat.z);
+    }
     fauna(t,dt,boat,view,still,boat.auto?.points[0]);
     set(W.wheel, M.mul(W.me.m, M.mul(M.mul(M.t(0, 3.06, 5), M.s(.84, .84, .84)), M.mul(M.rx(-.2), M.rz(-wheelA)))));
     const ct = W.cat.t ? t - W.cat.t : 9, nod = ct < 1 ? Math.sin(ct * PI) : 0; set(W.cat.head, M.mul(W.me.m, M.mul(W.cat.m, M.mul(M.t(0, .4 + nod * .02, .02), M.mul(M.ry(Math.sin(t * .3) * .3 * (1 - nod)), M.rx(-nod * .45))))));
-    W.beam.m = M.mul(W.beam.base, M.ry(t * .32)); W.fins.forEach(f => { const [x, z, i] = f.fin, a = t * (.12 + i * .02) + i * 2, r = 9 + i * 2.4, X = x + Math.cos(a) * r, Z = z + Math.sin(a) * r; f.m = M.mul(M.t(X, waveAt(X, Z) - .4, Z), M.ry(-a - PI / 2)); });
+    W.beam.m = M.mul(W.beam.base, M.ry(t * .32)); W.fins.forEach(f => { const [x, z, i] = f.fin, a = t * (.12 + i * .02) + i * 2, r = 9 + i * 2.4, X = x + Math.cos(a) * r, Z = z + Math.sin(a) * r; const dip=clamp((35-Math.hypot(X-boat.x,Z-boat.z))/13,0,1); f.m = M.mul(M.t(X, waveAt(X, Z) - .4-6*dip, Z), M.ry(-a - PI / 2)); });
     for (const p of W.parts) if (p.key && flash[p.key]) p.flash = flash[p.key]; else p.flash = 0; for (const k in flash) { flash[k] -= dt * 1.6; if (flash[k] <= 0) delete flash[k]; }
     // a cannonball
     if (ball) { const k = (t - ball.t) / ball.d; if (k >= 1) { sound.play('hit'); flash[ball.key] = 1; const s = HITS[hits++ % HITS.length]; if (!card.hidden && !SAYS[ball.key]) card.querySelector('p').textContent = s; ball = null; W.shot.hide = true; } else { const p = V.mix(ball.a, ball.to, k); p[1] += Math.sin(k * PI) * V.len(V.sub(ball.to, ball.a)) * .12; W.shot.hide = false; W.shot.m = M.mul(M.t(...p), M.s(.7 + k * 1.4, .7 + k * 1.4, .7 + k * 1.4)); } }
@@ -526,10 +591,19 @@ function step(dt){
     const c=state==='intro'?introView():focus==='harbor'?HARBOR():
         focus==='frog'?views.ship(W.frog,16,52):focus==='yusulga'?views.ship(W.yusul,17,66):
         focus?.startsWith('app:')?views.app(focus.slice(4)):MONS[focus]?views.mon(focus):deck();
+    if(state==='focus'&&panel.hidden&&places[focus]){
+        // Pull back along the same sightline. The subject stays centred
+        // even with a very narrow portrait viewport.
+        const out=pullback();
+        if(out){
+            const subject=places[focus],range=Math.hypot(c.eye[0]-subject.x,c.eye[2]-subject.z);
+            c.eye=V.sub(c.eye,V.mul(c.dir,Math.min(360,range*1.55)*out));
+        }
+        c.fov/=Math.max(.94,zoom);
+    }
     if(photo.view==='hidden'){
         const angle=Math.atan2(c.dir[0],-c.dir[2])+yaw;
         c.dir=dirOf(angle,clamp(Math.asin(c.dir[1])+pitch,-1.4,1.4));
-        c.fov/=zoom;
     }
     cam.eye=c.eye;cam.dir=c.dir;cam.fov=c.fov;cam.ox=cam.oy=0;
     const r=W.me.m;
@@ -537,7 +611,7 @@ function step(dt){
 }
 const introView = () => { const k = Math.min(1, t / 9), p = portrait(); const e = p ? [-4 + k * 2, 5.4, 44 - k * 5] : [-10.5 + k * 2.4, 5.2, 35 - k * 4]; return { eye: e, dir: dirOf(p ? .02 : -.04 + k * .02, p ? .1 : .14), fov: p ? 1.02 : .92, ox: 0 }; };
 function draw(){
-    const h=boat.heading,s=[boat.x,boat.z,Math.cos(h),-Math.sin(h)],z=[3.7,29,8,view==='hidden'?0:clamp(boat.speed/6.5,0,1)];
+    const h=boat.heading,s=[boat.x,boat.z,Math.cos(h),-Math.sin(h)],z=[3.7,29,8,view==='hidden'?0:clamp(boat.speed/3.8,0,1)];
     for(const o of [W.frog,W.yusul]){
         s.push(o.pos[0],o.pos[2],Math.cos(o.yaw),Math.sin(o.yaw));z.push(...o.size,1);
     }
@@ -548,22 +622,33 @@ function draw(){
         for(const side of [-1,1])lights.push({p:local([side*2.5,4.8,14.45]),r:6,c:[.94*n,.43*n,.14*n]});
     }
     lights.push({p:[0,8,W.HZ-6],r:120,c:[.6,.32,.14]});
-    R.draw({giant:W.mons.giant.pos,still,t,cam,pal,go,vortex:W.cast.vortex,ships:s,shipSizes:z,
+    R.draw({giant:W.mons.giant.pos,still,t,cam,pal,go:nav.flow,vortex:W.cast.vortex,ships:s,shipSizes:z,
         lights,warm:[0,W.HZ-30,62,n*.9],shoot:pal.night>.5?shoot:0,fade:0,fadeC:[1,1,1],dots:1,
         spray:view!=='hidden'&&boat.speed>1});
     helm.update(R,view,name,W);speak();
 }
-let slow=16.7,n=0,raf=0;
+let slow=16.7,n=0,raf=0,resizeAfter=0;
 function loop(ms){
-    if(document.hidden)return;
+    if(document.hidden||browser.active)return;
     const raw=ms-last,dt=clamp(raw/1000,0,.066);
+    // Read the completed pick buffer just once when the pointer settles.
+    // Taps and clicks always use keyAt immediately.
+    if(hot&&ms>=hoverAfter){hover();hot=0;}
     last=ms;if(!photo.view)t+=dt;step(dt);draw();
-    if(n++%4===0&&hot){hover();hot=0;}
-    if(n>25&&raw>0&&raw<300){
+    if(++n>25&&raw>0&&raw<300){
         slow=lerp(slow,raw,.05);
-        if(n%75===0&&!(qs.has('debug')&&qs.has('scale'))){
-            if(slow>22)R.scale=Math.max(.58,R.scale*.89);
-            else if(slow<18.2)R.scale=Math.min(R.small?1.1:1,R.scale+.05);
+        // Resizing every intermediate texture is expensive. Use a long
+        // recovery window and leave resolution alone during gestures.
+        if(n%60===0&&ms>=resizeAfter&&!drag&&!launch&&zoomGoal===zoom&&!photo.view&&
+            !(qs.has('debug')&&qs.has('scale'))){
+            const ceiling=R.small?1.1:1;
+            if(slow>22){
+                R.scale=Math.max(.58,R.scale*.87);
+                resizeAfter=ms+1100;
+            }else if(slow<18&&R.scale<ceiling){
+                R.scale=Math.min(ceiling,R.scale+.16);
+                resizeAfter=ms+1800;
+            }
         }
     }
     raf=requestAnimationFrame(loop);
@@ -580,15 +665,16 @@ export async function start(){
     places=chart(W,wide());nav=voyage(places,still);boat=nav.boat;showDeck=fitDeck(W,R);
     fauna=wildlife(W,R,waveAt);
     try { sound.set(localStorage.getItem('sea.sound')!=='off'); } catch {}
+    browser=directory(root,dismissDirectory);
     photo=cameraTools(root,canvas,{
         close:release,sky:nextSky,reset:center,
-        zoom:k=>{zoom=clamp(zoom*k,.8,3.2);},
+        zoom:k=>zoomTo(zoomGoal*k),
         paint:()=>{step(0);draw();}
     });
     helm=controls(root,boat,{
         photo:takePhoto,camera:()=>photo.view,canShoot:()=>panel.hidden,
         name,touch,skip,release,takeOver,center,help,sky:nextSky,
-        enabled:()=>state==='free'||boat.trapped,
+        enabled:()=>state==='free'&&!browser.active,
         audible:()=>sound.on,
         sound:()=>{
             sound.unlock();sound.set(!sound.on);
@@ -609,7 +695,7 @@ export async function start(){
     if(qs.has('debug'))window.__sea={
         R,W,cam,touch,release,enter,nextSky,boat,places,sail,skip,
         get state(){return state;},get focus(){return focus;},get view(){return view;},
-        look(y,p){yaw=y;pitch=p;},fps:()=>1000/slow,set zoom(v){zoom=v;},
+        look(y,p){yaw=y;pitch=p;},fps:()=>1000/slow,set zoom(v){zoomTo(v);zoom=zoomGoal;},
         advance(dt){cancelAnimationFrame(raf);if(!dt)step(0);while(dt>0){const d=Math.min(dt,1/60);t+=d;step(d);dt-=d;}draw();}
     };
 }

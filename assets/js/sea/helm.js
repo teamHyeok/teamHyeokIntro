@@ -1,4 +1,4 @@
-import { mapControls } from './atlas.js?v=20270117';
+import { mapControls } from './atlas.js?v=20270122';
 import { M } from './geom.js';
 
 const lines={
@@ -18,6 +18,8 @@ const wheel=`<svg viewBox="-24 -24 48 48" aria-hidden="true"><circle r="15"/><ci
 lines.sound='M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8M19 5q7 7 0 14';
 lines.mute='M3 9h4l5-4v14l-5-4H3zM16 9l6 6m0-6-6 6';
 const compass=['N','NE','E','SE','S','SW','W','NW'];
+const landmarks=['giant','snobs','root','frog','yusulga','whale','jelly'];
+const recommendations=['frog','whale','jelly','snobs','giant','root'];
 lines.camera='M3 7h4l2-3h6l2 3h4v13H3z M16 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0';
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const key='sea.visited.v1';
@@ -51,24 +53,27 @@ export function controls(root,boat,actions){
         <div class="sea-pulse" hidden></div>`;
     const helm=$('.sea-helm'),marker=$('.sea-marker'),nav=$('.sea-route'),dial=$('.sea-compass');
     const keys=new Set();
-    let guide=0,lastKey='',suggestion=null,labelWidth=0;
+    let guide=0,lastKey='',suggestion=null;
+    let width=innerWidth,height=innerHeight,markerX,markerY;
+    addEventListener('resize',()=>{width=innerWidth;height=innerHeight;});
+    marker.style.left=marker.style.top='0';
     function suggest(){
-        const choices=['frog','whale','jelly','snobs','serpent','kraken','angler','giant','root'];
-        const id=choices.find(k=>!visited.has(k))||choices[guide++%choices.length];
+        const id=recommendations.find(k=>!visited.has(k))||recommendations[guide++%recommendations.length];
         suggestion={id,until:performance.now()+5600};
     }
     function landmark(R,view,name,world,busy){
         if(view!=='bow'||busy||!actions.enabled()){
-            marker.hidden=true;suggestion=null;return;
+            if(!marker.hidden)marker.hidden=true;
+            suggestion=null;return;
         }
         let pick=null;
         if(suggestion&&performance.now()<suggestion.until){
             pick={id:suggestion.id,x:0,y:-.02,cat:true};
-        }else if(innerWidth<860){
+        }else if(width<860){
             let best=.67;
             // One reversible cue at the waterline. Never stack labels along
             // the edges or put a control across the face of a character.
-            for(const id of ['giant','snobs','root','frog','yusulga','kraken','serpent','angler','whale','jelly']){
+            for(const id of landmarks){
                 const obj=id==='frog'?world.frog:id==='yusulga'?world.yusul:world.mons[id];
                 const pos=obj.pos;
                 const [x,y,,depth]=M.pt(R.VP,[pos[0],Math.max(0,pos[1]-30),pos[2]]);
@@ -77,40 +82,59 @@ export function controls(root,boat,actions){
                 pick={id,x,y};best=score;
             }
         }
-        marker.hidden=!pick;
+        const hidden=!pick;
+        if(marker.hidden!==hidden)marker.hidden=hidden;
         if(!pick)return;
         const {id,x,y,cat}=pick;
         const label=(cat?'고양이 추천 · ':'')+name(id);
         if(marker.dataset.label!==label){
             marker.firstChild.textContent=label+' ';
-            marker.dataset.label=label;labelWidth=0;
+            marker.dataset.label=label;
             marker.setAttribute('aria-label',label+' 자동 항해');
         }
         lastKey=id;
-        if(!labelWidth)labelWidth=marker.offsetWidth;
-        const margin=Math.max(47,labelWidth/2+12);
-        marker.style.left=clamp((1+x)*innerWidth/2,margin,innerWidth-margin)+'px';
-        marker.style.top=clamp((1-y)*innerHeight/2+Math.max(24,.05*innerHeight),88,innerHeight-124)+'px';
+        const px=Math.round(clamp((1+x)*width/2,47,width-47));
+        const py=Math.round(clamp((1-y)*height/2+Math.max(24,.05*height),88,height-124));
+        if(px!==markerX||py!==markerY){
+            // Percentages in translate use the label's own dimensions. Keep
+            // the whole button in view without forcing layout after a rename.
+            marker.style.translate=`clamp(12px, ${px}px - 50%, 100vw - 100% - 12px) calc(${py}px - 50%)`;
+            markerX=px;markerY=py;
+        }
     }
-    let rudder=0,hold=null,prev='',last=-1,metres='';
-    const steer=x=>{
-        rudder=Math.abs(x)<.10?0:clamp(x,-1,1);
-        if(rudder)actions.takeOver();
-    };
+    let rudder=0,hold=null,dragged=false,prev='',last=-1,metres='';
+    const steer=()=>rudder||Number(keys.has('d'))-Number(keys.has('a'));
     helm.onpointerdown=e=>{
+        if(hold||e.button!==0||!actions.enabled())return;
         root.classList.remove('is-learning');
-        const r=helm.getBoundingClientRect();
-        hold=e.pointerId;
-        helm.setPointerCapture(hold);
-        steer((e.clientX-r.left-r.width*.5)/32);
+        // The point the thumb lands on is neutral. Ignore vertical drift.
+        hold={id:e.pointerId,x:e.clientX,span:e.pointerType==='mouse'?56:44};
+        dragged=false;
+        helm.setPointerCapture(hold.id);
     };
     helm.onpointermove=e=>{
-        if(hold!==e.pointerId)return;
-        const r=helm.getBoundingClientRect();
-        steer((e.clientX-r.left-r.width*.5)/32);
+        if(hold?.id!==e.pointerId)return;
+        if(e.pointerType==='mouse'&&!(e.buttons&1))return drop();
+        const dx=e.clientX-hold.x;
+        // Leave room for a full turn even when grabbing the outer edge.
+        const edge=dx>0?innerWidth-hold.x:hold.x;
+        const span=clamp(edge-6,14,hold.span);
+        const amount=clamp((Math.abs(dx)-3)/(span-3),0,1);
+        rudder=Math.sign(dx)*amount*(.5+.5*amount);
+        if(rudder&&!dragged){
+            dragged=true;
+            actions.takeOver();
+        }
     };
-    helm.onlostpointercapture=helm.onpointercancel=helm.onpointerup=()=>{hold=null;steer(0);};
-    helm.onclick=e=>{if(!e.detail||Math.abs(boat.turn)<.035)actions.help();};
+    function drop(){
+        const id=hold?.id;
+        hold=null;rudder=0;
+        if(id!=null&&helm.hasPointerCapture(id))helm.releasePointerCapture(id);
+    }
+    helm.onlostpointercapture=helm.onpointercancel=helm.onpointerup=e=>{
+        if(hold?.id===e.pointerId)drop();
+    };
+    helm.onclick=e=>{if(!e.detail||!dragged)actions.help();};
     function reflectSound(on){
         const b=$('.sea__sound');
         b.innerHTML=icon(on?'sound':'mute');
@@ -125,11 +149,14 @@ export function controls(root,boat,actions){
     marker.onclick=()=>actions.touch(lastKey);
     dial.onclick=actions.center;
     nav.querySelector('button').onclick=actions.skip;
-    const reset=()=>{hold=null;rudder=0;keys.clear();};
+    const reset=()=>{drop();keys.clear();};
+    const keyName=e=>/^Key[ADWS]$/.test(e.code)?e.code[3].toLowerCase():e.key.toLowerCase();
     addEventListener('blur',reset);
+    addEventListener('pagehide',reset);
     addEventListener('keydown',e=>{
+        if(e.key==='Meta')keys.clear();
         if(e.metaKey||e.altKey||e.ctrlKey||e.isComposing)return;
-        const code=e.key.toLowerCase();
+        const code=keyName(e);
         if(e.target.closest?.('input,textarea,select,[contenteditable]')&&code!=='escape')return;
         if(code==='escape'&&!e.repeat)return actions.release();
         if(actions.camera()){
@@ -137,39 +164,53 @@ export function controls(root,boat,actions){
             return;
         }
         if(code==='p'&&!e.repeat&&actions.canShoot())return actions.photo();
-        if(actions.enabled()&&!boat.trapped&&!e.repeat){
+        if(actions.enabled()&&!e.repeat){
             if(code==='m')return actions.touch('map');
             if(code==='h')return actions.touch('harbor');
             if(code==='l')return $('.sea__sound').click();
             if(code==='r')return actions.center();
         }
         if(!actions.enabled()||!['a','d','w','s','arrowleft','arrowright','arrowup','arrowdown'].includes(code))return;
-        keys.add(code);e.preventDefault();
+        e.preventDefault();
+        if(e.repeat)return;
+        keys.add(code);
         if(code.length===1){
             actions.takeOver();
             if(code==='w'||code==='s')boat.throttle=code==='w'?2:0;
         }
     });
-    addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
+    addEventListener('keyup',e=>keys.delete(keyName(e)));
+    let dialOffset,wheelAngle,steering=false;
     function update(R,view,name,world){
         const bearing=Math.round(boat.heading/(Math.PI/4))+8;
         if(last!==bearing){
             Array.from(dial.children).forEach((n,i)=>n.textContent=compass[(bearing+i-1)%8]);
             last=bearing;
         }
-        dial.style.setProperty('--angle',((boat.heading*4/Math.PI-bearing+8)*-30)+'px');
-        helm.firstElementChild.style.transform='rotate('+boat.turn*.9+'rad)';
-        helm.style.setProperty('--escape',boat.escape*360+'deg');
+        const offset=Math.round((boat.heading*4/Math.PI-bearing+8)*-120)/4;
+        if(offset!==dialOffset){
+            dial.style.setProperty('--angle',offset+'px');
+            dialOffset=offset;
+        }
+        const input=steer(),active=!!hold||!!input;
+        if(active!==steering){
+            helm.classList.toggle('is-steering',active);
+            steering=active;
+        }
+        const angle=Math.round((active?input*1.2:boat.turn*.9)*1000)/1000;
+        if(angle!==wheelAngle){
+            helm.style.setProperty('--rudder',angle+'rad');
+            wheelAngle=angle;
+        }
         const route=boat.auto;
-        const status=route?name(route.key):boat.returning?'바다 안쪽으로 회항 중':view==='chase'?'출항 중':'';
+        const status=route?name(route.key):view==='chase'?'출항 중':'';
         if(status!==prev){
             nav.hidden=!status;nav.firstElementChild.textContent=status;
-            nav.lastElementChild.hidden=boat.returning;
             prev=status;
         }
         const left=route?Math.ceil(route.remaining)+' m':'';
         if(left!==metres){nav.children[1].textContent=left;metres=left;}
         landmark(R,view,name,world,status);
     }
-    return {update,reset,suggest,keys,get steer(){return rudder||Number(keys.has('d'))-Number(keys.has('a'));}};
+    return {update,reset,suggest,keys,get steer(){return steer();}};
 }
