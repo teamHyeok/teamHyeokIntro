@@ -5,7 +5,7 @@
 import { deckZoom, DECK_LIMIT } from './zoom.js?v=20270122';
 import { Renderer } from './render.js?v=20270122';
 import { M, V } from './geom.js';
-import { PALETTES } from './sky.js?v=20270107';
+import { PALETTES } from './sky.js?v=20270122';
 import { buildWorld } from './world.js?v=20270122';
 import { sound } from './sound.js?v=20270108';
 import { chart, voyage, bearing } from './navigation.js?v=20270122';
@@ -81,7 +81,8 @@ function deck(){
         return {eye:[boat.x,5.5+out*145,boat.z],dir:dirOf(angle,pitch+.065-out*.4),fov};
     }
     if(!chase&&!out)return {eye:deckEye,dir:dirOf(angle,pitch+tilt+rocking),fov};
-    const u=chase?1:clamp(out*3.6,0,1),boom=u*u*(3-2*u);
+    const u=chase?1:clamp(out*3.6,0,1),arm=u*u*(3-2*u);
+    const boom=compact?arm:arm*(.54+.46*arm);
     const d=(tall?75:89)+out*out*192, height=(tall?25:33)+out*out*169;
     const aft=[boat.x-5*Math.cos(angle)-d*Math.sin(angle),height,
                boat.z-5*Math.sin(angle)+d*Math.cos(angle)];
@@ -523,7 +524,10 @@ function step(dt){
     if(still||Math.abs(zoomGoal-zoom)<.001)zoom=zoomGoal;
     else if(Math.min(zoom,zoomGoal)<DECK_LIMIT){
         const change=(zoomGoal-zoom)*(1-Math.exp(-dt*10));
-        zoom+=clamp(change,-1.25*dt,1.25*dt);
+        // Keep some travel time for the move past the mast even when
+        // a second large wheel event has already requested the horizon.
+        const rate=zoom>.68&&zoom<.92 ? .59 : 1.35;
+        zoom+=clamp(change,-rate*dt,rate*dt);
     }else zoom=lerp(zoom,zoomGoal,1-Math.exp(-dt*17));
     if(photo.view)dt=0;
     const target=PALETTES[hourKey];
@@ -569,6 +573,12 @@ function step(dt){
     W.tail.base = M.mul(M.t(0, 9, 74), M.rx(Math.sin(t * .9) * .26 * (still ? 0 : 1)));
     W.cast.step(t, still, flash);
     for (const p of W.parts) if (p.on) p.m = M.mul(p.on.m, p.base); else if (!p.boat && !p.fin) p.m = p.base;
+    for(const [i,lights] of W.lanterns.entries()){
+        const phase=still?0:t*(i?.15:.11);
+        const lift=(hourKey==='day'?400:-250)*(1-Math.min(1,base.night));
+        lights.hide=base.night<.02;
+        lights.m=M.t(boat.x+8*Math.sin(phase),6*Math.sin(phase*.8)+lift,boat.z);
+    }
     fauna(t,dt,boat,view,still,boat.auto?.points[0]);
     set(W.wheel, M.mul(W.me.m, M.mul(M.mul(M.t(0, 3.06, 5), M.s(.84, .84, .84)), M.mul(M.rx(-.2), M.rz(-wheelA)))));
     const ct = W.cat.t ? t - W.cat.t : 9, nod = ct < 1 ? Math.sin(ct * PI) : 0; set(W.cat.head, M.mul(W.me.m, M.mul(W.cat.m, M.mul(M.t(0, .4 + nod * .02, .02), M.mul(M.ry(Math.sin(t * .3) * .3 * (1 - nod)), M.rx(-nod * .45))))));

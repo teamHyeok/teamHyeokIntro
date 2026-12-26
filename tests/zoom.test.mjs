@@ -28,3 +28,13 @@ test('pinching in still magnifies the view, and re-centering resets pressure',()
     z.move(1,.5,200);z.reset();
     assert.equal(z.move(1,.5,600),DECK_LIMIT);
 });
+
+test('a dense burst from a trackpad still pauses before the chase view',()=>{
+    const z=deckZoom();
+    let v=1;
+    for(let t=0;t<=112;t+=8){
+        v=z.move(v,.15,t);
+        assert.equal(v,DECK_LIMIT);
+    }
+    assert.ok(z.move(v,.15,120)<.72);
+});

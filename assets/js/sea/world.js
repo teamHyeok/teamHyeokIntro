@@ -245,7 +245,7 @@ export function buildWorld(R, APPS) {
         for (let i = 0; i < 16; i++) { const a = rr(-1.3, 1.3), t = rr(.42, .86), r = krR(t) * .985, q = rr(1, 2.4); b.col('#e27c93').push().at(Math.sin(a) * r, -8 + t * 60, Math.cos(a) * r * .9 - t * t * 20).ry(a).ball(0, 0, 0, q, q * 1.2, .7, 9).pop(); }
         [-1, 1].forEach(s => { b.col('#3a0f34').push().at(s * 10.5, 9, 14.4).ry(s * .5).rz(s * -.42).slab(circle(5.8, 20, 3.3), 3).pop(); b.col(glow('#ffe35c', .95)).push().at(s * 10.8, 9, 15.6).ry(s * .5).rz(s * -.42).slab(circle(4.8, 20, 2.3), 2.4).pop(); b.col('#1a0720').push().at(s * 10.4, 8.8, 17).ry(s * .5).slab(circle(.8, 10, 2.2), .7).pop(); });
     });
-    const arm = (o, x, z, H, r, lean, curl, col, suck, phase, spd = .7) => add({ on: o, pick: o.key, m: M.mul(M.t(x, 0, z), M.ry(phase)), sway: [H * .1, .045, spd, H] }, b => { const n = 44, pts = []; let px = 0, py = -6; for (let i = 0; i <= n; i++) { const t = i / n, th = lean * 2 * t - .22 * Math.sin(t * 4) + curl * Math.pow(Math.max(0, (t - .36) / .64), 1.7), ds = H * 1.55 / n * (1 - .62 * t); pts.push([px, py, 0]); px += Math.sin(th) * ds; py += Math.cos(th) * ds; } b.col(col).tube(pts, t => r * (1 - Math.pow(t, 1.3) * .93), 14); for (let i = 3; i < n - 2; i++) { const t = i / n, p = pts[i], d = V.norm(V.sub(pts[i + 1], pts[i - 1])), nn = [d[1], -d[0], 0], w = r * (1 - Math.pow(t, 1.3) * .93); [-1, 1].forEach(s => b.col(suck).ball(p[0] + nn[0] * w * .84, p[1] + nn[1] * w * .84, s * w * .42, w * .27, w * .27, w * .27, 7)); } });
+    const arm = (o, x, z, H, r, lean, curl, col, suck, phase, spd = .7) => add({ on: o, m: M.mul(M.t(x, 0, z), M.ry(phase)), sway: [H * .1, .045, spd, H] }, b => { const n = 44, pts = []; let px = 0, py = -6; for (let i = 0; i <= n; i++) { const t = i / n, th = lean * 2 * t - .22 * Math.sin(t * 4) + curl * Math.pow(Math.max(0, (t - .36) / .64), 1.7), ds = H * 1.55 / n * (1 - .62 * t); pts.push([px, py, 0]); px += Math.sin(th) * ds; py += Math.cos(th) * ds; } b.col(col).tube(pts, t => r * (1 - Math.pow(t, 1.3) * .93), 14); for (let i = 3; i < n - 2; i++) { const t = i / n, p = pts[i], d = V.norm(V.sub(pts[i + 1], pts[i - 1])), nn = [d[1], -d[0], 0], w = r * (1 - Math.pow(t, 1.3) * .93); [-1, 1].forEach(s => b.col(suck).ball(p[0] + nn[0] * w * .84, p[1] + nn[1] * w * .84, s * w * .42, w * .27, w * .27, w * .27, 7)); } });
     [[-46, 6, 62, 4.6, -.1, 5.2, .2], [42, 0, 70, 5, .05, 4.8, 2.9], [-30, 34, 40, 3.6, .2, 4.4, -.3], [30, 32, 46, 3.8, .15, 5.6, 3.3], [-70, -20, 52, 4, 0, 4.2, .6], [66, -14, 54, 4.2, 0, 5, 2.6], [0, -34, 84, 5.4, .1, 5, 1.2]].forEach(([x, z, H, r, l, c, p], i) => arm(kr, x, z, H, r, l, c, i % 2 ? '#b83a63' : '#a8325c', '#ffc2b4', p, .55 + i * .06));
 
     // 2. sea serpent: loops in and out of the water
@@ -288,8 +288,30 @@ export function buildWorld(R, APPS) {
     // 7. fins that circle
     const fins = [[-22, -70], [16, -84], [-48, -110], [52, -150], [-8, -160]].map(([x, z], i) => Object.assign(add({}, b => { b.col('#2c3468').slab([[-3, -2], [3.4, -2], [2.2, 1.6], [3, 5.4], [-.4, 3.2]], .5); }), { fin: [x, z, i] }));
 
+    // Two drifts of paper lanterns. The lit mouth, folded paper and cap
+    // share one ink contour. Each drift is submitted as a single mesh.
+    const lanterns = [
+        [[-37, 21, 5.4], [-34, 19, 2], [-32, 14, 1.4], [-26, 15, 2.8],
+         [-19, 12, 1.8], [-17, 18, 4.2], [-14, 14, 1.2], [-13, 10, 1.8],
+         [13, 11, 1.4], [15, 16, 2.4], [21, 20, 1.7], [26, 22, 3.5], [31, 28, 2]],
+        [[-31, 24, 2.1], [-25, 23, 1.2], [-19, 26, 2.4], [-13, 24, 1.6],
+         [12, 20, 1.6], [16, 25, 4.8], [17, 21, 1.5], [24, 19, 1.4],
+         [30, 16, 2.6], [34, 15, 1.4], [36, 19, 5.2], [40, 23, 1.9]]
+    ].map((group, i) => add({ keep: .74, glow: .55 }, b => {
+        for (const [az, el, size] of group) {
+            const a=az*PI/180, r=i?385:465;
+            b.push().at(r*Math.sin(a),r*Math.tan(el*PI/180),-r*Math.cos(a))
+                .rz(.11*Math.cos(az)).sc(size*r/400);
+            b.fuse(k=>k.col(glow('#ffe096')).cyl(0,0,0,.67,.45,.91,8,false)
+                .col(glow('#ff9b43',.9)).cyl(0,.45,0,.91,1.35,1.08,8,false,false)
+                .col(glow('#ff5236',.68)).cyl(0,1.8,0,1.08,.56,.8,8,true,false)
+                .col(glow('#fffaad')).cyl(0,-.21,0,.36,.25,.53,6));
+            b.pop();
+        }
+    }));
+
     const shot = add({}, b => b.col('#15101f').ball(0, 0, 0, 1, 1, 1, 14)); shot.boat = true;
 
-    return { parts, picks, cast, me, shot, wheel, pcM, pcScreen, screen, cat: { body: catB, head: catH, m: catM }, frog, yusul, boats, beam, mons, jl, tail, fins, signs, spots, HZ, guitarM, tvM, boardM, drawBoard,
+    return { parts, picks, cast, me, lanterns, shot, wheel, pcM, pcScreen, screen, cat: { body: catB, head: catH, m: catM }, frog, yusul, boats, beam, mons, jl, tail, fins, signs, spots, HZ, guitarM, tvM, boardM, drawBoard,
         async pictures() { await Promise.all([petrel, ...list.map(async a => { icons[a.slug] = await image(a.icon); })]); signTex.redraw(drawSigns); const s = await image('assets/images/sea/list.webp'); if (s) screen.redraw((g, w, h) => { g.drawImage(s, 0, 0, w, h); }); const c = await image('assets/images/sea/insta/Dg8xft_zIFQ.webp'); if (c) tvTex.redraw((g, w, h) => { const k = w / c.width; g.drawImage(c, 0, -c.height * k * .16, w, c.height * k); g.fillStyle = 'rgba(12,14,36,.16)'; for (let y = 0; y < h; y += 8) g.fillRect(0, y, w, 3); g.fillStyle = '#fff'; g.font = `700 46px ${FONT}`; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillText('CH 1  stopfuss', 30, 66); }); } };
 }

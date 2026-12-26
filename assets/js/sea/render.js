@@ -165,14 +165,22 @@ void main(){
   float up=vW.x+A*.7-.35; vec3 body=mix(uSeaA,uSeaB,smoothstep(-.25,-.1,up)*.6+smoothstep(.18,.3,up)*.4); body=mix(body,uSeaC,smoothstep(.5,.62,up)*.55*near);
   vec3 c=mix(body,sky,clamp(fr,0.,.92));
   // the moon road, cut into hard flakes
-  float md=acos(clamp(dot(R,uL),-1.,1.)); vec2 hx=normalize(D.xz), lx=normalize(uL.xz); float col=exp(-pow(acos(clamp(dot(hx,lx),-1.,1.))/(.13+.1*near),2.));
-  float fl=texture(uNoise,q*vec2(.05,.12)+vec2(0.,uT*.02)).a*.6+texture(uNoise,q*vec2(.017,.045)-vec2(uT*.01,0.)).r*.55; float road=smoothstep(.0,.05,fl-.64+col*.3-.02-.1*near)*col; float gl=smoothstep(uMoonR*1.5,uMoonR*.6,md)*midd;
-  float spark=clamp(max(road,gl*.8),0.,1.);
+  // Chord distances approximate small angles without two inverse cosines.
+  vec2 hx=normalize(D.xz+1.e-5), lx=normalize(uL.xz);
+  float width=.13+.1*near;
+  float col=exp(-dot(hx-lx,hx-lx)/(width*width));
+  float fl=texture(uNoise,q*vec2(.05,.12)+vec2(0.,uT*.02)).a*.6
+          +texture(uNoise,q*vec2(.017,.045)-vec2(uT*.01,0.)).r*.55;
   float chips=texture(uNoise,q*vec2(.034,.18)+g*.03).b;
-  float glint=smoothstep(.68,.82,fl*.45+chips*.55)*midd;
-  spark*=.64+.36*smoothstep(.26,.55,chips+vW.z);
-  c=mix(c,mix(uMoonCol,vec3(1.,.67,.32),.27),spark*.86);
-  c+=uMoonCol*glint*(.5+.6*col);
+  // Long, broken bands of gold fade to a peach haze at the horizon.
+  float ripple=fl*.57+chips*.43+vW.z*.18;
+  float road=col*(.26+.74*smoothstep(.46,.65,ripple+.06*col-.08*near));
+  float gl=(1.-smoothstep(.6,1.5,length(R-uL)/uMoonR))*midd;
+  float spark=max(road,gl*.8);
+  float glint=smoothstep(.67,.82,ripple)*midd;
+  vec3 gold=mix(uMoonCol,vec3(1.,.58,.34),.32*(1.-smoothstep(1.,1.2,uNight)));
+  c=mix(c,gold,spark*.8);
+  c+=uMoonCol*(glint*(.5+.6*col)+col*smoothstep(.61,.73,ripple)*.31);
   spark=max(spark,glint);
   float band=smoothstep(.04,.0,abs(vW.x+.32*B-.5))*midd;
   c+=uSeaC*band*.24;
@@ -237,6 +245,9 @@ void main(){
   vec3 surf=mix(vec3(.18,.87,1.),vec3(.13,.55,1.),smoothstep(.4,.8,chips));
   c=mix(c,surf,min(.84,trail*.75+churn*.59));
   float froth=clamp(max(lace*.73,wake*(.65+.35*chips))+.42*trail*smoothstep(.23,.4,chips),0.,1.);
+  float plankton=clamp((churn+trail)*.72,0.,1.)*min(1.,uNight);
+  c+=vec3(.04,.67,.86)*plankton*(.26+.74*smoothstep(.48,.68,ripple));
+  spark=max(spark,plankton);
   c=mix(c,foam,froth); spark=max(spark*(1.-shadow),min(1.,gild+trail*.74));
 
   // the whirlpool: the sea wound into itself, darker and faster towards the middle
@@ -247,6 +258,9 @@ void main(){
     w=mix(w,vec3(.62,.03,.08),smoothstep(.46,.1,vr)*smoothstep(.52,.56,sw)*.85); float streak=smoothstep(.02,.012,abs(sw-.485))+smoothstep(.565,.585,fine)*.9; w=mix(w,foam,clamp(streak,0.,1.)*smoothstep(.12,.45,vr)*.95);
     float lip=smoothstep(.12,0.,abs(vr-1.-(sw-.5)*.2)); w=mix(w,foam,smoothstep(.35,.42,lip*(.55+.5*ln2+.4*sw))); c=mix(c,w,inn); spark*=1.-inn; }
   c=haze(c,vP,spark*.55);
+  float farMist=smoothstep(1150.,3300.,dist);
+  c=mix(c,horizon(D),farMist);
+  spark*=1.-farMist;
   vec2 delta=(vP.xz-uGiant.xz)*vec2(.7,1.);
   float radius=length(delta);
   if(radius<200.){
@@ -337,18 +351,28 @@ precision highp float; in vec2 v; out vec4 o; uniform sampler2D uC; uniform vec2
 void main(){ vec3 s=vec3(0.); float w=0.; for(int y=0;y<3;y++)for(int x=0;x<3;x++){ vec4 c=texture(uC,v+(vec2(x,y)-1.)*uPx); vec3 a=c.rgb; if(uFirst>.5){ float l=dot(a,vec3(.3,.6,.1)); a*=c.a*1.1+.2*l*l; } float k=(x==1?2.:1.)*(y==1?2.:1.); s+=a*k; w+=k; } o=vec4(s/w,1.); }`;
 const BLURF = `#version 300 es
 precision highp float; in vec2 v; out vec4 o; uniform sampler2D uC; uniform vec2 uPx;
-void main(){ vec3 s=texture(uC,v).rgb*.227; float w[4]=float[4](.1945,.1216,.054,.0162); for(int i=0;i<4;i++){ vec2 d=uPx*(float(i)+1.); s+=(texture(uC,v+d).rgb+texture(uC,v-d).rgb)*w[i]; } o=vec4(s,1.); }`;
+// Each linear sample combines two adjacent Gaussian weights.
+void main(){
+  vec2 a=uPx*1.384615, b=uPx*3.230769;
+  vec3 s=texture(uC,v).rgb*.227027;
+  s+=(texture(uC,v+a).rgb+texture(uC,v-a).rgb)*.316216;
+  s+=(texture(uC,v+b).rgb+texture(uC,v-b).rgb)*.07027;
+  o=vec4(s,1.);
+}`;
 const ENDF = `#version 300 es
 precision highp float; in vec2 v; out vec4 o; uniform sampler2D uC, uB0, uB1, uB2; uniform vec2 uPx; uniform float uT, uFade; uniform vec3 uTopG, uFadeC;
 vec3 L=vec3(.299,.587,.114);
 void main(){
   vec3 m=texture(uC,v).rgb, a=texture(uC,v+uPx*vec2(-1,-1)).rgb,b=texture(uC,v+uPx*vec2(1,-1)).rgb,c=texture(uC,v+uPx*vec2(-1,1)).rgb,d=texture(uC,v+uPx*vec2(1,1)).rgb;
   float lm=dot(m,L),la=dot(a,L),lb=dot(b,L),lc=dot(c,L),ld=dot(d,L), mn=min(lm,min(min(la,lb),min(lc,ld))), mx=max(lm,max(max(la,lb),max(lc,ld)));
-  vec2 dr=vec2(-((la+lb)-(lc+ld)),(la+lc)-(lb+ld)); float rd=max((la+lb+lc+ld)*.03,.008); dr=clamp(dr/(min(abs(dr.x),abs(dr.y))+rd),-6.,6.)*uPx;
-  vec3 A=.5*(texture(uC,v+dr*(-.1667)).rgb+texture(uC,v+dr*.1667).rgb), Bb=A*.5+.25*(texture(uC,v-dr*.5).rgb+texture(uC,v+dr*.5).rgb); float lB=dot(Bb,L); vec3 x=(lB<mn||lB>mx)?A:Bb;
+  vec3 x=m;
+  if(mx-mn>max(.03,mx*.075)){
+    vec2 dr=vec2(-((la+lb)-(lc+ld)),(la+lc)-(lb+ld)); float rd=max((la+lb+lc+ld)*.03,.008); dr=clamp(dr/(min(abs(dr.x),abs(dr.y))+rd),-6.,6.)*uPx;
+    vec3 A=.5*(texture(uC,v+dr*(-.1667)).rgb+texture(uC,v+dr*.1667).rgb), Bb=A*.5+.25*(texture(uC,v-dr*.5).rgb+texture(uC,v+dr*.5).rgb); float lB=dot(Bb,L); x=(lB<mn||lB>mx)?A:Bb;
+  }
   vec3 bl=texture(uB0,v).rgb*.5+texture(uB1,v).rgb*.6+texture(uB2,v).rgb*.75; x=1.-(1.-clamp(x,0.,1.))*(1.-clamp(bl*.62,0.,1.));
   float l=dot(x,L); x=mix(vec3(l),x,1.1); x=mix(x,x*x*(3.-2.*x),.34); x+=uTopG*.03*(1.-l);
-  vec2 q=v-.5; x*=1.-dot(q,q)*.42; float g=fract(sin(dot(gl_FragCoord.xy+fract(uT)*91.,vec2(12.9898,78.233)))*43758.5453)-.5; x+=g*.015; x=mix(x,uFadeC,uFade); o=vec4(x,1.);
+  vec2 q=v-.5; x*=1.-dot(q,q)*.42; float g=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5; x+=g*.012; x=mix(x,uFadeC,uFade); o=vec4(x,1.);
 }`;
 
 // Test each mesh against the six clip planes in its own coordinates.

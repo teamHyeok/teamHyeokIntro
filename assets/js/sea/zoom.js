@@ -3,9 +3,9 @@
 export const DECK_LIMIT=.89;
 const FOLLOW=.69;
 export function deckZoom(){
-    let pressure=0,last=0,stopped=false,previous=0;
+    let pressure=0,last=0,stoppedAt=null,previous=0;
     function reset(){
-        pressure=0;stopped=false;previous=0;
+        pressure=0;stoppedAt=null;previous=0;
     }
     function move(current,delta,now){
         const next=current*Math.exp(-delta);
@@ -20,17 +20,18 @@ export function deckZoom(){
         }
         if(current<DECK_LIMIT)return next;
         if(next>DECK_LIMIT)return next;
-        if(!stopped){
-            stopped=true;
+        if(stoppedAt===null){
+            stoppedAt=now;
             previous=delta;
             return DECK_LIMIT;
         }
         // Let a separate gesture through. A continuous roll has to push
         // further, while a decaying inertial tail stays on deck.
         if(gap<155){
-            if(delta>=previous*.94)pressure+=Math.min(.13,delta);
+            if(delta>=previous*.98)pressure+=Math.min(.13,delta);
+            else pressure*=.75;
             previous=delta;
-            if(pressure<.285)return DECK_LIMIT;
+            if(now-stoppedAt<115||pressure<.285)return DECK_LIMIT;
         }
         reset();
         return FOLLOW;
