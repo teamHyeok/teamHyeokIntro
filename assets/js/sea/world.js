@@ -5,6 +5,7 @@
  * Metres. We sail towards -z; the harbour is at +z. Colours above 1 glow.
  */
 import { Builder, M, V, hex, rrect, circle } from './geom.js';
+import { buildCast } from './cast.js?v=20261229';
 
 const PI = Math.PI, TAU = PI * 2;
 export const FONT = "'Gmarket Sans','Pretendard',sans-serif";
@@ -115,8 +116,9 @@ export function buildWorld(R, APPS) {
     add({ on: me, pick: 'board', m: boardM, tex: boardTex, glow: .78 }, b => b.col('#ffffff').quad([-.84, .02, .012], [.84, .02, .012], [.84, 1.07, .012], [-.84, 1.07, .012]));
     /** the board only ever knows public Instagram numbers (assets/data/insta.json) */
     const drawBoard = d => boardTex.redraw((g, w, h) => {
-        g.fillStyle = '#f7efe4'; g.fillRect(0, 0, w, h); g.fillStyle = '#1a1630'; g.textBaseline = 'alphabetic'; g.textAlign = 'left'; g.font = `700 54px ${FONT}`; g.fillText('인스타 성과판', 56, 96); g.font = `700 150px ${FONT}`; const n = d.followers.toLocaleString('ko-KR'); g.fillText(n, 50, 250); const x = 50 + g.measureText(n).width + 24; g.font = `700 46px ${FONT}`; g.fillText('팔로워', x, 248);
-        const top = d.apps.slice(0, 4), m = top[0].followers; top.forEach((a, i) => { const y = 316 + i * 78; g.fillStyle = '#1a1630'; g.font = `700 42px ${FONT}`; g.fillText(a.name, 56, y + 42); g.fillStyle = '#4a50c8'; g.fillRect(290, y + 8, Math.max(6, 470 * a.followers / m), 40); g.fillStyle = '#1a1630'; g.fillText(a.followers.toLocaleString('ko-KR'), 290 + 470 * a.followers / m + 18, y + 43); });
+        g.fillStyle = '#f7efe4'; g.fillRect(0, 0, w, h); g.fillStyle = '#1a1630'; g.textBaseline = 'alphabetic'; g.textAlign = 'left'; const N = v => v.toLocaleString('ko-KR'), T = (x, y, px, s) => { g.font = `700 ${px}px ${FONT}`; g.fillText(s, x, y); };
+        T(56, 88, 46, '인스타 조회·노출'); T(48, 218, 144, N(d.views)); T(56, 322, 46, '팔로워'); T(214, 326, 74, N(d.followers));
+        const top = d.apps.slice(0, 3), m = top[0].followers; top.forEach((a, i) => { const y = 376 + i * 78; g.fillStyle = '#1a1630'; T(56, y + 42, 42, a.name); g.fillStyle = '#4a50c8'; g.fillRect(290, y + 8, Math.max(6, 470 * a.followers / m), 40); g.fillStyle = '#1a1630'; T(290 + 470 * a.followers / m + 18, y + 43, 42, N(a.followers)); });
     });
 
     // the ship's cat
@@ -249,22 +251,11 @@ export function buildWorld(R, APPS) {
         [-1, 1].forEach(s => { b.col('#fff0d0').tube([[s * 5, 7, -3], [s * 9, 15, -9], [s * 11, 24, -11], [s * 9, 31, -8]], t => 1.7 * (1 - t) + .1, 8); b.col('#ffd07a').push().at(s * 10, 1, -4).ry(s * .9).slab(s > 0 ? [[0, -5], [13, -8], [10, -1], [16, 3], [9, 5], [11, 12], [0, 6]] : [[0, 6], [-11, 12], [-9, 5], [-16, 3], [-10, -1], [-13, -8], [0, -5]], .6).pop(); b.col(glow('#ff5a4a', 1)).push().at(-1.4 + s * 6.6, 3.6, 8.4).ry(s * .9).rz(s * -.4).slab(circle(2.6, 14, 1.3), 1).pop(); b.col('#ffd07a').tube([[-4 + s * 4, -1, 20], [-4 + s * 13, 1, 26], [-4 + s * 20, -7, 30], [-4 + s * 24, -4, 34]], t => .7 * (1 - t) + .08, 6); }); for (let i = -2; i <= 2; i++) b.col('#fffaf0').push().at(-4 + i * 2.3, -3.6, 19.4 - Math.abs(i) * 1.7).rx(PI).cyl(0, 0, 0, .9, 3.4, 0, 6).pop(); b.pop();
     });
 
-    // 3. the giant in front of the moon, both hands on a sword
-    const gi = mon('giant', { pos: [-136, -26, -890], yaw: .1 });
-    add({ on: gi, pick: 'giant', keep: .42 }, b => {
-        const C = '#1d1740', C2 = '#2a2058'; b.fuse(k => {
-            k.col(C).grid((u, v) => { const a = u * TAU, r = lerp(150, 46, Math.pow(v, .55)) * (1 + .07 * Math.sin(a * 9 + v * 4)); return [Math.sin(a) * r, v * 172, Math.cos(a) * r * .55]; }, 60, 16, {});
-            k.col(C).ball(-52, 158, 0, 44, 32, 30, 20).ball(52, 158, 0, 44, 32, 30, 20).ball(0, 176, 4, 32, 30, 26, 18);
-            [-1, 1].forEach(s => k.col(C2).tube([[s * 78, 156, 6], [s * 88, 118, 34], [s * 54, 96, 66], [s * 8, 100, 82]], t => lerp(19, 11, t), 12));
-        });
-        b.fuse(k => k.col('#efe6da').grid((u, v) => { const a = (u - .5) * PI * 1.1, y = lerp(-28, 28, v), w = 21 * Math.sqrt(Math.max(.02, 1 - Math.pow(y / 33, 2))) * (y < 0 ? 1 + y * .011 : 1); return [Math.sin(a) * w, 206 + y, 14 + Math.cos(a) * w * .8]; }, 20, 16)); // a plain mask
-        [-1, 1].forEach(s => { b.col('#120c2c').push().at(s * 9, 210, 30).ry(s * .45).rz(s * -.28).slab(circle(6, 16, 3.2), 5).pop(); b.col(glow('#ff5f7a', 1)).push().at(s * 9, 210, 32.6).ry(s * .45).slab(circle(1.9, 12), 2).pop(); b.col('#120c2c'); for (let i = 0; i < 1; i++) b.push().at(s * 9.4, 190, 27.6).ry(s * .5).box(0, 0, 0, 1.8, 14, 4).pop();
-            const branch = (p, a, l, r, dep) => { const e = [p[0] + Math.sin(a) * l * s, p[1] + Math.cos(a) * l, p[2] - l * .1]; const m = [lerp(p[0], e[0], .5) + s * l * .12, lerp(p[1], e[1], .5), p[2]]; b.col('#2a2058').tube([p, m, e], t => lerp(r, r * .55, t), 7); if (dep) { branch(e, a - .5, l * .72, r * .55, dep - 1); branch(e, a + .55, l * .66, r * .5, dep - 1); if (dep > 1) branch(m, a + 1, l * .5, r * .45, 0); } }; b.fuse(() => branch([s * 13, 228, 2], .75, 44, 5.4, 3)); });
-        b.col('#cfd3ea').push().at(0, 0, 84).slab([[-9, 0], [9, 0], [9, 86], [-9, 86]], 3); b.col('#8f95c4').slab([[-1.4, 0], [1.4, 0], [1.4, 84], [-1.4, 84]], 4); b.col('#c99a4a').box(0, 86, 0, 52, 6, 8); b.col('#3a2350').cyl(0, 92, 0, 3.4, 34, 3.4, 10); b.col('#c99a4a').ball(0, 128, 0, 5.4, 5.4, 5.4, 12); b.pop();
-    });
+    // 3. life, the crowd and the root live in cast.js
+    const cast = buildCast({ add, mon });
 
     // 4. a whale made of night sky
-    const wh = mon('whale', { pos: [-240, 168, -420], yaw: 1.05 });
+    const wh = mon('whale', { pos: [-335, 196, -400], yaw: 1.05 });
     const whB = (u, v) => { const a = v * TAU, t = u, r = 25 * Math.pow(Math.sin(PI * Math.pow(t, .62)), .86) + .5, fl = Math.cos(a) < 0 ? .86 : 1; return [Math.sin(a) * r * .94, Math.cos(a) * r * .78 * fl + 9 * t * t, -74 + t * 150]; };
     add({ on: wh, pick: 'whale', keep: .25 }, b => { b.grid(whB, 40, 26, { flip: 1, col: (u, v) => { const c = Math.cos(v * TAU); if (c < -.5 && u < .55) return hex(Math.floor(v * 26) % 2 ? '#cfd4f7' : '#9aa3e0'); return hex('#2f3a9c'); } }); for (let i = 0; i < 70; i++) { const u = rr(.05, .95), v = rr(-.3, .3), p = whB(u, (v + 1) % 1), q = i % 6 ? rr(.25, .5) : .95; b.col(glow(i % 3 ? '#fff2c8' : '#bcd6ff', 1)).ball(p[0] * 1.01, p[1] * 1.01, p[2], q, q, q, 6); } [-1, 1].forEach(s => { b.col('#2b3590').grid((u, v) => [s * (20 + u * 44), -8 - u * 14 + Math.sin(u * 3) * 5, -24 + v * (18 - u * 11) + u * 24], 8, 3); b.col(glow('#ffe9b0', 1)).ball(s * 22.6, -1, -52, 1.3, 1.6, 1.8, 8); b.col('#1d2468').ball(s * 21.4, -1, -52, 1.9, 2.7, 3, 10); }); });
     const tail = add({ on: wh, pick: 'whale', keep: .25, m: M.t(0, 9, 74) }, b => [-1, 1].forEach(s => b.col('#2b3590').grid((u, v) => [s * u * 36, u * 4, v * (13 - u * 8) + Math.pow(u, 1.6) * 20 - 4], 10, 3)));
@@ -290,6 +281,6 @@ export function buildWorld(R, APPS) {
 
     const shot = add({}, b => b.col('#15101f').ball(0, 0, 0, 1, 1, 1, 14)); shot.boat = true;
 
-    return { parts, picks, me, shot, wheel, pcM, pcScreen, screen, cat: { body: catB, head: catH, m: catM }, frog, yusul, boats, beam, mons, jl, tail, fins, signs, spots, HZ, guitarM, tvM, boardM, drawBoard,
+    return { parts, picks, cast, me, shot, wheel, pcM, pcScreen, screen, cat: { body: catB, head: catH, m: catM }, frog, yusul, boats, beam, mons, jl, tail, fins, signs, spots, HZ, guitarM, tvM, boardM, drawBoard,
         async pictures() { await Promise.all(list.map(async a => { icons[a.slug] = await image(a.icon); })); signTex.redraw(drawSigns); const s = await image('assets/images/sea/list.webp'); if (s) screen.redraw((g, w, h) => { g.drawImage(s, 0, 0, w, h); }); const c = await image('assets/images/sea/insta/Dg8xft_zIFQ.webp'); if (c) tvTex.redraw((g, w, h) => { const k = w / c.width; g.drawImage(c, 0, -c.height * k * .16, w, c.height * k); g.fillStyle = 'rgba(12,14,36,.16)'; for (let y = 0; y < h; y += 8) g.fillRect(0, y, w, 3); g.fillStyle = '#fff'; g.font = `700 46px ${FONT}`; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillText('CH 1  stopfuss', 30, 66); }); } };
 }

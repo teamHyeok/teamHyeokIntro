@@ -23,6 +23,9 @@ const LIB = {
     frog: t => [0, .26, .62].forEach((d, i) => { for (let k = 0; k < 7; k++) osc('sawtooth', 150 + i * 26, t + d + k * .022, .003, .17, .016, 95); }),
     gull: t => [0, .3, .52].forEach((d, i) => { const o = osc('sawtooth', 1250 - i * 120, t + d, .04, .05, .22, 780); o.detune.linearRampToValueAtTime(260, t + d + .1); }),
     roar: t => { osc('sawtooth', 62, t, .25, .3, 1.6, 38); osc('sawtooth', 67, t, .3, .24, 1.6, 41); noise(t, .22, .55, 1.5, 'bandpass', 260, 1.2, 120); noise(t + .1, .3, .2, 1.1, 'bandpass', 900, 3, 420); },
+    life: t => { LIB.roar(t); [0, .24, 1, 1.24, 2, 2.24].forEach((d, i) => osc('sine', i % 2 ? 58 : 72, t + d, .008, i % 2 ? .5 : .75, .22, 34)); noise(t + .1, .02, .3, 1.1, 'bandpass', 3600, 6, 1400); osc('sawtooth', 41, t, .5, .22, 2.6, 30); },
+    scoff: t => [0, .13, .25, .6, .72, .84, 1.2, 1.36].forEach((d, i) => { noise(t + d, .008, .16, .07, 'bandpass', 1900 - i * 60, 5); osc('sawtooth', (i % 3 ? 300 : 380) - i * 12, t + d, .012, .06, .1, 210); }),
+    abyss: t => { osc('sawtooth', 48, t, 1.2, .26, 4.6, 27); osc('sawtooth', 51, t, 1.4, .2, 4.4, 28); osc('sine', 33, t, .8, .5, 5, 24); noise(t, 1.4, .5, 4.4, 'bandpass', 420, .8, 90); noise(t + .6, .8, .16, 3, 'bandpass', 1500, 4, 300); },
     whale: t => { osc('sine', 196, t, .5, .22, 1.2, 330); osc('sine', 330, t + 1.5, .3, .2, 1.6, 174); osc('sine', 392, t + .2, .5, .07, 1.4, 660); },
     cannon: t => { osc('sine', 120, t, .003, .9, .42, 34); noise(t, .002, .8, .3, 'lowpass', 900, .7, 120); },
     hit: t => { osc('sine', 84, t, .004, .8, .5, 30); noise(t, .004, .55, .7, 'bandpass', 500, .6, 140); }

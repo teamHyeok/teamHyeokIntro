@@ -1,12 +1,14 @@
 {
  "date": "2026-12-26",
  "followers": 13980,
+ "views": 1001336,
  "posts": 603,
  "likes": 20421,
  "apps": [
   {
    "name": "자기암시",
    "followers": 5394,
+   "views": null,
    "posts": 222,
    "likes": 6036,
    "accounts": [
@@ -30,6 +32,7 @@
   {
    "name": "예술가들",
    "followers": 3003,
+   "views": 137986,
    "posts": 64,
    "likes": 1818,
    "accounts": [
@@ -43,6 +46,7 @@
   {
    "name": "유술가들",
    "followers": 2679,
+   "views": 3062,
    "posts": 32,
    "likes": 8002,
    "accounts": [
@@ -56,6 +60,7 @@
   {
    "name": "순공야르",
    "followers": 1300,
+   "views": 16390,
    "posts": 19,
    "likes": 113,
    "accounts": [
@@ -69,6 +74,7 @@
   {
    "name": "사기카메라",
    "followers": 943,
+   "views": 4629,
    "posts": 19,
    "likes": 130,
    "accounts": [
@@ -82,6 +88,7 @@
   {
    "name": "냥냥 튜너",
    "followers": 376,
+   "views": 795450,
    "posts": 93,
    "likes": 4129,
    "accounts": [
@@ -105,6 +112,7 @@
   {
    "name": "깡통폰",
    "followers": 112,
+   "views": 43819,
    "posts": 66,
    "likes": 127,
    "accounts": [
@@ -128,6 +136,7 @@
   {
    "name": "사주핑계",
    "followers": 110,
+   "views": null,
    "posts": 50,
    "likes": 44,
    "accounts": [
@@ -151,6 +160,7 @@
   {
    "name": "혁명가들",
    "followers": 60,
+   "views": null,
    "posts": 27,
    "likes": 21,
    "accounts": [
@@ -164,6 +174,7 @@
   {
    "name": "aeiou JP",
    "followers": 3,
+   "views": null,
    "posts": 11,
    "likes": 1,
    "accounts": [
