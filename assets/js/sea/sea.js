@@ -845,7 +845,11 @@ export async function start(){
     const small=Math.min(screen.width,screen.height)<700;
     const fonts=Promise.all(['700 40px "Gmarket Sans"','600 20px Pretendard'].map(x=>document.fonts.load(x,'팀혁')));
     R=new Renderer(canvas,{small});
-    const [tier]=await Promise.all([harborTier(),Promise.race([fonts,new Promise(r=>setTimeout(r,600))])]);
+    // Pages embeds the stage from this release's keepsakes file. A local
+    // checkout can still load that file directly without a build step.
+    const stage=root.dataset.harborTier;
+    const rank=/^[0-5]$/.test(stage)?Number(stage):harborTier();
+    const [tier]=await Promise.all([rank,Promise.race([fonts,new Promise(r=>setTimeout(r,600))])]);
     W=buildWorld(R,LIST,tier);W.shot.hide=true;
     W.mainSail=W.parts.find(p=>p.on===W.me&&p.cloth===2);
     W.yard=W.mainSail.base;
