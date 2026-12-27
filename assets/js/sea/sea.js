@@ -3,16 +3,18 @@
  * Product texts and links come from assets/data/apps.js.
  */
 import { deckZoom, DECK_LIMIT } from './zoom.js?v=20270122';
-import { Renderer } from './render.js?v=20270122';
+import { Renderer } from './render.js?v=mem1';
+import { crossing, sternView } from './passage.js?v=1';
+import { encounters } from './omens.js?v=1';
 import { M, V } from './geom.js';
 import { PALETTES } from './sky.js?v=20270122';
-import { buildWorld } from './world.js?v=20270122';
-import { sound } from './sound.js?v=20270108-log1';
+import { buildWorld } from './world.js?v=mem1';
+import { sound } from './sound.js?v=mem1';
 import { chart, voyage, bearing } from './navigation.js?v=20270122';
 import { wildlife } from './wildlife.js?v=20270122';
 import { fitDeck } from './deck.js?v=20270112';
 import { cameraTools } from './photo.js?v=20270122';
-import { directory } from './directory.js?v=20270122-log1';
+import { directory } from './directory.js?v=mem1';
 import { ports } from './port.js?v=20270122';
 import { controls, destinations, visit } from './helm.js?v=20270122';
 
@@ -40,7 +42,7 @@ const SAYS = { snobs: ['적당히 살아 그냥..', '지팔자 지가 꼬네 ~',
 const HITS = ['맞았는데 꿈쩍도 안 해요.', '이쪽을 봤어요.', '조금 물러났어요.', '화난 것 같아요.', '오늘은 봐준대요.'];
 
 /* ---------- state ---------- */
-let R,W,nav,boat,places,helm,showDeck,fauna,photo;
+let R,W,nav,boat,places,helm,showDeck,fauna,photo,omen;
 let browser,courseView=null,savedView=null,tour=[],whaleRide=false,jellyLight=-10,rideStart=0;
 const continuation=el('button','sea-btn sea-next');
 continuation.hidden=true;
@@ -48,6 +50,7 @@ $('.sea__foot').append(continuation);
 continuation.onclick=()=>sail(tour[0],tour.slice(1));
 let state='intro',focus=null,focusT=0,t=0,last=0,yaw=0,pitch=0,zoom=1,wheelA=0;
 let hourKey='dusk',pal,palFrom,palT=1,shoot=0,nextShoot=6,ball=null,hits=0;
+let crossingAt=null, swell=null;
 let launch=0,drag=null,hot=0,hoverAfter=0,view='ship',zoomGoal=1;
 const flash={};
 const cam={eye:[0,5,34],dir:[0,0,-1],up:[0,1,0],fov:1,ox:0,oy:0};
@@ -172,6 +175,7 @@ function showCard(name, line, act) {
     card.querySelector('h2').textContent = name;
     reaction.textContent = line;
     pledge.hidden = focus !== 'giant';
+    if (!pledge.hidden) root.classList.add('is-life');
     const b = card.querySelector('button');
     b.hidden = !act;
     if (act) { b.textContent = act[0]; b.onclick = act[1]; }
@@ -207,7 +211,7 @@ function restoreView(){
     courseView=null;
 }
 function takePhoto(){
-    if(state==='intro'||browser.active||photo.view||(!panel.hidden&&focus!=='map'))return;
+    if(crossingAt!==null||state==='intro'||browser.active||photo.view||(!panel.hidden&&focus!=='map'))return;
     if(focus==='map'){clearScene();mode('free');}
     savedView={yaw,pitch,zoom,zoomGoal,hourKey,palFrom,palT};
     remember();helm.reset();hideTip();silence();
@@ -245,6 +249,11 @@ function unwind(){
 function clearScene(){
     brake.reset();
     root.classList.remove('is-learning');
+    if(focus==='giant'){
+        crossingAt=swell=null;
+        sound.shore(false);
+        root.classList.remove('is-life','is-passage');
+    }
     launch=0;hot=0;hideTip();silence();hideCard();
     continuation.hidden=true;whaleRide=false;jellyLight=-10;
     if(!panel.hidden)closePanel();
@@ -322,8 +331,17 @@ function arrive(id){
         if(board)boardPanel(board);
         else openPanel(box=>box.append(el('h2','sea__name','인스타 성과판'),el('p','sea__line',boardFailed?'성과판을 불러오지 못했어요.':'공개된 숫자를 불러오는 중이에요.')),null,'board');
     }else if(MONS[id]){
-        sound.play(({whale:'whale',jelly:'whale',snobs:'scoff',root:'abyss',giant:'life'})[id]||'roar');
+        if(id==='giant')sound.shore(true);
+        else sound.play(({whale:'whale',jelly:'whale',snobs:'scoff',root:'abyss'})[id]||'roar');
         let action=['대포 쏘기',()=>fire(id)];
+        if(id==='giant')action=['정면으로 나아가기',()=>{
+            if(crossingAt!==null)return;
+            crossingAt=t;
+            hideCard();
+            root.classList.add('is-passage');
+            $('.sea__back').focus({preventScroll:true});
+            if(!still)sound.breaker();
+        }];
         if(id==='whale')action=['등에 타기',()=>{
             whaleRide=!whaleRide;rideStart=t;
             sound.play('whale');
@@ -408,6 +426,10 @@ function bind(){
         if(!writing&&!document.hidden&&!browser.active){
             last=performance.now();raf=requestAnimationFrame(loop);
         }
+    });
+    document.addEventListener('sea-letter-lit',()=>{
+        if(root.querySelector('.sea-directory.is-cabin[open]'))dismissDirectory();
+        W.memories.light(yaw);
     });
     root.addEventListener('click',e=>{
         const a=e.target.closest('a[href]');
@@ -543,6 +565,10 @@ function hover() { if (!hot || drag || state !== 'free'||launch||boat.auto||phot
 const set = (o, m) => { o.m = m; };
 function step(dt){
     const cameraTime=dt;
+    if(crossingAt!==null){
+        swell=crossing(t-crossingAt,still);
+        if(swell.done)release();
+    }
     if(still||Math.abs(zoomGoal-zoom)<.001)zoom=zoomGoal;
     else if(Math.min(zoom,zoomGoal)<DECK_LIMIT){
         const change=(zoomGoal-zoom)*(1-Math.exp(-dt*10));
@@ -565,7 +591,7 @@ function step(dt){
         if(id)arrive(id);
         launch=Math.max(0,launch-dt);
     }
-    view=state==='intro'?'ship':boat.auto||launch?'chase':(places[focus]||focus?.startsWith('app:'))?'hidden':'bow';
+    view=swell?'chase':state==='intro'?'ship':boat.auto||launch?'chase':(places[focus]||focus?.startsWith('app:'))?'hidden':'bow';
     if(photo.view)view=photo.view==='sea'?'hidden':photo.view;
     if(view==='bow'&&pullback()>.07)view='wide';
     showDeck(view==='wide'||(view==='bow'&&wide())||focus==='root'?'ship':view);
@@ -574,6 +600,12 @@ function step(dt){
     const amt=still?0:1;
     const hull=float(boat.x,boat.z,-boat.heading,27,3.4,amt*(view==='bow'?.32:1));
     W.me.m=M.mul(hull,M.mul(M.t(0,.15,0),M.rz(-boat.turn*.03*amt)));
+    if(swell){
+        W.me.m=M.mul(M.t(0,swell.lift,0),M.mul(W.me.m,M.rx(swell.trim)));
+        nav.flow[0]+=Math.sin(boat.heading)*dt*19*swell.trail;
+        nav.flow[1]-=Math.cos(boat.heading)*dt*19*swell.trail;
+    }
+    W.mainSail.base=swell?M.mul(W.yard,M.s(1,swell.cloth,1)):W.yard;
     const hop = W.frog.hop ? Math.max(0, Math.sin(Math.min(1, (t - W.frog.hop) / .9) * PI)) * 3 : 0; W.frog.m = M.mul(M.t(0, hop, 0), float(...[W.frog.pos[0], W.frog.pos[2]], W.frog.yaw, 44, 5, amt)); W.yusul.m = float(W.yusul.pos[0], W.yusul.pos[2], W.yusul.yaw, 52, 6, amt);
     W.boats.forEach(b => { const [x, z, a] = b.boat; b.m = float(x, W.HZ + z, a, 11, 1.6, amt * .6); });
     for (const o of Object.values(W.mons)) { const bob = Math.sin(t * .5 + o.pos[0]) * (o.key === 'whale' ? 6 : o.key === 'giant' ? 2 : o.key === 'jelly' ? 2 : 1.1) * (still ? 0 : 1); let [x, y, z] = o.pos, a = o.yaw;
@@ -602,6 +634,7 @@ function step(dt){
         lights.m=M.t(boat.x+8*Math.sin(phase),6*Math.sin(phase*.8)+lift,boat.z);
     }
     fauna(t,dt,boat,view,still,boat.auto?.points[0]);
+    W.memories.step(t,dt,boat,view,pal.night,still,float,waveAt,state==='free'||photo.view==='bow');
     set(W.wheel, M.mul(W.me.m, M.mul(M.mul(M.t(0, 3.06, 5), M.s(.84, .84, .84)), M.mul(M.rx(-.2), M.rz(-wheelA)))));
     const ct = W.cat.t ? t - W.cat.t : 9, nod = ct < 1 ? Math.sin(ct * PI) : 0; set(W.cat.head, M.mul(W.me.m, M.mul(W.cat.m, M.mul(M.t(0, .4 + nod * .02, .02), M.mul(M.ry(Math.sin(t * .3) * .3 * (1 - nod)), M.rx(-nod * .45))))));
     W.beam.m = M.mul(W.beam.base, M.ry(t * .32)); W.fins.forEach(f => { const [x, z, i] = f.fin, a = t * (.12 + i * .02) + i * 2, r = 9 + i * 2.4, X = x + Math.cos(a) * r, Z = z + Math.sin(a) * r; const dip=clamp((35-Math.hypot(X-boat.x,Z-boat.z))/13,0,1); f.m = M.mul(M.t(X, waveAt(X, Z) - .4-6*dip, Z), M.ry(-a - PI / 2)); });
@@ -610,10 +643,10 @@ function step(dt){
     if (ball) { const k = (t - ball.t) / ball.d; if (k >= 1) { sound.play('hit'); flash[ball.key] = 1; const s = HITS[hits++ % HITS.length]; if (!card.hidden && !SAYS[ball.key]) reaction.textContent = s; ball = null; W.shot.hide = true; } else { const p = V.mix(ball.a, ball.to, k); p[1] += Math.sin(k * PI) * V.len(V.sub(ball.to, ball.a)) * .12; W.shot.hide = false; W.shot.m = M.mul(M.t(...p), M.s(.7 + k * 1.4, .7 + k * 1.4, .7 + k * 1.4)); } }
     // shooting stars
     nextShoot -= dt; if (nextShoot < 0) { nextShoot = 9 + Math.random() * 12; shoot = .001; } if (shoot) { shoot += dt * 1.1; if (shoot > 1) shoot = 0; }
-    const c=state==='intro'?introView():focus==='harbor'?HARBOR():
+    const c=swell?sternView(boat,swell,portrait()):state==='intro'?introView():focus==='harbor'?HARBOR():
         focus==='frog'?views.ship(W.frog,16,52):focus==='yusulga'?views.ship(W.yusul,17,66):
         focus?.startsWith('app:')?views.app(focus.slice(4)):MONS[focus]?views.mon(focus):deck();
-    if(state==='focus'&&panel.hidden&&places[focus]){
+    if(!swell&&state==='focus'&&panel.hidden&&places[focus]){
         // Pull back along the same sightline. The subject stays centred
         // even with a very narrow portrait viewport.
         const out=pullback();
@@ -628,12 +661,15 @@ function step(dt){
         c.dir=dirOf(angle,clamp(Math.asin(c.dir[1])+pitch,-1.4,1.4));
     }
     cam.eye=c.eye;cam.dir=c.dir;cam.fov=c.fov;cam.ox=cam.oy=0;
+    omen.step(dt,boat,cam,pal,hourKey,still,state==='free'&&!boat.auto);
+    omen.breaker=swell?.breaker||0;
+    omen.range=swell?.range||0;
     const r=W.me.m;
     cam.up=view==='bow'&&!still?V.norm([r[4]*.18,1,r[6]*.18]):[0,1,0];
 }
 const introView = () => { const k = Math.min(1, t / 9), p = portrait(); const e = p ? [-4 + k * 2, 5.4, 44 - k * 5] : [-10.5 + k * 2.4, 5.2, 35 - k * 4]; return { eye: e, dir: dirOf(p ? .02 : -.04 + k * .02, p ? .1 : .14), fov: p ? 1.02 : .92, ox: 0 }; };
 function draw(){
-    const h=boat.heading,s=[boat.x,boat.z,Math.cos(h),-Math.sin(h)],z=[3.7,29,8,view==='hidden'?0:clamp(boat.speed/3.8,0,1)];
+    const h=boat.heading,s=[boat.x,boat.z,Math.cos(h),-Math.sin(h)],z=[3.7,29,8,swell?swell.trail:view==='hidden'?0:clamp(boat.speed/3.8,0,1)];
     for(const o of [W.frog,W.yusul]){
         s.push(o.pos[0],o.pos[2],Math.cos(o.yaw),Math.sin(o.yaw));z.push(...o.size,1);
     }
@@ -644,9 +680,9 @@ function draw(){
         for(const side of [-1,1])lights.push({p:local([side*2.5,4.8,14.45]),r:6,c:[.94*n,.43*n,.14*n]});
     }
     lights.push({p:[0,8,W.HZ-6],r:120,c:[.6,.32,.14]});
-    R.draw({giant:W.mons.giant.pos,still,t,cam,pal,go:nav.flow,vortex:W.cast.vortex,ships:s,shipSizes:z,
+    R.draw({omen,giant:W.mons.giant.pos,still,t,cam,pal,go:nav.flow,vortex:W.cast.vortex,ships:s,shipSizes:z,
         lights,warm:[0,W.HZ-30,62,n*.9],shoot:pal.night>.5?shoot:0,fade:0,fadeC:[1,1,1],dots:1,
-        spray:view!=='hidden'&&boat.speed>1});
+        spray:swell?swell.trail>.15:view!=='hidden'&&boat.speed>1});
     helm.update(R,view,name,W);speak();
 }
 let slow=16.7,n=0,raf=0,resizeAfter=0;
@@ -682,11 +718,14 @@ export async function start(){
     R=new Renderer(canvas,{small});
     await Promise.race([fonts,new Promise(r=>setTimeout(r,600))]);
     W=buildWorld(R,LIST);W.shot.hide=true;
+    W.mainSail=W.parts.find(p=>p.on===W.me&&p.cloth===2);
+    W.yard=W.mainSail.base;
     const initialScale=qs.has('skip')||still ? .94 : .84;
     R.scale=qs.has('debug')&&+qs.get('scale')?clamp(+qs.get('scale'),.58,1.15):(small?initialScale:1);
     if(PALETTES[qs.get('sky')])hourKey=qs.get('sky');
     places=chart(W,wide());nav=voyage(places,still);boat=nav.boat;showDeck=fitDeck(W,R);
     fauna=wildlife(W,R,waveAt);
+    omen=encounters(W,R,qs.has('debug')?qs.get('omen'):null);
     try { sound.set(localStorage.getItem('sea.sound')!=='off'); } catch {}
     browser=directory(root,dismissDirectory);
     photo=cameraTools(root,canvas,{
@@ -707,6 +746,8 @@ export async function start(){
         }
     });
     buildSays();bind();W.pictures();
+    writing=!!document.querySelector('#cheer-letter[open]');
+    if(writing)sound.pause(true);
     fetch('assets/data/insta.json?v=20261229').then(r=>r.json()).then(d=>{
         board=d;W.drawBoard(d);if(focus==='board')boardPanel(d);
     }).catch(()=>{boardFailed=true;if(focus==='board')$('.sea__line').textContent='성과판을 불러오지 못했어요.';});
@@ -716,7 +757,7 @@ export async function start(){
     last=performance.now();raf=requestAnimationFrame(loop);
     canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();location.hash='list';});
     if(qs.has('debug'))window.__sea={
-        R,W,cam,touch,release,enter,nextSky,boat,places,sail,skip,
+        R,W,cam,touch,release,enter,nextSky,boat,places,sail,skip,omen,
         get state(){return state;},get focus(){return focus;},get view(){return view;},
         look(y,p){yaw=y;pitch=p;},fps:()=>1000/slow,set zoom(v){zoomTo(v);zoom=zoomGoal;},
         advance(dt){cancelAnimationFrame(raf);if(!dt)step(0);while(dt>0){const d=Math.min(dt,1/60);t+=d;step(d);dt-=d;}draw();}

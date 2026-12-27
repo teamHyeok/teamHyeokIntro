@@ -1,8 +1,10 @@
 /** sound.js — every noise of the voyage, made with WebAudio (no files). */
+let wash=null, ashore=false;
+const breakers=new Set();
 let ac = null, out = null, on = true, paused = false;
 const boot = () => {
     if (paused || document.hidden) return null;
-    if (!ac) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; ac = new C(); out = ac.createGain(); out.gain.value = on ? .5 : 0; const k = ac.createDynamicsCompressor(); out.connect(k); k.connect(ac.destination); }
+    if (!ac) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; ac = new C(); out = ac.createGain(); out.gain.value = on ? .5 : 0; const k = ac.createDynamicsCompressor(); out.connect(k); wash=ac.createGain(); wash.connect(k); k.connect(ac.destination); levels(); }
     if (ac.state === 'suspended') ac.resume().catch(() => {});
     return ac;
 };
@@ -52,7 +54,32 @@ function chords() {
     const m = c.map(f => f * 2).concat(c[1] * 4); [0, 1.4, 2.1, 3.8, 5.2].forEach(d => { if (Math.random() < .62) osc('sine', m[Math.floor(Math.random() * m.length)], t + d, .02, .05, 2.4); });
     ambient.timer = setTimeout(chords, 7000);
 }
+function levels(){
+    if(!ac)return;
+    out.gain.setTargetAtTime(on && !ashore ? low : 0, ac.currentTime, on ? .18 : .012);
+    wash.gain.setTargetAtTime(on ? (ashore ? .64 : low) : 0, ac.currentTime, on ? .15 : .012);
+}
 export const sound = {
+    shore(active) {
+        ashore=active;
+        if(!active)for(const source of breakers)source.stop();
+        levels();
+    },
+    breaker() {
+        if(!on||!boot())return;
+        const start=ac.currentTime;
+        for(const [delay,rise,volume,fall,freq] of [[.1,2.6,.68,1.6,280],[1.9,1,.18,1.8,1700]]){
+            const source=ac.createBufferSource(), filter=ac.createBiquadFilter(), gain=ac.createGain();
+            if(!nb)return;
+            source.buffer=nb; source.loop=true;
+            filter.type='lowpass'; filter.frequency.value=freq;
+            env(gain,start+delay,rise,volume,fall);
+            source.connect(filter).connect(gain).connect(wash);
+            breakers.add(source);
+            source.onended=()=>breakers.delete(source);
+            source.start(start+delay); source.stop(start+delay+rise+fall+.02);
+        }
+    },
     get on() { return on; },
     unlock: () => boot(),
     pause(hidden) {
@@ -61,15 +88,15 @@ export const sound = {
         chords();
         (hidden ? ac.suspend() : ac.resume()).catch(() => {});
     },
-    set(v) { on = v; if (ac) out.gain.value = v ? low : 0; chords(); },
+    set(v) { on = v; levels(); chords(); },
     /** step back while a video plays */
-    duck(v) { low = v ? .05 : .5; if (ac && on) out.gain.setTargetAtTime(low, ac.currentTime, .2); },
+    duck(v) { low = v ? .05 : .5; levels(); },
     sea() {
         if (ambient || !boot()) return;
         ambient = { i: 0, next: 0, timer: 0 };
         ac.addEventListener('statechange', chords);
         noise(ac.currentTime, .01, .0002, .01);
-        [[420, .055, .09], [900, .024, .13]].forEach(([f, v, r]) => { const s = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(), l = ac.createOscillator(), k = ac.createGain(); s.buffer = nb; s.loop = true; b.type = 'lowpass'; b.frequency.value = f; g.gain.value = v; l.frequency.value = r; k.gain.value = v * .6; l.connect(k); k.connect(g.gain); s.connect(b); b.connect(g); g.connect(out); s.start(); l.start(); });
+        [[420, .055, .09], [900, .024, .13]].forEach(([f, v, r]) => { const s = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(), l = ac.createOscillator(), k = ac.createGain(); s.buffer = nb; s.loop = true; b.type = 'lowpass'; b.frequency.value = f; g.gain.value = v; l.frequency.value = r; k.gain.value = v * .6; l.connect(k); k.connect(g.gain); s.connect(b); b.connect(g); g.connect(wash); s.start(); l.start(); });
         chords();
     },
     play(name) { if (!on || !LIB[name] || !boot()) return; LIB[name](ac.currentTime + .01); }

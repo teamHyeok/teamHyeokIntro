@@ -1,5 +1,6 @@
 /** The storm petrel. The main yard carries its sail aft of a raked mast,
  * so the bird reads as a single silhouette from the stern. */
+import { growth } from './progress.js?v=1';
 import { M, V, hex } from './geom.js';
 
 const PI = Math.PI, sin = Math.sin, cos = Math.cos;
@@ -21,7 +22,7 @@ function star(ctx, x, y, r, colour) {
     ctx.closePath();ctx.fill();
 }
 
-function silk(ctx,w,h,art){
+function silk(ctx,w,h,art,years=0){
     const dye=ctx.createLinearGradient(0,0,0,h);
     dye.addColorStop(0,'#141532');dye.addColorStop(.36,'#101127');dye.addColorStop(1,'#321330');
     ctx.fillStyle=dye;ctx.fillRect(0,0,w,h);
@@ -51,6 +52,14 @@ function silk(ctx,w,h,art){
     for(let i=1;i<12;i++){
         ctx.fillStyle='#04041f38';ctx.fillRect(i*w/12,0,3,h);
         ctx.fillStyle='#fff7dd30';ctx.fillRect(i*w/12+3,0,2,h);
+    }
+    // A stitched compass rose at the hem for every completed KST year.
+    for(let i=0;i<Math.min(12,years);i++){
+        const x=w*.5+(i-(Math.min(years,12)-1)/2)*70,y=h-62;
+        ctx.save();ctx.translate(x,y);
+        ctx.strokeStyle='#f6b955';ctx.lineWidth=4;ctx.setLineDash([7,4]);
+        ctx.beginPath();ctx.arc(0,0,30,0,Math.PI*2);ctx.stroke();
+        star(ctx,0,0,25,'#ffe19c');ctx.restore();
     }
     ctx.fillStyle='#ffc46c';ctx.fillRect(0,6,w,7);ctx.fillRect(0,h-17,w,8);
 }
@@ -109,6 +118,9 @@ export function rigPetrel({me,add,canvas,image,hull}){
     const sail=canvas(1280,1136,silk);
     const ready=image('assets/images/sea/storm-petrel.webp').then(art=>{
         if(art)sail.redraw((g,w,h)=>silk(g,w,h,art));
+        growth.then(({years})=>{
+            if(years)sail.redraw((g,w,h)=>silk(g,w,h,art,years));
+        });
     });
     const brace=.14, yardY=20.35, yardZ=-1.14;
     function mainsail(u,v){

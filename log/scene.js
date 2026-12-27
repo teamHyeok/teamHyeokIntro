@@ -57,15 +57,22 @@ function landscape(w, h, d, mode) {
         r = random(1202),
         unit = min(w, h * 1.7),
         hor = h * (mode === 2 ? 0.39 : 0.476);
-    let moon = w * (mode === 2 ? 0.29 : 0.736),
-        my = hor * 0.691,
-        R = clamp(unit * 0.054, 22, 83);
-    g.fillStyle = grad(g, 0, hor, '#090e2b', '#24205d', '#634886', '#e48087', '#ffc590');
+    let moon = w * (mode === 2 ? 0.256 : 0.752),
+        my = hor * (w < h ? 0.744 : 0.725),
+        R = clamp(unit * 0.051, min(27, hor * 0.145), 90);
+    g.fillStyle = grad(g, 0, hor, '#060e22', '#15274b', '#4b4b80', '#ab6f98', '#fb9983', '#ffda97');
     g.fillRect(0, 0, w, hor + 1);
     g.save();
     g.globalCompositeOperation = 'screen';
     aura(g, moon, my, hor * 1.19, '#ac522e');
     g.restore();
+    // Blue shadows give the last warm light on the horizon room to breathe.
+    const horizonLight = g.createLinearGradient(0, 0, w, 0);
+    horizonLight.addColorStop(0, '#0d1a467a');
+    horizonLight.addColorStop(moon / w, '#13204a00');
+    horizonLight.addColorStop(1, '#19255061');
+    g.fillStyle = horizonLight;
+    g.fillRect(0, 0, w, hor);
     // Drifts of stars, with a denser curved band.
     let stars = [];
     for (let i = 0; i < Math.floor((w * hor) / 505); i++) {
@@ -74,8 +81,8 @@ function landscape(w, h, d, mode) {
             a = r();
         if (i % 3 === 0) y = hor * (0.67 - (0.75 * x) / w + 0.22 * (r() + r() - 1));
         if (y < 0 || Math.hypot(moon - x, my - y) < R * 1.1) continue;
-        g.globalAlpha = 0.22 + a * 0.7;
-        if (a > 0.96) {
+        g.globalAlpha = 0.15 + a * 0.6;
+        if (a > 0.964 && Math.abs(x - w * 0.5) > w * 0.14) {
             stars.push([x, y, 1.3 + r() * 3]);
             aura(g, x, y, 6, '#dfb0ad');
             shine(g, x, y, 1.5 + r() * 3, '#fff7db');
@@ -85,9 +92,9 @@ function landscape(w, h, d, mode) {
     // Warm, backlit ribbons of cloud over the ridges.
     for (let i = 0; i < 39; i++) {
         let x = (r() * 1.4 - 0.2) * w,
-            y = hor * (0.25 + r() * 0.7),
+            y = hor * (0.46 + r() * 0.47),
             m = unit * (0.015 + r() * 0.213),
-            s = m * (0.04 + r() * 0.115);
+            s = m * (0.018 + r() * 0.095);
         if (abs(x - moon) < R * 1.9 && abs(y - my) < R * 1.3) continue;
         let pts = [],
             p = r() * 10;
@@ -101,8 +108,8 @@ function landscape(w, h, d, mode) {
             let q = j / 59;
             pts.push([x + m * q, y + sin(pi * q) * s * 0.11 - 0.04 * m * q]);
         }
-        g.globalAlpha = 0.23 + r() * 0.4;
-        shape(g, grad(g, y - s, y, '#ffbc96', '#a7608d', '#513a74'), pts);
+        g.globalAlpha = 0.16 + r() * 0.31;
+        shape(g, grad(g, y - s, y, '#ffcd9b', '#cb7796', '#4a3778'), pts);
     }
     g.globalAlpha = 1;
     aura(g, moon, my, R * 3.8, '#feae6a');
@@ -118,12 +125,13 @@ function landscape(w, h, d, mode) {
         g.fillStyle = '#ffca8c91';
         g.fillRect(moon + R * (r() * 2 - 2), y, R * (r() * 1.9 + 0.6), r() * 2);
     }
+    // Warm haze against cool, distant ridges.
+    aura(g, moon, hor, R * 3.2, '#ffad72');
     // Open water.
-    g.fillStyle = grad(g, hor, h, '#ef9993', '#745280', '#34356d', '#192554', '#0c1e41', '#08142f', '#070f26');
+    g.fillStyle = grad(g, hor, h, '#e6949c', '#524879', '#263661', '#12274c', '#0a203e', '#08172e', '#070e22');
     g.fillRect(0, hor, w, h - hor);
     for (let i = 0; i < 4; i++) {
         let a = [],
-            b = [],
             ph = r() * 6;
         for (let x = -5; x < w + 6; x += 2) {
             let u = x / w;
@@ -133,15 +141,22 @@ function landscape(w, h, d, mode) {
                 0.05 * cos(43 * u + ph) +
                 0.016 * cos(u * 131) +
                 r() * 0.009;
-            let y = hor - (f * (0.64 - i * 0.062) + 0.023 - i * 0.085) * hor;
+            let y = hor - (f * (0.57 - i * 0.06) + 0.038 - i * 0.077) * min(hor, w * 0.55);
             y = min(hor + 0.7 + i * 0.003 * h, y);
             a.push([x, y]);
-            b.unshift([x, hor + (hor - y) * 0.38]);
         }
-        shape(g, ['#ac627e', '#6a4471', '#3d305b', '#201f47'][i], [...a, [w + 5, hor + 1], [-5, hor + 1]]);
-        g.globalAlpha = 0.39;
-        shape(g, '#423568', [[0, hor], ...b.reverse(), [w, hor]]);
-        g.globalAlpha = 1;
+        const ridge = grad(
+            g,
+            hor * 0.61,
+            hor,
+            ...[
+                ['#884a7d', '#dc7e83'],
+                ['#583568', '#8b5272'],
+                ['#312a56', '#493a69'],
+                ['#1c2146', '#29264d'],
+            ][i],
+        );
+        shape(g, ridge, [...a, [w + 5, hor + 1], [-5, hor + 1]]);
     }
     const village = (side) => {
         g.save();
@@ -149,13 +164,13 @@ function landscape(w, h, d, mode) {
             g.translate(w, 0);
             g.scale(-1, 1);
         }
-        let n = side ? 0.144 : 0.32,
+        let n = side ? 0.126 : 0.282,
             L = w * n,
-            D = clamp(w / 900, 0.64, 1.6);
+            D = clamp(min(w / 1180, h / 550), 0.58, 1.4);
         for (let row = 0; row < 4; row++) {
             for (let x = -12; x < L; x += D * (5 + r() * 14)) {
                 const a = 1 - x / L,
-                    y = hor - ((3 - row) * 13 * a + D * 5) + 3 * r(),
+                    y = hor - ((3 - row) * 10 * D * a + D * 5) + 3 * r(),
                     tw = (r() * 0.55 + 0.48) * D * 14,
                     th = D * (3 + 12 * r()) * (0.57 + 0.53 * a);
                 const color = ['#553660', '#342b56', '#251e44', '#181a3d'][row];
@@ -166,16 +181,16 @@ function landscape(w, h, d, mode) {
                     [x + tw * 0.5, y - th - 5 * D],
                     [x + tw + 1, y - th],
                 ]);
-                g.fillStyle = '#e77265';
+                g.fillStyle = '#bc6064';
                 g.fillRect(x, y - th, tw * 0.9, 1);
                 for (let k = 0; k < 4; k++)
-                    if (r() > 0.44) {
+                    if (r() > 0.55) {
                         let xx = x + tw * (0.19 + (k % 2) * 0.45),
                             yy = y - th + D * 2 + (k >> 1) * D * 4;
                         if (yy > hor - 1) continue;
                         g.fillStyle = r() < 0.7 ? '#ffc781' : '#fc8d63';
                         g.fillRect(xx, yy, D * 1.32, D * 2.1);
-                        if (r() > 0.63) aura(g, xx, yy, 6 * D, '#f77448');
+                        if (r() > 0.47) aura(g, xx, yy, 6 * D, '#f77448');
                     }
             }
         }
@@ -225,6 +240,26 @@ function landscape(w, h, d, mode) {
     aura(g, 0, -64, 17, '#ffbe70');
     dot(g, 0, -64, 2, '#fff8cf');
     g.restore();
+    // Mirror strips of the skyline, offset with depth so the reflections break up.
+    // Use a shallow copy instead of repeatedly copying the full-size canvas.
+    const band = hor * 0.4;
+    const coast = layer(w, band, d);
+    coast.drawImage(g.canvas, 0, (hor - band) * d, w * d, band * d, 0, 0, w, band);
+    const slip = random(6501);
+    for (let k = 0; k < band; k += 1.4) {
+        const z = k / band;
+        const shift = (slip() - 0.5) * (4 + z * 54);
+        const y = Math.max(0, band - k - 2);
+        g.globalAlpha = 0.66 * (1 - z) ** 1.5;
+        g.drawImage(coast.canvas, 0, y * d, w * d, 1.9 * d, shift, hor + 0.5 + k * 0.62, w, 1.45);
+    }
+    g.globalAlpha = 1;
+    g.save();
+    g.translate(moon, hor);
+    g.scale(0.65, 1.7);
+    g.globalAlpha = 0.68;
+    aura(g, 0, 1, R * 2.5, '#ffab68');
+    g.restore();
     // The broken reflection of moonlight and the lights on the quay.
     let glints = [];
     for (let i = 0; i < w * 0.84; i++) {
@@ -232,26 +267,37 @@ function landscape(w, h, d, mode) {
             z = pow(r(), 1.65),
             x = w * u,
             y = hor + (h - hor) * z;
-        const v = abs(x - moon) / (R * (0.51 + z * 4)),
-            gold = v < r() * 2.9 && z < 0.83;
+        const v = abs(x - moon) / (R * (0.43 + z * 1.68)),
+            gold = v < r() * 1.98 && z < 0.83;
         let light = abs(u - 0.244) < 0.024 || (u < 0.31 && r() > 0.8) || (u > 0.87 && r() > 0.7);
         let len = (r() + 0.15) * (3 + z * 37);
-        g.fillStyle = gold ? '#ffd7b05c' : light ? '#e69aac38' : '#28215442';
+        g.fillStyle = gold ? '#ffdda14d' : light ? '#e69aac38' : '#28215442';
         g.fillRect(x, y, len, 0.35 + z * 1.3);
         if (i % 6 === 0) glints.push([x, y, len, gold, r() * 7]);
     }
-    for (let i = 0; i < 240; i++) {
+    for (let i = 0; i < 360; i++) {
         let u = pow(r(), 2),
-            x = moon + (r() + r() - 1) * (R * (1.1 + u * 4.1)),
-            y = hor + u * (h - hor) * 0.79;
+            x = moon + (r() + r() - 1) * (R * (0.88 + u * 1.99)),
+            y = hor + u * (h - hor) * 0.7;
         g.globalAlpha = (1 - u) * (0.28 + r() * 0.65);
         g.fillStyle = r() > 0.55 ? '#ffedb5' : '#ffac75';
-        g.fillRect(x, y, (r() + 0.08) * (9 + u * 32), 0.6 + u * 1.5);
+        g.fillRect(x, y, (r() + 0.04) * (7 + u * 24), (0.45 + u) * (0.48 + r()));
     }
     g.globalAlpha = 1;
+    // A stippled wash breaks up the bands of colour on large displays.
+    const grain = layer(144, 144, 1);
+    const pixels = grain.createImageData(144, 144);
+    for (let k = 0; k < pixels.data.length; k += 4) {
+        const value = slip() < 0.5 ? 0 : 255;
+        pixels.data[k] = pixels.data[k + 1] = pixels.data[k + 2] = value;
+        pixels.data[k + 3] = Math.floor(slip() * 9);
+    }
+    grain.putImageData(pixels, 0, 0);
+    g.fillStyle = g.createPattern(grain.canvas, 'repeat');
+    g.fillRect(0, 0, w, h);
     // Shade only the perimeter for legibility.
-    g.fillStyle = grad(g, 0, h * 0.25, '#080d27ac', '#080d2700');
-    g.fillRect(0, 0, w, h * 0.25);
+    g.fillStyle = grad(g, 0, hor * 0.76, '#060d21ac', '#1014315a', '#1a0b3800');
+    g.fillRect(0, 0, w, hor * 0.76);
     g.fillStyle = grad(g, h * 0.64, h, '#070e2400', '#070e24e8');
     g.fillRect(0, h * 0.64, w, h * 0.36);
     return (c, t) => {

@@ -41,3 +41,18 @@ test('lamps stay reachable on phones, landscape and desktop as a catalogue grows
         }
     }
 });
+
+test('rotating back restores the same 20 lights with distinct tap regions', () => {
+    for (const [width, height] of [[302, 509], [375, 793], [550, 261], [826, 331], [1198, 729]]) {
+        const grid = layout(width, height, 20);
+        assert.equal(grid.length, 20);
+        layout(height, width, 20);
+        assert.deepEqual(layout(width, height, 20), grid);
+        for (const [i, p] of grid.entries()) {
+            for (const other of grid.slice(0, i)) {
+                const gap = Math.max(Math.abs(p.x - other.x), Math.abs(p.y - other.y));
+                assert.ok(gap >= (p.size + other.size) / 2 - 1e-6);
+            }
+        }
+    }
+});

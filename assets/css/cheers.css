@@ -33,7 +33,11 @@
     .cheer-invite button:hover { background: #ffffff14; }
     #cheer-letter .cheer-send:not(:disabled):hover { background-color:#2d4064; }
 }
+@media (max-width:555px) {
+    .sea .cheer-ask { display: none; }
+}
 @media (max-width:359px) {
+    .sea .cheer-for { display: none; }
     .cheer-invite { font-size: 13px; }
     .cheer-invite .cheer-mail { width: 27px; }
     .cheer-invite .cheer-write { padding-inline: 9px; gap: 6px; }

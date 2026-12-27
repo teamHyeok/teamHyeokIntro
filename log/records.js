@@ -42,37 +42,91 @@ export function events({ snapshots, credits }) {
     return rows.sort((a, b) => b.date.localeCompare(a.date));
 }
 
-// Leave a clear strip for the ship, and avoid shrinking hit targets as new
-// projects accumulate. Split larger catalogues across consecutive pages.
+// Stable, irregular anchor points so replaying a day doesn't move earlier lights.
+// Follow a broad swell with a seeded best-candidate distribution.
+// If a narrow phone is too dense, use offset rows instead of smaller targets.
 export function layout(w, h, n) {
-    const wide = w > h * 1.36,
-        short = h < 355;
-    const x0 = w * 0.275,
-        x1 = w * 0.915;
-    const y0 = h * 0.52,
-        y1 = Math.min(h * 0.78, h - (h <= 400 ? 78 : h <= 580 ? 103 : 142));
-    const cols = Math.min(Math.max(3, Math.floor((x1 - x0) / 36) + 1), short ? 10 : wide ? 8 : w < 590 ? 5 : 7);
-    const rows = Math.max(1, Math.floor((y1 - y0) / 35) + 1);
-    const per = Math.min(n, cols * rows);
-    const nr = Math.ceil(per / cols);
-    const grid = [];
-    const dy = nr > 1 ? (y1 - y0) / (nr - 1) : 0;
-    const size = Math.min(52, Math.max(30, Math.min(dy || 50, (x1 - x0) / (cols - 1))));
-    for (let i = 0; i < per; i++) {
-        const row = Math.floor(i / cols),
-            j = i % cols,
-            count = Math.min(cols, per - row * cols);
-        let u = count === 1 ? 0.5 : (row % 2 ? count - 1 - j : j) / (count - 1);
-        if (count < cols * 0.6) u = 0.2 + u * 0.6;
-        let v = nr > 1 ? row / (nr - 1) : 0.42;
-        const x =
-            x0 +
-            (x1 - x0) * u +
-            Math.cos(i * 19.5) * Math.min(12, w * 0.012) +
-            (row % 2 ? 0.03 * w * (1 - 2 * u) : 0);
-        const y =
-            y0 + (y1 - y0) * v + (Math.sin(0.5 + i * 1.6) * 0.092 + Math.cos(u * 5.4 + row * 2) * 0.097) * dy;
-        grid.push({ x, y, s: Math.max(10, size * 0.385) * (0.78 + 0.36 * v), size });
+    const left = Math.max(26, w * 0.255);
+    const right = w - Math.max(24, w * 0.062);
+    const top = h * 0.53;
+    const bottom = Math.max(top, Math.min(h * 0.826, h - (h <= 570 ? 77 : 112)));
+    const width = right - left,
+        height = bottom - top;
+    const size = Math.min(n, 32);
+    if (!size) return [];
+    let seed = 201125;
+    function pick() {
+        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+        return seed / 4294967296;
     }
-    return grid;
+    const points = [];
+    // Keep the moon's central reflection clear on larger seas.
+    for (let i = 0; i < size; i++) {
+        let best = -1,
+            chosen;
+        for (let j = 0; j < 100; j++) {
+            const u = i ? pick() : 0.215,
+                v = i ? pick() : 0.5;
+            const swell = width > 480 ? 0.085 * (1 + Math.sin(19 * u + 2)) : 0;
+            const x = width * u,
+                y = height * (swell + v * (width > 480 ? 0.83 : 1));
+            let score = Infinity;
+            for (const p of points) {
+                const dx = p.x - x,
+                    dy = p.y - y;
+                score = Math.min(score, dx * dx + dy * dy * 1.34);
+            }
+            if (width > 480) {
+                if (Math.abs(x + left - w * 0.752) < w * 0.047) score *= 0.57;
+                score *= 0.74 + 0.26 * Math.sin(Math.PI * v);
+            }
+            if (score > best) {
+                best = score;
+                chosen = { x, y };
+            }
+            if (!i) break;
+        }
+        points.push(chosen);
+    }
+    // Protect the hit areas even in the short, wide view after rotation.
+    const clearance = (p, i) =>
+        points.reduce(
+            (gap, other, j) =>
+                i === j ? gap : Math.min(gap, Math.max(Math.abs(p.x - other.x), Math.abs(p.y - other.y))),
+            54,
+        );
+    if (points.some((p, i) => clearance(p, i) < 37)) {
+        const gap =
+            [46, 44, 42, 40, 38, 36, 34].find(
+                (g) => (Math.floor(width / g) + 1) * (Math.floor(height / g) + 1) >= size,
+            ) || 34;
+        const columns = Math.max(1, Math.floor(width / gap) + 1);
+        const rows = Math.min(Math.floor(height / gap) + 1, Math.ceil(size / columns));
+        let leftToPlace = Math.min(rows * columns, size);
+        points.length = 0;
+        for (let i = 0; i < rows; i++) {
+            const count = Math.ceil(leftToPlace / (rows - i));
+            const dx = width / Math.max(1, count - 1),
+                dy = height / Math.max(1, rows - 1);
+            for (let j = 0; j < count; j++) {
+                const x = count === 1 ? width * 0.5 : j * dx;
+                const y = rows === 1 ? height * 0.5 : i * dy;
+                points.push({
+                    x: Math.max(0, Math.min(width, x + (pick() - 0.5) * (dx - 32))),
+                    y: Math.max(0, Math.min(height, y + (pick() - 0.5) * 0.88 * (dy - 32))),
+                });
+            }
+            leftToPlace -= count;
+        }
+        // Interleave the rows so the first date doesn't start at a corner.
+        for (let i = points.length - 1; i > 0; i--) {
+            const j = Math.floor(pick() * (i + 1));
+            [points[i], points[j]] = [points[j], points[i]];
+        }
+    }
+    return points.map((p, i) => {
+        const depth = p.y / Math.max(1, height);
+        const s = Math.min(18, Math.max(12, w * 0.016)) * (0.64 + 0.46 * depth) * (0.96 + 0.13 * pick());
+        return { x: p.x + left, y: p.y + top, size: Math.max(32, Math.min(48, clearance(p, i))), s };
+    });
 }

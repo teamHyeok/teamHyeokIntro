@@ -111,10 +111,66 @@ void main(){
 
 const TRI = `#version 300 es
 out vec2 v; void main(){ vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2); v=p; gl_Position=vec4(p*2.-1.,.99999,1.); }`;
+// The curtains are evaluated for both the direct ray and the reflected ray.
+// Their lower edge is sharply folded, feathering into diffuse violet above.
+const WEATHER = `
+uniform vec4 uSkyEvent;
+uniform vec2 uAxis;
+uniform float uEventTime;
+vec3 aurora(vec3 d){
+  vec2 h=normalize(d.xz+vec2(.00001));
+  float x=atan(dot(h,vec2(uAxis.y,uAxis.x)),dot(h,vec2(uAxis.x,-uAxis.y)));
+  float t=uEventTime;
+  vec3 light=vec3(0.);
+  for(int i=0;i<2;i++){
+    float side=float(i), a=x+d.y*(side-.6)*.22;
+    float bend=sin(a*5.+t*.22+side*4.)+.43*sin(a*11.-t*.17+side);
+    float edge=.21+side*.11+.094*bend+.06*cos(a*2.-t*.28);
+    float y=d.y-edge;
+    float ribbon=smoothstep(-.024,.02,y)*exp(-max(y,0.)*8.);
+    // Whole noise periods around the dome keep the opposite bearing seamless.
+    float curtain=texture(uNoise,vec2(a*(5./6.283185)+side+.06*bend,t*.014+side)).a;
+    float thread=texture(uNoise,vec2(a*(19./6.283185)+.06*bend,t*.008+side)).b;
+    float rays=.2+.8*smoothstep(.15,.8,curtain+.25*thread);
+    vec3 teal=mix(vec3(.025,.93,.67),vec3(.02,.50,.98),side*.66);
+    vec3 hue=mix(teal,vec3(.67,.14,.91),smoothstep(.04,.28,y));
+    light+=hue*(ribbon+.38*exp(-abs(y)*24.))*rays*(1.-side*.34);
+  }
+  return light*smoothstep(.045,.12,d.y)*(1.-smoothstep(.71,.92,d.y));
+}
+`;
 const SKY = `#version 300 es
 precision highp float; in vec2 v; layout(location=0) out vec4 o0; layout(location=1) out vec4 o1;
 uniform mat4 uIVP; uniform vec3 uEye; uniform float uShoot, uMoonR;
-${COMMON}
+${COMMON}${WEATHER}
+uniform sampler2D uStarMap;
+uniform float uStarHeight;
+// Two sheared lattices furnish luminous streaks without a loop over sparks.
+float meteor(vec2 q, float t, float scale){
+  q=mat2(.84,.54,-.54,.84)*q;
+  q=q*scale-vec2(t*.77,0.);
+  vec2 tile=floor(q), p=fract(q);
+  float h=h21(tile);
+  p.y-=.1+.8*h;
+  float k=1.-p.x;
+  float mask=smoothstep(.01,.075,k)*(1.-smoothstep(.22,.76,k));
+  float core=1.-smoothstep(.00075,.004,abs(p.y));
+  float head=length(vec2(k-.07,p.y));
+  float glint=.9*exp(-head*68.)+.4*exp(-head*22.);
+  return (core*mask+glint)*smoothstep(.1,.21,h)*(1.-smoothstep(.5,.92,h));
+}
+vec3 starlight(vec3 d){
+  vec2 xz=vec2(uAxis.x,-uAxis.y);
+  vec2 r=vec2(uAxis.y,uAxis.x);
+  float front=dot(xz,d.xz);
+  vec2 sky=vec2(atan(dot(r,d.xz),front),asin(clamp(d.y,-1.,1.)));
+  float m=meteor(sky,uEventTime,1.65)+meteor(sky+.45,uEventTime*1.32,2.8)*.7;
+  // Angular sprite on the celestial sphere, held steady during camera pans.
+  vec2 uv=(sky-vec2(0.,uStarHeight))*vec2(2.44,-5.32)+.5;
+  float veil=smoothstep(1.,6.,uEventTime);
+  vec3 stars=texture(uStarMap,clamp(uv,.002,.998)).rgb*veil;
+  return vec3(.67,.88,1.04)*m*smoothstep(.11,.28,d.y)+stars*1.48;
+}
 void main(){
   vec4 w=uIVP*vec4(v*2.-1.,1.,1.); vec3 d=normalize(w.xyz/w.w-uEye); vec3 c=cloudbreak(d,skyGrad(d),0.); float g=0.;
   // stars and a river of light
@@ -125,6 +181,16 @@ void main(){
     if(r>(k==0?.9:.86)){ vec2 o=(vec2(h21(id+3.),h21(id+9.))-.5)*.6; f-=o; float tw=.65+.35*sin(uT*(1.+3.*h21(id))+r*90.), m=(k==0?.13:.12)*(.5+h21(id+17.)*.9), s=smoothstep(m,m*.4,length(f)); if(k==0&&h21(id+5.)>.72) s=max(s,smoothstep(.02,.0,abs(f.x*f.y)*6.)*smoothstep(.34,.0,length(f))); c+=nt*s*tw*mix(vec3(1.,.86,.8),vec3(.8,.9,1.),h21(id+21.))*(k==0?1.1:.65); g=max(g,nt*s*tw*.7); } }
   // shooting star
   if(uShoot>0.){ vec3 a=normalize(vec3(-.5,.62,-.8)), dir=normalize(vec3(.8,-.42,.1)); vec3 hd=normalize(a+dir*uShoot*.9); vec3 rel=d-hd; float al=dot(rel,-dir), ac=length(rel+dir*al); float s=smoothstep(.0035*(1.-al*2.6),0.,ac)*step(0.,al)*smoothstep(.36,0.,al)*sin(min(uShoot*1.,1.)*3.1416); c+=s*1.4; g=max(g,s); }
+  if(uSkyEvent.x>0.){
+    vec3 curtain=aurora(d)*uSkyEvent.x;
+    c+=curtain;
+    g=max(g,curtain.g*.65);
+  }
+  if(uSkyEvent.y>0.){
+    vec3 shower=starlight(d)*uSkyEvent.y;
+    c+=shower;
+    g=max(g,shower.b);
+  }
   // the moon: too big, on purpose
   float md=acos(clamp(dot(d,uL),-1.,1.)); vec3 r=normalize(cross(vec3(0,1,0),uL)), u=cross(uL,r); vec2 mq=vec2(dot(d,r),dot(d,u))/uMoonR;
   float disc=smoothstep(uMoonR+.0014,uMoonR-.0014,md); float cr=texture(uNoise,mq*.23+vec2(.31,.62)).r*.8+texture(uNoise,mq*.65).a*.20; float sea=smoothstep(.45,.49,cr)*.6+smoothstep(.55,.58,cr)*.4; vec3 mc=mix(uMoonCol*.974,mix(uMoonCol,uLow,.48),sea*.7);
@@ -134,9 +200,15 @@ void main(){
   float shaft=texture(uNoise,vec2(atan(mq.y,mq.x)*.795775,uT*.004)).a;
   c+=uMoonCol*(.115+.32*(shaft-.5))*halo*(1.-disc)*smoothstep(.03,.15,d.y);
   c=mix(c,mc,disc); g=max(g*(1.-disc),disc*.3);
-  vec4 cl=cloudAt(d,0.); c=mix(c,cl.rgb,cl.a); g*=1.-cl.a;
+  vec4 cl=cloudAt(d,0.);
+  cl.a*=1.-.79*max(uSkyEvent.x,uSkyEvent.y)*smoothstep(.10,.32,d.y);
+  c=mix(c,cl.rgb,cl.a); g*=1.-cl.a;
   // long thin veils low in the sky
   float az=atan(d.x,-d.z); vec4 st=texture(uNoise,vec2(az*.6+uT*.0012,d.y*7.)); float veil=smoothstep(.56,.68,st.r*.7+st.a*.36)*smoothstep(.02,.07,d.y)*smoothstep(.34,.12,d.y); c=mix(c,mix(horizon(d),uMoonCol,.3),veil*.34);
+  if(uSkyEvent.w>0.){
+    float beam=texture(uNoise,vec2(atan(mq.y,mq.x)*.63,uT*.0013)).a;
+    c+=vec3(1.,.63,.32)*uSkyEvent.w*beam*exp(-md*3.6)*.60;
+  }
   if(d.y<0.) c=horizon(d);
   o0=vec4(c,g); o1=vec4(.5,.5,0.,0.);
 }`;
@@ -150,10 +222,32 @@ vec3 wave(vec2 p){ // height, slopes
 const SEAV = `#version 300 es
 layout(location=0) in vec2 aP; uniform mat4 uVP; uniform vec3 uEye; uniform float uT; uniform vec4 uVort; ${WAVE}
 out vec3 vP; out vec3 vW;
-void main(){ vec2 p=aP+uEye.xz; float d=length(aP), k=exp(-d*.0032); vW=wave(p+uGo); float vr=clamp(1.-length(p-uVort.xy)/uVort.z,0.,1.); k*=1.-smoothstep(0.,.2,vr); vP=vec3(p.x,vW.x*k-uVort.w*pow(vr,1.7),p.y); vW*=k; gl_Position=uVP*vec4(vP,1.); }`;
+uniform vec4 uShip[3];
+uniform vec2 uBreaker;
+void main(){
+  vec2 p=aP+uEye.xz;
+  float d=length(aP), k=exp(-d*.0032);
+  vW=wave(p+uGo);
+  float vr=clamp(1.-length(p-uVort.xy)/uVort.z,0.,1.);
+  k*=1.-smoothstep(0.,.2,vr);
+  vP=vec3(p.x,vW.x*k-uVort.w*pow(vr,1.7),p.y);
+  vW*=k;
+  if(uBreaker.x>0.){
+    vec2 rel=p-uShip[0].xy, forward=-uShip[0].wz;
+    float across=dot(rel,vec2(-forward.y,forward.x));
+    float dz=dot(rel,forward)-uBreaker.y+.002*across*across;
+    float lift=uBreaker.x*5.8*exp(-dz*dz/64.)*(1.-smoothstep(55.,118.,abs(across)));
+    vP.y+=lift;
+    vW.yz-=forward*(lift*dz/32.);
+  }
+  gl_Position=uVP*vec4(vP,1.);
+}`;
 const SEAF = `#version 300 es
 precision highp float; in vec3 vP; in vec3 vW; layout(location=0) out vec4 o0; layout(location=1) out vec4 o1;
-${COMMON}${FOG}
+${COMMON}${FOG}${WEATHER}
+uniform vec2 uBreaker;
+uniform float uBio,uPodActive;
+uniform vec4 uPod[3];
 uniform vec2 uGo; uniform vec3 uSeaA, uSeaB, uSeaC; uniform vec4 uShip[3]; uniform vec4 uShipS[3]; uniform float uMoonR; uniform vec4 uWarm, uVort;
 void main(){
   vec2 q=vP.xz+uGo; vec3 D=vP-uEye; float dist=length(D); vec3 V=-D/dist; float near=exp(-dist*.02), midd=exp(-dist*.006);
@@ -162,6 +256,7 @@ void main(){
   vec3 N=normalize(vec3(-vW.y*1.6-g.x*.32,1.,-vW.z*1.6-g.y*.32));
   float fr=pow(1.-max(dot(N,V),0.),4.); fr=mix(fr,floor(fr*6.+.5)/6.,.55); fr=.06+.94*fr;
   vec3 R=reflect(-V,N); R.y=abs(R.y)+.015; R=normalize(R); vec3 sky=cloudbreak(R,skyGrad(R),1.8); vec4 cl=cloudAt(R,2.); sky=mix(sky,cl.rgb,cl.a*.75);
+  if(uSkyEvent.x>0.)sky+=aurora(R)*uSkyEvent.x*.87;
   float up=vW.x+A*.7-.35; vec3 body=mix(uSeaA,uSeaB,smoothstep(-.25,-.1,up)*.6+smoothstep(.18,.3,up)*.4); body=mix(body,uSeaC,smoothstep(.5,.62,up)*.55*near);
   vec3 c=mix(body,sky,clamp(fr,0.,.92));
   // the moon road, cut into hard flakes
@@ -250,6 +345,49 @@ void main(){
   spark=max(spark,plankton);
   c=mix(c,foam,froth); spark=max(spark*(1.-shadow),min(1.,gild+trail*.74));
 
+  if(uBio>0.){
+    // Drifting blooms light at the curl of a wave; the strongest emission
+    // comes from the whitewater disturbed by the hull and its stern wake.
+    float field=texture(uNoise,q*.0061+g*.026+vec2(uT*.002,0.)).a;
+    float spill=smoothstep(.39,.68,field+.15*crest);
+    float thread=1.-smoothstep(.01,.088,abs(A+.095*B-.58));
+    float foamLight=max(max(churn,trail),wake);
+    float pulse=smoothstep(.06,.29,thread*spill*crest);
+    float motes=texture(uNoise,q*.17+g*.017).b;
+    float bloom=spill*(.12+.52*thread+.35*crest)+.94*foamLight;
+    float biolight=clamp(bloom*uBio*(1.-smoothstep(73.,356.,dist)),0.,1.);
+    c=mix(c,vec3(.025,.39,.78),biolight*.68);
+    c+=vec3(.04,.70,.55)*biolight;
+    c+=vec3(.72,1.,.87)*biolight*smoothstep(.70,.88,motes);
+    spark=max(spark,biolight*(pulse+.52));
+  }
+  if(uPodActive>0.){
+    for(int j=0;j<3;j++){
+      vec4 wh=uPod[j];
+      if(wh.w<=0.)continue;
+      vec2 rel=(vP.xz-wh.xy)/wh.z;
+      float r=length(rel);
+      float foam=1.-smoothstep(.036,.24,abs(r-.75+.16*(A-.5)));
+      float light=wh.w*foam*(.34+.66*smoothstep(.31,.55,chips));
+      c+=light*vec3(.26,.71,.85);
+      spark=max(spark,light*.65);
+    }
+  }
+  if(uBreaker.x>0.){
+    vec2 rel=vP.xz-uShip[0].xy, forward=-uShip[0].wz;
+    float across=dot(rel,vec2(-forward.y,forward.x));
+    float dz=dot(rel,forward)-uBreaker.y+.002*across*across;
+    float crest=abs(dz+2.3*(B-.5)+.7*sin(across*1.53+uT));
+    float splash=(1.-smoothstep(.35,3.3,crest))*uBreaker.x*(1.-smoothstep(55.,118.,abs(across)));
+    float foam=splash*(.33+.67*smoothstep(.15,.62,1.-w1+chips-.53));
+    float veil=(1.-smoothstep(1.,12.,crest))*uBreaker.x*(1.-smoothstep(55.,118.,abs(across)));
+    float flakes=texture(uNoise,vec2(.06*across+.046*B,.11*dz-uT*.31)).a;
+    c+=vec3(.025,.43,.54)*veil*(.44+.56*flakes);
+    c+=vec3(.51,.82,.91)*veil*step(.66,flakes+.1*B);
+    c=mix(c,vec3(.15,.85,.98),splash);
+    c=mix(c,vec3(1.,1.,.97),smoothstep(.15,.73,foam));
+    spark=max(spark,foam);
+  }
   // the whirlpool: the sea wound into itself, darker and faster towards the middle
   vec2 vq=vP.xz-uVort.xy; float vr=length(vq)/uVort.z;
   if(vr<1.35){ float an=atan(vq.y,vq.x)/6.28318, lr=log(vr+.06), inn=smoothstep(1.3,.86,vr), lod=clamp(log2(dist*.012)+1.,0.,4.);
@@ -303,11 +441,38 @@ const SPRAYV = `#version 300 es
 layout(location=0) in vec4 aA;
 uniform mat4 uVP;
 uniform vec4 uHull;
+uniform vec2 uBreaker;
+uniform vec4 uSpout;
 uniform vec3 uEye;
 uniform float uT, uPx;
 out float vFade, vRoll;
 ${WAVE}
 void main(){
+  if(uBreaker.x>0.||uSpout.w>0.){
+    // One extra pass over the spray seeds when a crest or whale breaches.
+    float age=fract(aA.y+uT*(.91+.45*aA.z));
+    float height=mix(1.,7.,aA.w)*4.*age*(1.-age);
+    vec2 q;
+    float lift, strength;
+    if(uBreaker.x>0.){
+      float x=(aA.x-.5)*140.;
+      float z=uBreaker.y-.002*x*x-2.8*age+.58*sin(x*1.42+uT*3.);
+      q=uHull.xy+vec2(uHull.z,-uHull.w)*x-uHull.wz*z;
+      lift=5.8*uBreaker.x+height*.54;
+      strength=uBreaker.x;
+    }else{
+      float theta=aA.x*6.2832;
+      q=uSpout.xy+vec2(cos(theta),sin(theta))*uSpout.z*(.46+.55*age);
+      lift=height*.42;
+      strength=uSpout.w;
+    }
+    vec4 clip=uVP*vec4(q.x,wave(q+uGo).x+lift,q.y,1.);
+    gl_Position=clip;
+    gl_PointSize=clamp(uPx*(.042+.13*aA.z)/max(.2,clip.w),1.,16.);
+    vRoll=aA.z-.5;
+    vFade=strength*smoothstep(0.,.07,age)*(1.-smoothstep(.56,1.,age));
+    return;
+  }
   float side=aA.x<.5?-1.:1.;
   float stern=step(.64,aA.z);
   float speed=mix(2.6,5.4,aA.w);
@@ -361,6 +526,20 @@ void main(){
 }`;
 const ENDF = `#version 300 es
 precision highp float; in vec2 v; out vec4 o; uniform sampler2D uC, uB0, uB1, uB2; uniform vec2 uPx; uniform float uT, uFade; uniform vec3 uTopG, uFadeC;
+// Tilted rain sheets at two focal distances. Draw in pixels for consistent
+// droplet widths and aspect ratio across portrait and landscape views.
+uniform float uRain;
+float rain(vec2 p,float scale,float speed){
+  p.x+=p.y*.24;
+  p.y+=speed*uT;
+  p*=vec2(.061,.016)*scale;
+  float h=fract(73.93*sin(floor(p.x)*42.71));
+  p.y+=h;
+  vec2 q=fract(p);
+  float k=fract(44.63*sin(dot(floor(p),vec2(26.71,14.85))));
+  float x=abs(q.x-.1-.8*k);
+  return smoothstep(.65,.96,k)*(1.-smoothstep(.003,.063,x))*(1.-smoothstep(.0,.23,abs(q.y-.26-.35*h)));
+}
 vec3 L=vec3(.299,.587,.114);
 void main(){
   vec3 m=texture(uC,v).rgb, a=texture(uC,v+uPx*vec2(-1,-1)).rgb,b=texture(uC,v+uPx*vec2(1,-1)).rgb,c=texture(uC,v+uPx*vec2(-1,1)).rgb,d=texture(uC,v+uPx*vec2(1,1)).rgb;
@@ -372,6 +551,11 @@ void main(){
   }
   vec3 bl=texture(uB0,v).rgb*.5+texture(uB1,v).rgb*.6+texture(uB2,v).rgb*.75; x=1.-(1.-clamp(x,0.,1.))*(1.-clamp(bl*.62,0.,1.));
   float l=dot(x,L); x=mix(vec3(l),x,1.1); x=mix(x,x*x*(3.-2.*x),.34); x+=uTopG*.03*(1.-l);
+  if(uRain>0.){
+    vec2 p=gl_FragCoord.xy;
+    float drops=rain(p,.92,762.)+.65*rain(p+353.,1.62,611.);
+    x=mix(x,vec3(.73,.86,1.),min(.6,drops*.47)*uRain);
+  }
   vec2 q=v-.5; x*=1.-dot(q,q)*.42; float g=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5; x+=g*.012; x=mix(x,uFadeC,uFade); o=vec4(x,1.);
 }`;
 
@@ -594,7 +778,10 @@ export class Renderer {
     }
     draw(S) {
         this.size(); const g = this.g, { cam, pal } = S, w = this.w, h = this.h, near = .3, far = 4200, VP = M.mul(M.persp(cam.fov, w / h, near, far, cam.ox || 0, cam.oy || 0), M.look(cam.eye, V.add(cam.eye, cam.dir), cam.up || [0, 1, 0])); this.VP = VP;
-        const stormMix = this.storm === this.white ? 0 : 1;
+        const ev=S.omen, effects=ev?.sky || this.noWave, pod=ev?.whales;
+        const weather={uSkyEvent:effects,uAxis:ev?.axis || [0,1],uEventTime:ev?.age || 0};
+        const breaker=[ev?.breaker || 0, ev?.range || 0];
+        const stormMix = this.storm === this.white ? 0 : 1 - .81 * Math.max(...effects);
         const N = { tex: this.noise }, C = { tex: this.cloud }, sky = { uCloud: C, uNoise: N, uStorm: {tex:this.storm.t}, uStormMix:stormMix, uTop: pal.top, uMid: pal.mid, uLow: pal.low, uHorF: pal.horF, uHorB: pal.horB, uMoonCol: pal.moon, uL: pal.L, uT: S.t, uNight: pal.night, uEye: cam.eye, uGiant:S.giant, uFogK: pal.fog };
         g.disable(g.BLEND); g.disable(g.CULL_FACE); g.enable(g.DEPTH_TEST); g.depthFunc(g.LEQUAL); g.depthMask(true); g.bindFramebuffer(g.FRAMEBUFFER, this.fb.F); g.viewport(0, 0, w, h); g.clearDepth(1); g.clear(g.DEPTH_BUFFER_BIT);
         // things
@@ -623,8 +810,19 @@ export class Renderer {
             }
         }
         // sea, then the sky behind everything
-        const sp = this.use('sea', { ...sky, uVP: VP, uGo: S.go, uSea: pal.sea, uSeaA: pal.seaA, uSeaB: pal.seaB, uSeaC: pal.seaC, uMoonR: pal.moonR, uWarm: S.warm, uVort: S.vortex || [0, 0, 1, 0] }); g.uniform4fv(this.u(sp, 'uShip[0]'), S.ships); g.uniform4fv(this.u(sp, 'uShipS[0]'), S.shipSizes); g.bindVertexArray(this.seaVao); g.drawElements(g.TRIANGLES, this.seaN, g.UNSIGNED_INT, 0);
-        g.depthMask(false); this.use('sky', { ...sky, uIVP: M.inv(VP), uShoot: S.shoot || 0, uMoonR: pal.moonR }); this.full();
+        const sp = this.use('sea', {
+            ...sky, ...weather, uBio:ev?.bio || 0, uBreaker:breaker, uPodActive:pod?1:0,
+            uVP:VP, uGo:S.go, uSea:pal.sea, uSeaA:pal.seaA, uSeaB:pal.seaB, uSeaC:pal.seaC,
+            uMoonR:pal.moonR, uWarm:S.warm, uVort:S.vortex || [0,0,1,0]
+        });
+        if(pod)g.uniform4fv(this.u(sp,'uPod[0]'),ev.wakes);
+        g.uniform4fv(this.u(sp, 'uShip[0]'), S.ships); g.uniform4fv(this.u(sp, 'uShipS[0]'), S.shipSizes); g.bindVertexArray(this.seaVao); g.drawElements(g.TRIANGLES, this.seaN, g.UNSIGNED_INT, 0);
+        g.depthMask(false);
+        this.use('sky', {
+            ...sky, ...weather, uStarMap:{tex:(ev?.art || this.white).t}, uStarHeight:w>h ? .285 : .406,
+            uIVP:M.inv(VP), uShoot:S.shoot || 0, uMoonR:pal.moonR
+        });
+        this.full();
         // light, ghosts, petals
         g.bindFramebuffer(g.FRAMEBUFFER, this.fb.FC); g.enable(g.BLEND); g.blendFuncSeparate(g.SRC_ALPHA, g.ONE, g.ZERO, g.ONE);
         if (soft.length) {
@@ -632,12 +830,23 @@ export class Renderer {
             g.activeTexture(g.TEXTURE3);
             for (let i = 0; i < soft.length; i++) this.drawPart(soft[i], soft[i - 1]);
         }
-        g.blendFuncSeparate(g.SRC_ALPHA, g.ONE_MINUS_SRC_ALPHA, g.ONE, g.ONE); this.use('dot', { uVP: VP, uEye: cam.eye, uT: S.t, uGo: S.go, uPx: h / Math.tan(cam.fov / 2), uMoonCol: pal.moon, uLow: pal.low, uDotA: S.dots ?? 1 }); g.bindVertexArray(this.dotVao); g.drawArrays(g.POINTS, 0, this.dotN);
-        if (!S.still && S.spray!==false && Math.hypot(cam.eye[0]-S.ships[0],cam.eye[2]-S.ships[1]) < 156) {
-            this.use('spray', {uVP: VP, uEye: cam.eye, uT:S.t, uPx:h / Math.tan(cam.fov/2),
-                uGo:S.go, uSea:pal.sea, uHull:S.ships.slice(0,4)});
+        g.blendFuncSeparate(g.SRC_ALPHA, g.ONE_MINUS_SRC_ALPHA, g.ONE, g.ONE); this.use('dot', { uVP: VP, uEye: cam.eye, uT: S.t, uGo: S.go, uPx: h / Math.tan(cam.fov / 2), uMoonCol: pal.moon, uLow: pal.low, uDotA:(S.dots??1)*(1-effects[2]) }); g.bindVertexArray(this.dotVao); g.drawArrays(g.POINTS, 0, this.dotN);
+        const spray=S.spray!==false && Math.hypot(cam.eye[0]-S.ships[0],cam.eye[2]-S.ships[1]) < 156;
+        if (!S.still && (spray||breaker[0]>0||pod)) {
+            const drops=this.use('spray', {uVP:VP,uEye:cam.eye,uT:S.t,uPx:h/Math.tan(cam.fov/2),
+                uGo:S.go,uSea:pal.sea,uHull:S.ships.slice(0,4),uBreaker:[0,0],uSpout:this.noWave});
             g.bindVertexArray(this.dotVao);
-            g.drawArrays(g.POINTS,0,this.dotN);
+            if(spray)g.drawArrays(g.POINTS,0,this.dotN);
+            if(breaker[0]>0){
+                g.uniform2fv(this.u(drops,'uBreaker'),breaker);
+                g.drawArrays(g.POINTS,0,this.dotN);
+            }else if(pod){
+                for(let i=0;i<12;i+=4){
+                    if(ev.wakes[i+3]<.08)continue;
+                    g.uniform4fv(this.u(drops,'uSpout'),ev.wakes,i,4);
+                    g.drawArrays(g.POINTS,0,Math.floor(this.dotN*.4));
+                }
+            }
         }
         g.disable(g.BLEND); g.disable(g.DEPTH_TEST);
         // ink, glow, grade
@@ -646,6 +855,6 @@ export class Renderer {
             g.viewport(0, 0, b.w, b.h); g.bindFramebuffer(g.FRAMEBUFFER, b.fa); this.use('down', { uC: { tex: src }, uPx: [1.4 / sw * (i ? 1 : 1.4), 1.4 / sh * (i ? 1 : 1.4)], uFirst: i ? 0 : 1 }); this.full();
             for (let k = 0; k < 2; k++) { g.bindFramebuffer(g.FRAMEBUFFER, b.fb); this.use('blur', { uC: { tex: b.a }, uPx: [1.2 / b.w, 0] }); this.full(); g.bindFramebuffer(g.FRAMEBUFFER, b.fa); this.use('blur', { uC: { tex: b.b }, uPx: [0, 1.2 / b.h] }); this.full(); } src = b.a; sw = b.w; sh = b.h;
         });
-        g.bindFramebuffer(g.FRAMEBUFFER, null); g.viewport(0, 0, this.c.width, this.c.height); this.use('end', { uC: { tex: this.fb.ink }, uB0: { tex: this.bl[0].a }, uB1: { tex: this.bl[1].a }, uB2: { tex: this.bl[2].a }, uPx: [1 / w, 1 / h], uT: S.t, uTopG: pal.mid, uFade: S.fade || 0, uFadeC: S.fadeC || [1, 1, 1] }); this.full();
+        g.bindFramebuffer(g.FRAMEBUFFER, null); g.viewport(0, 0, this.c.width, this.c.height); this.use('end', { uRain:effects[2], uC: { tex: this.fb.ink }, uB0: { tex: this.bl[0].a }, uB1: { tex: this.bl[1].a }, uB2: { tex: this.bl[2].a }, uPx: [1 / w, 1 / h], uT: S.t, uTopG: pal.mid, uFade: S.fade || 0, uFadeC: S.fadeC || [1, 1, 1] }); this.full();
     }
 }
