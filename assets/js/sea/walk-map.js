@@ -71,6 +71,28 @@ export function townPlan(tier,apps){
     return {width,back,tier,arbors,shops,blocks,benches,places,trees,lamps,fountain,...paths(width,back,20,free,2)};
 }
 
+// Shop fronts are six metres across, but each handle is off centre. Keep
+// the whole shopfront usable up close. From the street, prefer the door
+// in the line of sight. A little margin avoids flicker while steering.
+export function doorInView(shops,player,previous){
+    const dx=Math.sin(player.yaw),forward=Math.cos(player.yaw);
+    let best=null,score=Infinity;
+    for(const s of shops){
+        if(!s.app)continue;
+        const keep=s===previous;
+        const front=(player.z-s.z)*s.face,reach=keep ? 7 : 6.4;
+        if(front<=0||front>reach||forward*s.face<(keep ? .04 : .12))continue;
+        const side=s.door.x-player.x;
+        const range=Math.hypot(side,front);
+        const aim=(side*dx+front*forward*s.face)/range;
+        const close=front<=(keep ? 4.8 : 4.31)&&Math.abs(player.x-s.x)<(keep ? 3.18 : 3);
+        if(!close&&(range>reach||aim<(keep ? .72 : .82)))continue;
+        const rank=(1-aim)*5+range*.38+Math.abs(player.x-s.x)*.16-(keep ? .38 : 0);
+        if(rank<score){best=s;score=rank;}
+    }
+    return best;
+}
+
 // Finer routing indoors for the narrow spaces between furniture.
 export function roomPlan(){
     const blocks=[];
