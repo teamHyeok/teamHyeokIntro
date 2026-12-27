@@ -1,40 +1,44 @@
-// Zoom ratios are logarithmic so a trackpad, a wheel and two fingers
-// encounter the same stop at the widest on-deck focal length.
+// The camera has two stable views on either side of the mast. Only the
+// animation may enter the gap between them, never a gesture's target.
 export const DECK_LIMIT=.89;
-const FOLLOW=.69;
+export const FOLLOW=.69;
 export function deckZoom(){
-    let pressure=0,last=0,stoppedAt=null,previous=0;
+    let pressure=0,last=0,stoppedAt=null,previous=0,direction=0,held=null;
     function reset(){
-        pressure=0;stoppedAt=null;previous=0;
+        pressure=0;stoppedAt=null;previous=0;direction=0;held=null;
     }
-    function move(current,delta,now){
+    function move(current,delta,now,pinch=null){
+        if(!delta)return current;
+        const sign=Math.sign(delta);
         const next=current*Math.exp(-delta);
         const gap=now-last;
         last=now;
-        if(delta<=0){
+        if(sign!==direction)reset();
+        const outward=sign>0;
+        if(outward ? current<=FOLLOW||next>DECK_LIMIT : current>=DECK_LIMIT||next<FOLLOW){
             reset();
-            // A small reverse gesture should take us all the way back on
-            // board, never leave the camera lodged inside the sail.
-            if(current<DECK_LIMIT&&next>FOLLOW+.026)return Math.max(DECK_LIMIT,Math.min(1,next));
             return next;
         }
-        if(current<DECK_LIMIT)return next;
-        if(next>DECK_LIMIT)return next;
+        const stop=outward?DECK_LIMIT:FOLLOW;
+        const amount=Math.abs(delta);
         if(stoppedAt===null){
             stoppedAt=now;
-            previous=delta;
-            return DECK_LIMIT;
+            held=pinch;
+            direction=sign;
+            previous=amount;
+            return stop;
         }
-        // Let a separate gesture through. A continuous roll has to push
-        // further, while a decaying inertial tail stays on deck.
-        if(gap<155){
-            if(delta>=previous*.98)pressure+=Math.min(.13,delta);
+        // Finger contact, not frame timing, defines one continuous pinch.
+        // Only a wheel has momentum that can continue after release.
+        const continuing=pinch?pinch===held:!held&&gap<155;
+        if(continuing){
+            if(pinch||amount>=previous*.98)pressure+=Math.min(.13,amount);
             else pressure*=.75;
-            previous=delta;
-            if(now-stoppedAt<115||pressure<.285)return DECK_LIMIT;
+            previous=amount;
+            if(now-stoppedAt<115||pressure<.285)return stop;
         }
         reset();
-        return FOLLOW;
+        return outward?FOLLOW:DECK_LIMIT;
     }
     return {move,reset};
 }

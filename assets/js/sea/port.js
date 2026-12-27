@@ -164,14 +164,21 @@ export function ports(box, apps) {
         panel.scrollTop = 0;
     }
     input.oninput = update;
+    const clearQuery = () => { input.value = ''; update(); input.focus({preventScroll:true}); };
     input.onkeydown = e => {
         if (e.isComposing) return;
-        if (e.key === 'Enter' || e.key === 'ArrowDown') {
+        if (e.key === 'Escape' && input.value) {
             e.preventDefault();
+            clearQuery();
+        } else if (e.key === 'Enter' || e.key === 'ArrowDown') {
+            e.preventDefault();
+            // A sticky search field can sit above the last row. Reveal
+            // the first result before passing keyboard focus to it.
+            panel.scrollTop = 0;
             (grid.querySelector('a:not([hidden])') || reset).focus({preventScroll:true});
         }
     };
-    clear.onclick = () => { input.value = ''; update(); input.focus({preventScroll:true}); };
+    clear.onclick = clearQuery;
     reset.onclick = () => { input.value = ''; selected = 0; update(); tabs.firstElementChild.focus({preventScroll:true}); };
     update();
 }

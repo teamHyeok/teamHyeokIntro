@@ -7,7 +7,6 @@ import { M, V, hex, circle } from './geom.js';
 
 const PI = Math.PI, TAU = PI * 2, lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const glow = (h, k = 1) => hex(h).map(v => v * (1 + k));
-let seed = 77; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647, rr = (a, b) => a + rnd() * (b - a);
 /** points along a smooth line through a few */
 const curve = (p, n = 14) => Array.from({ length: n + 1 }, (_, i) => { const x = i / n * (p.length - 1), k = Math.min(p.length - 2, Math.floor(x)), t = x - k, a = p[Math.max(0, k - 1)], b = p[k], c = p[k + 1], d = p[Math.min(p.length - 1, k + 2)]; return [0, 1, 2].map(j => .5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t * t * t)); });
 /** a blade standing on its hilt, tip up: two bevels, so the light splits along the ridge */
@@ -15,7 +14,9 @@ const blade = (b, L, w, { bend = 0, tip = .2, th = w * .2, a = '#e6e9fb', c = '#
 /** palm towards +z, fingers up; curl folds them forward */
 const hand = (b, s, z, curl, skin, claw) => { b.push().sc(z); b.col(skin).ball(0, .5, 0, .42, .5, .2, 14); const F = (x, y, l, r, lean, cu) => { const p = [[x, y, 0]]; let a = 0, q = p[0]; for (let i = 0; i < 3; i++) { a += cu * (i ? 1 : .5); const d = l * [.42, .33, .3][i]; q = [q[0] + lean * d, q[1] + Math.cos(a) * d, q[2] + Math.sin(a) * d]; p.push(q); } b.col(skin).tube(curve(p, 9), t => r * (1 - t * .3), 8); if (claw) { const e = p[3], g = V.norm(V.sub(p[3], p[2])); b.col(claw).tube([e, V.add(e, V.add(V.mul(g, r * 2.2), [0, 0, r * .8])), V.add(e, V.add(V.mul(g, r * 3.6), [0, 0, r * 2.6]))], t => r * .74 * (1 - t) + .004, 7); } }; [-.3, -.1, .1, .3].forEach((x, i) => F(x, .86, [.72, .86, .84, .66][i], .115, x * .7, curl)); F(-s * .36, .34, .7, .13, -s * 1.1, curl * .7); b.pop(); };
 
-export function buildCast({ add, mon }) {
+export function* buildCast({ add, mon }) {
+    let seed = 77;
+    const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647, rr = (a, b) => a + rnd() * (b - a);
     /* ================= life ================= */
     const gi = mon('giant', { pos: [-136, -26, -890], yaw: .17 }), INK = '#171130', PLATE = '#2b2058', PL2 = '#3a2b74', TRIM = '#d99a3c', BLOOD = '#b3182f', G = { on: gi, pick: 'giant', keep: .6 };
     // twelve swords for twelve hours, turning behind the head
@@ -76,6 +77,7 @@ export function buildCast({ add, mon }) {
     [-1, 1].forEach(s => add({ ...G, wave: [15, 3.2, 1.1, 1] }, b => { for (let i = 0; i < 6; i++) { const x = 66 + i * 17, L = rr(225, 280), w = rr(15, 21); b.col(i % 2 ? '#7d1230' : '#5a0f36').grid((u, v) => [s * (x + (u - .5) * w * (1 - Math.pow(v, 5)) + v * v * 46), 182 - i * 5 - v * L, -34 - v * 16 - i], 4, 16, { uv: (u, v) => [u + i * .3, v] }); } }));
     const embers = add({ ...G, keep: .8 }, b => { for (let i = 0; i < 90; i++) { const a = rr(0, TAU), r = rr(70, 235), q = rr(.7, 2.2); b.col(glow(i % 4 ? '#ff7a3a' : '#ffd27a', 1)).ball(Math.sin(a) * r, rr(0, 360), Math.cos(a) * r * .6 + 10, q, q * 1.5, q, 5); } }); embers.at = M.id();
 
+    yield;
     /* ================= the crowd that knows better ================= */
     const SN = mon('snobs', { pos: [-93, 0, -2], yaw: 1.55 }), S = { on: SN, pick: 'snobs', keep: .2 };
     add({ ...S }, b => {
@@ -105,6 +107,7 @@ export function buildCast({ add, mon }) {
         { x: 8.2, z: -.6, ry: -.36, o: { coat: '#1d1a2c', coat2: '#4a2f6e', legs: '#1d1a2c', shirt: '#d9c7f2', hair: '#e8c26a', look: -.35, L: [[-.33, 1.1, 0], [-.3, .88, .06]], Rr: [[.36, 1.14, .1], [.26, 1.27, .3]], head: b => { b.fuse(k => { k.ball(0, .22, -.035, .128, .11, .124, 14); for (let i = 0; i < 5; i++) k.tube(curve([[-.08 + i * .03, .285, .02], [-.03 + i * .03, .33, .08], [.04 + i * .024, .27, .12]], 6), t => .03 * (1 - t * .7), 7); }); }, extra: b => { b.col('#dfe9ff').cyl(.27, 1.27, .36, .035, .008, .035, 12).cyl(.27, 1.27, .36, .007, .12, .007, 6); b.col(glow('#ffd98a', .3)).lathe(.27, 1.38, .36, [[.004, 0], [.03, .04], [.034, .13]], 12); b.col('#e2b04a').tube([[.285, 1.25, .26], [.275, 1.26, .285]], .058, 10); } } }
     ].map((p, i) => { const q = add({ ...S, glow: .16 }, b => person(b, p.o)); q.at = M.mul(M.mul(M.t(p.x, 3.2, p.z + 1.4), M.ry(p.ry)), M.s(6.3, 6.3, 6.3)); q.i = i; q.mouth = [p.x, 15.6, p.z + 1.4]; return q; });
 
+    yield;
     /* ================= the root ================= */
     const RT = mon('root', { pos: [268, 0, -26], yaw: -1.47 }), Q = { on: RT, pick: 'root', keep: .3 }, VORT = { R: 88, depth: 30 };
     const SKIN = '#c98a6c', BARK = '#22131f', BARK2 = '#3a1c2c', DOWN = r => -VORT.depth * Math.pow(clamp(1 - r / VORT.R, 0, 1), 1.7);

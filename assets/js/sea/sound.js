@@ -25,6 +25,10 @@ const LIB = {
     latch: t => { noise(t,.005,.22,.093,'bandpass',1750,2.4,500);noise(t+.04,.01,.45,.16,'lowpass',480,.86,190);noise(t+.08,.1,.12,.29,'bandpass',740,9,1140); },
     step: t => { noise(t,.009,.19,.105,'lowpass',460,.6,100); noise(t+.018,.01,.031,.14,'bandpass',1700,.45,660); },
     plank: t => { noise(t,.005,.26,.19,'bandpass',230,2.4,135); noise(t+.012,.008,.065,.11,'lowpass',960); },
+    water: t => {
+        noise(t, .012, .10, .23, 'bandpass', 600, 1.6, 2300);
+        noise(t + .052, .042, .06, .43, 'lowpass', 1800, .9, 440);
+    },
     meow: t => { const o = ac.createOscillator(), b = ac.createBiquadFilter(), g = ac.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(440, t); o.frequency.linearRampToValueAtTime(700, t + .13); o.frequency.linearRampToValueAtTime(440, t + .5); b.type = 'bandpass'; b.Q.value = 3; b.frequency.setValueAtTime(900, t); b.frequency.linearRampToValueAtTime(1900, t + .16); b.frequency.linearRampToValueAtTime(700, t + .52); env(g, t, .06, .8, .5); o.connect(b); b.connect(g); g.connect(out); o.start(t); o.stop(t + .7); pluck(110, t + .62, .5, 2); },
     boot: t => { osc('square', 880, t, .003, .08, .1); noise(t + .15, .05, .1, .5, 'bandpass', 3000, 8); noise(t + 1.1, .5, .3, .5, 'bandpass', 500, 1, 4200); },
     strum: t => [82.4, 110, 146.8, 196, 246.9, 329.6].forEach((f, i) => { osc('triangle', f * 2, t + i * .045, .003, .2, 1.8); osc('sawtooth', f * 2, t + i * .045, .002, .03, .5); }),

@@ -1,4 +1,4 @@
-import { bearing, wrap } from './navigation.js?v=20270122';
+import { bearing, wrap } from './navigation.js?v=20270221';
 
 // Distort long stretches of open water so the chart stays readable on a phone.
 const width=340,height=238;
@@ -27,44 +27,70 @@ const icons={
     jelly:'M3 12a9 9 0 0 1 18 0ZM6 13q-3 4 0 7m4-8q-3 5 1 10m3-10q4 4 1 8m3-8q-2 4 2 7'
 };
 const star=(x,y,r)=>`<path fill="#ffe3aa" d="M${x-r} ${y}l${r*.76} -1 ${r*.24} -${r*1.4} 1 ${r*1.4} ${r-1} 1 -${r-1} 1 -1 ${r*1.4} -1 -${r*1.4}Z"/>`;
-function chartArt(boat,plans,visited,places){
-    const [px,py]=project(boat);
-    let x=px,y=py;
-    // Keep the controls stationary. Offset the heading arrow from its
-    // bearing line at close range so the landmark is still tappable.
-    for(const id in drawings){
-        const [cx,cy]=project(places[id]);
-        if(Math.abs(x-cx)<44&&Math.abs(y-cy)<48){
-            if(id==='giant')y=cy+48;
-            else if(id==='harbor')y=cy-51;
-            else x=cx+(id==='snobs'?49:-49);
-        }
+// Slide the ship only as far as it takes to clear the lettering and the
+// active stop. A thin tether still points to the actual position.
+function shipSpot(px,py,places,pin){
+    const avoid=Object.keys(drawings).map(id=>[...project(places[id]),51]);
+    if(pin)avoid.push([...pin,38]);
+    const xs=[px],ys=[py];
+    for(const [cx,cy,r] of avoid){
+        xs.push(cx-r,cx+r);ys.push(cy-r,cy+r);
     }
+    let best=Infinity,spot=[px,py];
+    for(const x of xs)for(const y of ys){
+        if(x<16||x>width-16||y<16||y>height-16)continue;
+        const d=(x-px)**2+(y-py)**2;
+        if(d>=best||avoid.some(([u,v,r])=>Math.abs(x-u)<r-.01&&Math.abs(y-v)<r-.01))continue;
+        best=d;spot=[x,y];
+    }
+    return spot;
+}
+function chartArt(boat,plans,visited,places,pin){
+    const [px,py]=project(boat),[x,y]=shipSpot(px,py,places,pin);
+    const active=boat.auto;
+    const nearRose=u=>Math.hypot(x-u,y-39)<40||pin&&Math.hypot(pin[0]-u,pin[1]-39)<46;
+    const [roseX,roseY]=!nearRose(38)?[38,39]:!nearRose(302)?[302,39]:[38,202];
     const waves=Array.from({length:16},(_,i)=>
         `<path d="M${(i*193+61)%315} ${(i*89+42)%214}q4-4 8 0t8 0t8 0"/>`).join('');
-    const arcs=Object.keys(drawings).map(id=>{
+    const arcs=Object.keys(drawings).filter(id=>id!==active?.key&&plans[id]).map(id=>{
         const points=plans[id].points.map(p=>project(p).join(',')).join(' ');
         return `<polyline points="${x},${y} ${points}" stroke="${visited.has(id)?'#89e4c0':'#ffd994'}" />`;
+    }).join('');
+    const bends=active?active.points.slice(0,-1).map(project):[];
+    const leg=active?[[x,y],...bends,pin||project(places[active.key])].join(' '):'';
+    const labels=Object.keys(drawings).map(id=>{
+        const [u,v]=project(places[id]);
+        return `<rect x="${u-32}" y="${v}" width="64" height="37" rx="6" fill="black"/>`;
     }).join('');
     return `<svg aria-hidden="true" viewBox="0 0 340 238" class="atlas-art" preserveAspectRatio="none">
         <defs>
           <pattern id="sea-grid" width="29" height="29" patternUnits="userSpaceOnUse"><path d="M0 29V0H29" stroke="#afccda" stroke-width=".7"/></pattern>
           <radialGradient id="sea-wash"><stop stop-color="#235774"/><stop offset="1" stop-color="#101e39"/></radialGradient>
+          <mask id="atlas-text" maskUnits="userSpaceOnUse" x="0" y="0" width="340" height="238">
+            <rect width="340" height="238" fill="white"/>${labels}
+          </mask>
         </defs>
         <path fill="url(#sea-wash)" d="M0 0h340v238H0z"/><path opacity=".18" fill="url(#sea-grid)" d="M0 0h340v238H0z"/>
         <g fill="none" stroke="#9dddea" opacity=".28" stroke-width="1">${waves}
            <circle cx="${x}" cy="${y}" r="52"/><circle cx="${x}" cy="${y}" r="93"/>
            <path d="M-6 72Q36 93 19 133T8 181T-6 214M-2 77Q29 90 15 130T5 180T-8 209M243-5Q275 36 314 38T349 66M241 0Q268 39 311 42T347 71"/>
         </g>
-        <g transform="translate(38 39)" stroke="#ddc492" stroke-width=".85" fill="none">
+        <g transform="translate(${roseX} ${roseY})" stroke="#ddc492" stroke-width=".85" fill="none">
           <circle r="17"/><circle r="21" stroke-dasharray="1 3"/>
           <path d="M0-22 4-4 21 0 4 4 0 22-4 4-21 0-4-4ZM-12-12 12 12m0-24-24 24"/>
           <path fill="#ffd695" d="M0-22V0l-4-4Z M21 0H0l4 4Z M0 22V0l4 4ZM-21 0H0l-4-4Z"/>
         </g>
-        <text fill="#ffdd99" x="38" y="14" text-anchor="middle" font-size="10" font-family="serif">N</text>
-        <g fill="none" stroke-dasharray="2 5" stroke-width="1.5" opacity=".7">${arcs}</g>
-        ${star(257,43,5)+star(269,52,2)+star(84,89,3)+star(223,186,3)+star(40,181,2)}
+        <text fill="#ffdd99" x="${roseX}" y="${roseY-25}" text-anchor="middle" font-size="10" font-family="serif">N</text>
+        ${(active?'':star(257,43,5)+star(269,52,2)+star(84,89,3))+star(223,186,3)+star(40,181,2)}
+        <g mask="url(#atlas-text)">
+        <g fill="none" stroke-dasharray="2 5" stroke-width="1.5" opacity="${active?.27:.7}">${arcs}</g>
         <path stroke="#98efde" stroke-width="1.25" d="M${px} ${py} L${x} ${y}"/>
+        ${active?`<g fill="none" stroke="#ffde90">
+          <polyline points="${leg}" opacity=".15" stroke-width="6"/>
+          <polyline class="atlas-leg" points="${leg}" stroke-width="2.2" stroke-dasharray="5 4"/>
+          ${bends.map(([a,b])=>`<circle cx="${a}" cy="${b}" r="3" fill="#132540" stroke-width="1.5"/>`).join('')}
+        </g>`:''}
+        </g>
         <g transform="translate(${x} ${y}) rotate(${boat.heading*180/Math.PI})">
           <circle r="13" fill="#76ebea" opacity=".17"/><circle r="10" stroke="#b5fff1" fill="#152a46"/>
           <path fill="#afffef" d="M0-8 6 6 0 3-6 6Z"/>
@@ -77,25 +103,37 @@ function button(text,fn){
     return b;
 }
 const stops=['frog','whale','jelly'];
+export function startMoonlight(sail){sail(stops[0],stops.slice(1));}
 const destinations=[...Object.keys(drawings),...Object.keys(icons)];
-export function mapControls(box,nav,places,name,touch,sail,release,visited,photo){
-    const {boat}=nav;
-    const plans=Object.fromEntries(destinations.map(id=>[id,nav.course(id)]));
+function place(b,[x,y]){
+    b.style.left=x/width*100+'%';
+    b.style.top=y/height*100+'%';
+    return b;
+}
+export function mapControls(box,nav,places,name,visited,{touch,sail,release,photo,chartSpeed,touring}){
+    const {boat}=nav,active=boat.auto;
+    const plans=Object.fromEntries(destinations.map(id=>[id,id===active?.key?active:nav.course(id)]));
+    const pin=active&&icons[active.key]?project(places[active.key]):null;
+    // The two ships sit just above the larger island labels.
+    if(pin&&active.key==='yusulga')pin[0]=61;
+    if(pin&&active.key==='frog')pin[1]=68;
     const map=document.createElement('div');
     map.className='atlas';
-    map.innerHTML=chartArt(boat,plans,visited,places);
+    map.innerHTML=chartArt(boat,plans,visited,places,pin);
     for(const [id,path] of Object.entries(drawings)){
-        const b=button('',()=>sail(id)),[x,y]=project(places[id]);
+        const b=place(button('',()=>sail(id)),project(places[id]));
         b.dataset.to=id;
-        b.style.left=x/width*100+'%';
-        b.style.top=y/height*100+'%';
         const label=id==='harbor'?'항구':name(id);
         b.innerHTML=`<svg aria-hidden="true" viewBox="-32 -23 64 46">${path}</svg><span>${label}</span>`;
         map.append(b);
     }
-    const tour=button('',()=>sail(stops[0],stops.slice(1)));
+    const leg=touring?stops.indexOf(active?.key):-1;
+    const tour=button('',()=>leg>=0?release():startMoonlight(sail));
     tour.className='atlas-tour';
-    tour.innerHTML='<span>달빛 유람</span><small>개구리 해적단 → 고래 → 해파리</small><b aria-hidden="true">›</b>';
+    const labels=['개구리 해적단','고래','해파리'];
+    const itinerary=labels.map((label,i)=>i===leg?`<strong>${label}</strong>`:label).join(' → ');
+    tour.innerHTML=`<span>${leg>=0?'유람 계속':'달빛 유람'}</span><small>${itinerary}</small><b aria-hidden="true">›</b>`;
+    if(leg>=0)tour.setAttribute('aria-label',`유람 계속하기, ${stops.length}곳 중 ${leg+1}번째, ${name(active.key)}`);
     const grid=document.createElement('div');
     grid.className='atlas-list';
     for(const id of Object.keys(icons)){
@@ -105,29 +143,53 @@ export function mapControls(box,nav,places,name,touch,sail,release,visited,photo
         grid.append(b);
     }
     for(const b of [...map.querySelectorAll('button'),...grid.children]){
-        const id=b.dataset.to,plan=plans[id],angle=wrap(bearing(boat,plan.points[0])-boat.heading);
-        const d=Math.round(plan.total),seen=visited.has(id);
+        const id=b.dataset.to,plan=plans[id];
+        if(!plan){b.disabled=true;b.append(' · 항로 없음');continue;}
+        const angle=wrap(bearing(boat,plan.points[0])-boat.heading);
+        const current=active===plan,seen=visited.has(id);
+        const d=current?Math.ceil(active.remaining):Math.round(plan.total);
+        if(current)b.setAttribute('aria-current','step');
         b.insertAdjacentHTML('beforeend',`<small><i aria-hidden="true" style="transform:rotate(${angle}rad)">↑</i> ${d} m</small>`);
         if(seen)b.insertAdjacentHTML('beforeend','<em aria-hidden="true">✓</em>');
-        b.setAttribute('aria-label',name(id)+', '+d+'미터'+(seen?', 다녀온 곳':'')+', 자동 항해');
+        b.setAttribute('aria-label',name(id)+', '+d+'미터'+(seen?', 다녀온 곳':'')+(current?', 항해 계속하기':', 자동 항해'));
+    }
+    if(pin){
+        const target=place(button('',release),pin);
+        target.className='atlas-pin';
+        target.setAttribute('aria-label',name(active.key)+' 항해 계속하기');
+        target.innerHTML=`<svg aria-hidden="true" viewBox="-10 -10 44 44">
+          <circle cx="12" cy="12" r="19" stroke-dasharray="1 5" stroke-width="1.25"/>
+          <circle cx="12" cy="12" r="15.5" fill="#192442" stroke-width="1.5"/>
+          <path d="${icons[active.key]}" stroke-width="2"/></svg>`;
+        map.append(target);
     }
     const throttle=document.createElement('div'),deck=document.createElement('div');
     throttle.className='atlas-speed';deck.className='atlas-deck';
+    throttle.setAttribute('role','group');
+    throttle.setAttribute('aria-label',active?'자동 항해를 끝내고 직접 조종':'항해 속도');
+    if(active)throttle.innerHTML='<span aria-hidden="true">직접 조종</span>';
     ['정지','순항','전속'].forEach((v,i)=>{
-        const b=button(v,()=>{
-            boat.throttle=i;
-            if(boat.auto)nav.stopRoute();
-            release();
-        });
-        b.setAttribute('aria-pressed',boat.throttle===i);
+        const b=button(v,()=>chartSpeed(i));
+        b.setAttribute('aria-pressed',!active&&boat.throttle===i);
         throttle.append(b);
     });
     for(const id of ['pc','board','guitar','tv','cat']){
-        const b=button(name(id),()=>{if(id==='cat')release();touch(id);});
+        const b=button(name(id),event=>{if(id==='cat')release();touch(id,event);});
         b.dataset.deck=id;deck.append(b);
     }
     const shoot=button('사진 찍기',photo);shoot.className='atlas-photo';deck.prepend(shoot);
     const describe=document.createElement('p');
-    describe.className='atlas-legend';describe.textContent='장소를 누르면 자동으로 항해해요';
+    describe.className='atlas-legend';
+    const status=leg>=0?`달빛 유람 ${leg+1}/${stops.length}`:'자동 항해';
+    describe.textContent=active?`${status} · ${name(active.key)}까지 ${Math.ceil(active.remaining)} m`:'장소를 누르면 자동으로 항해해요';
+    const title=box.querySelector('h2'),head=document.createElement('div');
+    head.className='atlas-heading';
+    title.replaceWith(head);head.append(title);
+    const found=destinations.filter(id=>visited.has(id)).length;
+    if(found){
+        const count=document.createElement('span');
+        count.textContent=found===destinations.length?'여덟 곳을 다녀왔어요':`다녀온 곳 ${found}/${destinations.length}`;
+        head.append(count);
+    }
     box.append(describe,map,tour,throttle,grid,deck);
 }

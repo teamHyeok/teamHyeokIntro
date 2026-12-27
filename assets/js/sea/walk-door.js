@@ -68,6 +68,10 @@ export function passage(R,world,player,sound,still,arrived){
     function dispose(){
         if(room){world.doors[shop.i](0,null);room.dispose();}
     }
-    return {start,step,draw,dispose,skip:()=>finish(change.entering),
+    function rebuild(renderer,town){
+        R=renderer;world=town;
+        if(room)room=buildRoom(R,room.app,shop.i);
+    }
+    return {start,step,draw,dispose,rebuild,setMotion:v=>{still=v;},skip:()=>finish(change.entering),
         get moving(){return !!change;},get room(){return room;},get shop(){return shop;}};
 }
