@@ -1,5 +1,5 @@
 import { sky, room } from './art.js';
-import { growth } from '../assets/js/sea/progress.js?v=1';
+import { catalogue, growth } from '../assets/js/sea/progress.js?v=2';
 
 const $ = selector => document.querySelector(selector);
 const frame = $('#frame');
@@ -112,12 +112,20 @@ function show(n) {
         return;
     }
     index=(n+projects.length)%projects.length;
+    if(collection.open){
+        for(const badge of rack.querySelectorAll('img[data-src]')){
+            badge.src=badge.dataset.src;
+            delete badge.dataset.src;
+        }
+    }
     const {image,name,developers,date,soon}=projects[index];
     $('.medallion').replaceChildren(image);
     $('#display h3').textContent=name;
     $('#stamp').textContent=[date && '홈 첫 등록 '+date.replaceAll('-','. '),soon && '출시 예정'].filter(Boolean).join(' · ');
     $('#author').textContent=developers.join(' · ');
     if(image.tagName==='IMG') {
+        // The framed work is visible even while the collection is closed.
+        if(!image.src)image.src=image.dataset.src;
         portrait=image;
         if(image.complete) decorate();
         else image.addEventListener('load',decorate,{once:true});
@@ -132,11 +140,7 @@ function show(n) {
     }
 }
 async function gather() {
-    let archive;
-    try {
-        const response=await fetch('../assets/data/voyage-log.json',{cache:'no-cache'});
-        if(response.ok) archive=await response.json();
-    } catch { /* The local catalogue still works without the timeline. */ }
+    const archive=await catalogue;
     const dates=new Map();
     for(const snapshot of archive?.snapshots || []) {
         for(const slug of snapshot.apps) if(!dates.has(slug)) dates.set(slug,snapshot.date);
@@ -150,7 +154,8 @@ async function gather() {
         const image=document.createElement(app?.icon ? 'img' : 'span');
         if (app?.icon) {
             image.alt='';
-            image.src='../'+app.icon;
+            image.decoding='async';
+            image.dataset.src='../'+app.icon;
         } else image.textContent=name.charAt(0);
         return {
             image,name,date:dates.get(slug),
@@ -162,7 +167,7 @@ async function gather() {
         const b=document.createElement('button');
         b.setAttribute('aria-label',item.name);
         b.append(item.image.cloneNode());
-        if(!item.image.src) b.textContent=item.name.charAt(0);
+        if(item.image.tagName!=='IMG') b.textContent=item.name.charAt(0);
         b.onclick=()=>show(n);
         rack.append(b);
     }
@@ -181,4 +186,6 @@ collection.addEventListener('keydown',e=>{
     show(index+(e.key==='ArrowLeft'?-1:1));
     if(rack.contains(document.activeElement)) rack.children[index]?.focus({preventScroll:true});
 });
-gather();
+// The parent reveals the room at load. Never make it wait for the artwork.
+if(document.readyState==='complete')gather();
+else addEventListener('load',gather,{once:true});

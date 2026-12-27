@@ -19,6 +19,8 @@ async function read(name) {
     return res.json();
 }
 const empty={products:0,crew:0,years:0,firstSale:false,audienceTier:0};
+export const catalogue = typeof document==='undefined' ? Promise.resolve(null) :
+    read('voyage-log').catch(()=>null);
 export const growth = typeof document==='undefined' ? Promise.resolve(empty) :
-    Promise.all([read('voyage-log'),read('keepsakes').catch(()=>({}))])
-        .then(([log,settings])=>commemorations(log,settings)).catch(()=>empty);
+    Promise.all([catalogue,read('keepsakes').catch(()=>({}))])
+        .then(([log,settings])=>log?commemorations(log,settings):empty).catch(()=>empty);
