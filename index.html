@@ -49,7 +49,7 @@
                 document.documentElement.classList.add('sea-on');
                 var voyage = document.createElement('link');
                 voyage.rel = 'modulepreload';
-                voyage.href = 'assets/js/sea/sea.js?v=city2';
+                voyage.href = 'assets/js/sea/sea.js?v=port8';
                 document.head.appendChild(voyage);
                 ['storm-petrel', 'cloudbreak'].forEach(function (art) {
                     var hint = document.createElement('link');
@@ -71,7 +71,7 @@
     <link rel="preload" as="font" type="font/woff2" href="assets/fonts/GmarketSansBold.woff2" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap">
     <link rel="stylesheet" href="assets/css/main.css?v=20261224">
-    <link rel="stylesheet" href="assets/css/sea.css?v=city1">
+    <link rel="stylesheet" href="assets/css/sea.css?v=port8">
     <link rel="stylesheet" href="assets/css/atlas.css?v=20270122">
     <link rel="stylesheet" href="assets/css/directory.css?v=mem1">
     <link rel="stylesheet" href="assets/css/port.css?v=20270122">
@@ -112,6 +112,26 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5q5-2 9 1 4-3 9-1v15q-5-2-9 1-4-3-9-1ZM12 6v15M6 9h3m-3 4h3m6 2h3"/><path d="m17 7 .8 2.1L20 10l-2.2.8L17 13l-.8-2.2L14 10l2.2-.9Z" fill="currentColor" stroke="none"/></svg><span>항해일지</span>
         </a>
         </div>
+        <dialog class="harbor-guide" id="harbor-guide" aria-labelledby="harbor-guide-title">
+            <header>
+                <div>
+                    <p>현재 항구</p>
+                    <h2 id="harbor-guide-title"></h2>
+                </div>
+                <button type="button" aria-label="단계 기준 닫기" autofocus>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg>
+                </button>
+            </header>
+            <section>
+                <div class="harbor-method">
+                    <h3>항구는 어떻게 자라나요?</h3>
+                    <p>작품마다 <strong>iOS 28일 활성 사용자 수</strong>, <strong>30일 고유 방문 수</strong>, <strong>전체 회원 수</strong> 중 가장 큰 값 하나를 골라 더해요.</p>
+                    <p>같은 사람도 작품이나 기기에 따라 여러 번 집계될 수 있어요. 항해일지를 갱신할 때 달성한 최고 단계를 유지해요.</p>
+                </div>
+                <div class="harbor-scale"><b>단계별 미리보기</b><span>이용 규모 합계</span></div>
+                <ol start="0"></ol>
+            </section>
+        </dialog>
         <button class="harbor-title" type="button" aria-expanded="false" aria-controls="harbor-stages">
             <span aria-live="polite"></span><small>단계 비교</small>
         </button>
@@ -594,7 +614,7 @@
         // the voyage and the list page never run at the same time
         if (window.thSea) {
             document.querySelector('.page-frame').inert = true;
-            import('./assets/js/sea/sea.js?v=city2').then(function (m) { return m.start(); }).catch(function (e) {
+            import('./assets/js/sea/sea.js?v=port8').then(function (m) { return m.start(); }).catch(function (e) {
                 console.error(e); location.hash = 'list';
             });
         } else {

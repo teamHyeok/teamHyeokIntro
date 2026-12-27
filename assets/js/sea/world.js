@@ -5,9 +5,9 @@
  * Metres. We sail towards -z; the harbour is at +z. Colours above 1 glow.
  */
 import { Builder, M, V, hex, rrect, circle } from './geom.js';
-import { rigPetrel, planks } from './petrel.js?v=city1';
-import { memories, plots } from './memories.js?v=city1';
-import { buildHarbor } from './harbor.js?v=city1';
+import { rigPetrel, planks } from './petrel.js?v=port8';
+import { memories, plots } from './memories.js?v=port8';
+import { buildHarbor } from './harbor.js?v=port8';
 import { buildCast } from './cast.js?v=20261229';
 
 const PI = Math.PI, TAU = PI * 2;

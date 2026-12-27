@@ -1,6 +1,10 @@
 // Along the southern coast, +x is the left side of the arrival view.
 // Static buildings are batched by district. Only the mill and wheel turn.
 import { M } from './geom.js';
+import { stages as ports } from './stages.js?v=8';
+export { ports };
+import { gates } from './gates.js?v=1';
+import { skyport, airship } from './skyport.js?v=1';
 import { citadel } from './citadel.js?v=1';
 import { shipyards } from './shipyards.js?v=1';
 
@@ -10,15 +14,6 @@ const roof=['#ae3836','#254470','#286467','#d46343','#3c4269','#6b3547'];
 const plaster=['#e6a87c','#efcc92','#ffe3b8','#af7371','#f4c0a3','#ce8172','#92b3b9'];
 const tile='#224563', ink='#362940', cream='#ffdeaa', brass='#d79a55', pine='#1b5651';
 const fire=[2.15,1.27,.32], glow=[2.1,1.66,.79], teal='#1a777c';
-export const ports = [
-    {name:'작은 어촌', span:112, height:27, boats:2},
-    {name:'등대 마을', span:184, height:43, boats:3},
-    {name:'언덕 항구', span:316, height:77, boats:4},
-    {name:'무역항', span:412, height:97, boats:5},
-    {name:'항구 도시', span:526, height:132, boats:7},
-    {name:'해상 수도', span:706, height:166, boats:7}
-];
-
 function light(b,x,y,z,r=.5) {
     b.col(brass).cyl(x,y,z,r*1.35,r*.6,r*1.35,6);
     b.col(glow).cyl(x,y+r*.6,z,r,r*2,r,6);
@@ -403,11 +398,13 @@ function wheel(b) {
 export function buildHarbor(add,tier,hz,spots){
     let seed=217;
     const rand=()=> (seed=seed*16807%2147483647)/2147483647;
+    // Preserve the capital's full coast as the core of both outer expansions.
+    const core=min(tier,5);
     const build=(fn,keep=.56)=>add({pick:'harbor',keep},fn);
     let millAt,lightAt;
     build(b=>{
         if(tier<2)millAt=fishingBay(b,rand,tier,hz,spots);
-        else oldTown(b,rand,tier,hz,spots);
+        else oldTown(b,rand,core,hz,spots);
         if(tier>=1){
             const x=tier===1?-79:tier===2?-132:-150;
             const z=tier===1?hz:hz-22;
@@ -424,11 +421,15 @@ export function buildHarbor(add,tier,hz,spots){
     });
     if(tier>=3){
         for(const side of [-1,1]){
-            build(b=>district(b,rand,tier,hz,side),.36);
-            if(tier===5)build(b=>viaduct(b,side,hz));
+            build(b=>district(b,rand,core,hz,side),.36);
+            if(tier>=5)build(b=>viaduct(b,side,hz));
+            if(tier>=6)build(b=>gates(b,tier,hz,side),.72);
+            if(tier>=7)build(b=>skyport(b,hz,side),.74);
         }
         build(b=>shipyards(b,tier,hz),.7);
     }
+    const flights=tier>=7?[[-76,207,52,1],[310,156,64,.85],[-307,139,55,.7]]
+        .map(([x,y,z,k])=>({craft:build(airship,.82),x,y,z:hz+z,k})):null;
     const wheelAt=[-91,39,hz+29];
     if(tier>=4)build(b=>{
         const [x,y,z]=wheelAt;
@@ -445,6 +446,13 @@ export function buildHarbor(add,tier,hz,spots){
     return {
         ...ports[tier],tier,
         step(t,still){
+            if(flights)for(const {craft,x,y,z,k} of flights){
+                const phase=still?0:t*.12+x;
+                const roll=still?0:sin(phase*.71)*.035;
+                const heading=(x>0?PI:0)+.23;
+                craft.m=M.mul(M.t(x+sin(phase)*19,y+sin(phase*1.7)*3,z),
+                    M.mul(M.ry(heading),M.mul(M.rz(roll),M.s(k,k,k))));
+            }
             if(spinning)spinning.m=M.mul(M.t(...pivot),M.rz(still?.26:t*(tier===1?.38:.055)));
             if(beam)beam.m=M.mul(beam.base,M.ry(still?.5:t*.32));
         }

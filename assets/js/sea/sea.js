@@ -4,13 +4,14 @@
  */
 import { deckZoom, DECK_LIMIT } from './zoom.js?v=20270122';
 import { Renderer } from './render.js?v=city1';
-import { harborFrame, ports as stages } from './harbor.js?v=city1';
+import { threshold, stages } from './stages.js?v=8';
+import { harborFrame } from './harbor.js?v=port8';
 import { crossing, sternView } from './passage.js?v=1';
 import { encounters } from './omens.js?v=1';
 import { M, V } from './geom.js';
 import { PALETTES } from './sky.js?v=20270122';
-import { buildWorld } from './world.js?v=city1';
-import { harborTier } from './progress.js?v=city1';
+import { buildWorld } from './world.js?v=port8';
+import { harborTier } from './progress.js?v=port8';
 import { sound } from './sound.js?v=mem1';
 import { chart, voyage, bearing } from './navigation.js?v=20270122';
 import { wildlife } from './wildlife.js?v=20270122';
@@ -99,7 +100,62 @@ function deck(){
 }
 const harborZoom=$('.harbor-wide'),harborList=$('.harbor-open');
 const stageTitle=$('.harbor-title'),stagePicker=$('#harbor-stages');
+const guide=$('.harbor-guide');
 let coast=null,comparison=null,preview=null;
+function closeGuide(event,selecting=false){
+    guide.close();
+    if(event?.type==='popstate'){
+        if(state==='focus'||boat.auto)remember();
+    }else if(!selecting&&state==='free'&&!boat.auto)unwind();
+    last=performance.now();
+    if(!document.hidden&&!writing){cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);}
+}
+function bindGuide(){
+    const {tier,name}=W.harbor;
+    const info=el('button','harbor-info');
+    info.type='button';
+    info.setAttribute('aria-label','현재 항구 '+tier+'단계 · '+name+' · 단계 기준 보기');
+    info.setAttribute('aria-haspopup','dialog');
+    info.setAttribute('aria-controls',guide.id);
+    info.innerHTML='<span><b>항구 </b>'+tier+'단계</span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 11v6m0-10v.4"/></svg>';
+    $('.sea__bar').append(info);
+    guide.querySelector('h2').textContent=tier+'단계 · '+name;
+    stages.forEach((stage,i)=>{
+        const row=el('li'),button=el('button');
+        button.type='button';
+        const label=el('div','harbor-reward');
+        label.append(el('b','',stage.name));
+        button.append(el('span','',i+'단계'),label);
+        if(tier===i){
+            button.setAttribute('aria-current','true');
+            label.append(el('small','','현재'));
+        }
+        label.append(el('span','',stage.detail));
+        button.append(el('span','harbor-limit',threshold(i)));
+        button.onclick=()=>{
+            closeGuide(null,true);
+            if(focus!=='harbor')touch('harbor');
+            if(!comparison)stageTitle.click();
+            compareTier(i);
+            stagePicker.children[i].focus({preventScroll:true});
+        };
+        row.append(button);
+        guide.querySelector('ol').append(row);
+    });
+    info.onclick=()=>{
+        hot=0;hideTip();helm.reset();silence();remember();
+        cancelAnimationFrame(raf);
+        guide.showModal();
+        guide.scrollTop=0;
+    };
+    guide.querySelector('header button').onclick=release;
+    guide.oncancel=e=>{e.preventDefault();release();};
+    guide.onclick=e=>{
+        if(e.target!==guide)return;
+        const r=guide.getBoundingClientRect();
+        if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)release();
+    };
+}
 function labelHarbor(){
     const {tier,name}=preview?.harbor??W.harbor;
     stageTitle.querySelector('span').textContent=(preview?'미리보기  ·  ':'')+tier+'단계  ·  '+name;
@@ -329,6 +385,7 @@ function clearScene(){
     $('.sea__hint').classList.remove('is-on');
 }
 function release(event){
+    if(guide.open)return closeGuide(event);
     if(browser.active)return dismissDirectory(event);
     if(state==='intro')return;
     if(photo.view)return endPhoto(event);
@@ -587,7 +644,7 @@ function bind(){
     };
     canvas.onpointerleave=()=>{hot=0;hideTip();canvas.style.cursor='grab';};
     root.addEventListener('wheel',e=>{
-        if(browser.active||!panel.hidden||state==='intro')return;
+        if(guide.open||browser.active||!panel.hidden||state==='intro')return;
         e.preventDefault();
         hideTip();hot=0;
         const pixels=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?innerHeight:1);
@@ -610,7 +667,7 @@ function bind(){
         if(e.shiftKey&&e.target===first){e.preventDefault();last.focus();}
         else if(!e.shiftKey&&e.target===last){e.preventDefault();first.focus();}
     });
-    bindComparison();
+    bindComparison();bindGuide();
     harborList.onclick=openHarbor;
     harborZoom.onclick=()=>{
         if(!coast)return;
@@ -816,8 +873,7 @@ function draw(){
 }
 let slow=16.7,n=0,raf=0,resizeAfter=0;
 function loop(ms){
-    if(writing)return;
-    if(document.hidden||browser.active)return;
+    if(writing||guide.open||document.hidden||browser.active)return;
     const raw=ms-last,dt=clamp(raw/1000,0,.066);
     // Read the completed pick buffer just once when the pointer settles.
     // Taps and clicks always use keyAt immediately.
@@ -848,7 +904,7 @@ export async function start(){
     // Pages embeds the stage from this release's keepsakes file. A local
     // checkout can still load that file directly without a build step.
     const stage=root.dataset.harborTier;
-    const rank=/^[0-5]$/.test(stage)?Number(stage):harborTier();
+    const rank=/^\d+$/.test(stage)&&stages[Number(stage)]?Number(stage):harborTier();
     const [tier]=await Promise.all([rank,Promise.race([fonts,new Promise(r=>setTimeout(r,600))])]);
     W=buildWorld(R,LIST,tier);W.shot.hide=true;
     W.mainSail=W.parts.find(p=>p.on===W.me&&p.cloth===2);
@@ -867,9 +923,9 @@ export async function start(){
         paint:()=>{step(0);draw();}
     });
     helm=controls(root,boat,{
-        photo:takePhoto,camera:()=>photo.view,canShoot:()=>panel.hidden,
+        photo:takePhoto,camera:()=>photo.view,canShoot:()=>panel.hidden&&!guide.open,
         name,touch,skip,release,takeOver,center,help,sky:nextSky,
-        enabled:()=>state==='free'&&!browser.active,
+        enabled:()=>state==='free'&&!browser.active&&!guide.open,
         audible:()=>sound.on,
         sound:()=>{
             sound.unlock();sound.set(!sound.on);

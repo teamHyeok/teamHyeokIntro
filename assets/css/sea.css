@@ -417,3 +417,112 @@
     .sea.is-harbor:not(.is-focus,.is-camera) .harbor-title { top:var(--top); font-size:13px; padding:0 7px; gap:5px; }
     .sea.is-harbor .harbor-title small { font-size:12px; }
 }
+
+/* The gold information button always names the earned stage, even in previews. */
+.sea .sea__bar .harbor-info {
+    display:none; gap:7px; padding:0 10px 0 15px; font-size:14px;
+    color:#21182a; border:1px solid #ffe7af; background:linear-gradient(135deg,#fff2cb,#ffca76);
+    box-shadow:0 3px 15px #170c3760;
+}
+.sea .harbor-info svg { width:23px; height:23px; stroke-width:2.2; }
+.sea.is-harbor:not(.is-focus) .sea__bar .harbor-info,
+.sea.is-free:not(:has(.sea-route:not([hidden]))) .sea__bar .harbor-info { display:flex; }
+.sea .harbor-info:hover { filter:brightness(1.1); }
+.sea .harbor-info b { font-weight:inherit; }
+.sea.is-harbor:not(.is-comparing) .harbor-info span { display:none; }
+.sea.is-harbor:not(.is-comparing) .sea__bar .harbor-info { padding:0; width:44px; }
+.sea.is-harbor:not(.is-comparing) .harbor-info svg { width:25px; height:25px; }
+
+.sea .harbor-guide {
+    position:fixed; inset:0; margin:auto; box-sizing:border-box;
+    width:min(422px,100vw - 24px); max-height:calc(100dvh - max(30px,env(safe-area-inset-top)) - env(safe-area-inset-bottom));
+    overflow:auto; overscroll-behavior:contain; padding:0; color:#fff6df; color-scheme:dark;
+    border:1px solid #f7daad50; border-radius:24px; background:#13172f;
+    box-shadow:0 20px 90px #08092388; font:500 14px/1.5 var(--font-sans);
+    text-align:left; word-break:keep-all; user-select:text;
+}
+.harbor-guide::backdrop { background:#060b24a3; }
+.harbor-guide header {
+    display:flex; align-items:center; justify-content:space-between; gap:8px;
+    padding:19px 13px 17px 24px; position:sticky; top:0; z-index:1;
+    border-bottom:1px solid #ffde9a40;
+    background:radial-gradient(ellipse at 88% 160%,#ad6057,transparent 67%),linear-gradient(115deg,#202752,#483359);
+}
+.harbor-guide :is(p,h2,h3,ol) { margin:0; padding:0; }
+.harbor-guide header p { color:#ffdc92; font-size:13px; font-weight:700; }
+.harbor-guide h2 { font:700 23px/1.35 var(--title); margin-top:4px; color:inherit; }
+.sea .harbor-guide button { cursor:pointer; background:transparent; border:0; display:flex; align-items:center; }
+.sea .harbor-guide header button { border-radius:50%; justify-content:center; color:#fff4d8; }
+.harbor-guide section { padding:17px 21px 16px; }
+.harbor-guide h3 { font-size:16px; font-weight:700; color:#fff5dd; }
+.harbor-guide section p { margin-top:6px; color:#c5cae0; font-size:14px; line-height:1.52; }
+.harbor-guide strong { font-weight:650; color:#f7f6ff; }
+.harbor-scale {
+    margin:17px 0 4px; padding:14px 20px 4px 0; display:flex; justify-content:space-between;
+    border-top:1px solid #fff2; color:#bec3dd; font-size:13px;
+}
+.harbor-guide ol { list-style:none; }
+.sea .harbor-guide li button {
+    width:100%; gap:9px; border-radius:10px; padding:0 8px; color:#d2d6ee; font-size:14px; font-weight:500;
+}
+.harbor-guide li button::after {
+    content:""; width:6px; height:6px; border-top:1.6px solid; border-right:1.6px solid;
+    transform:rotate(45deg); opacity:.72; flex:none;
+}
+.harbor-guide li button span:first-child { min-width:34px; }
+.harbor-guide li b { font-weight:700; color:white; }
+.harbor-reward { text-align:left; line-height:1.3; }
+.harbor-reward span { display:block; font-size:12px; margin-top:1px; color:#b0b8d2; }
+.harbor-guide li small {
+    margin-left:6px; vertical-align:1px; font-weight:700; font-size:11px; line-height:1.6; color:#291d28;
+    background:#ffdd92; padding:0 6px; border-radius:10px;
+}
+.harbor-guide .harbor-limit { margin-left:auto; font-variant-numeric:tabular-nums; }
+.sea .harbor-guide button:hover { background:#ffffff13; }
+.sea .harbor-guide [aria-current="true"] { background:#ffca6820; color:#ffdc91; box-shadow:inset 0 0 0 1px #ffdf935e; }
+.harbor-guide [aria-current="true"] b { color:inherit; }
+@media(max-width:940px) {
+    .sea .harbor-info b { display:none; }
+    .sea .sea__bar .harbor-info { padding:0 8px 0 10px; gap:4px; font-size:13px; }
+    .sea.is-free .sea-compass { position:relative; left:auto; translate:none; margin-inline:auto; width:auto; flex:1; max-width:220px; }
+    .sea.is-free .sea__bar .sea-shutter { margin-left:0; }
+    .sea.is-harbor:not(.is-focus,.is-camera) .harbor-title { top:calc(var(--top) + 49px); }
+}
+@media(max-width:425px) {
+    .sea.is-free .sea-compass small { display:none; }
+    .sea .sea__bar { gap:4px; }
+    .sea .sea__bar a { padding:0 9px; font-size:14px; }
+    .sea #harbor-stages { gap:0; }
+}
+@media(max-width:378px) {
+    .sea #harbor-stages { display:grid; grid-template-columns:repeat(4,48px); padding:4px; }
+    .sea #harbor-stages button { width:44px; justify-self:center; }
+    .sea.is-camera #harbor-stages { display:none; }
+    .harbor-guide section { padding:12px; }
+    .harbor-guide header { padding:13px 10px 12px 17px; }
+    .sea .harbor-guide li button { padding:0 6px; font-size:13px; gap:6px; }
+    .harbor-guide h2 { font-size:20px; }
+}
+@media(max-height:450px) and (min-width:750px) {
+    .sea.is-harbor:not(.is-focus,.is-camera) .harbor-title { top:var(--top); }
+}
+@media(max-height:450px) {
+    .harbor-guide header { padding:6px 12px 6px 20px; }
+    .harbor-guide header div { display:flex; align-items:center; gap:14px; }
+    .harbor-guide h2 { font-size:18px; }
+}
+@media(max-height:500px) and (min-width:680px) {
+    .sea .harbor-guide { width:min(910px,100vw - 28px); }
+    .harbor-guide section { display:grid; grid-template-columns:minmax(178px,1fr) minmax(444px,2.2fr); gap:0 12px; padding:12px; }
+    .harbor-guide .harbor-method { grid-row:1 / 3; }
+    .harbor-guide section p { font-size:13px; }
+    .harbor-guide ol { display:grid; grid-template-columns:1fr 1fr; gap:1px 6px; }
+    .harbor-guide .harbor-scale { margin:0; border:0; padding:0 10px; }
+    .sea .harbor-guide li button { font-size:13px; padding:0 6px; gap:4px; }
+    .harbor-guide li button::after { display:none; }
+    .harbor-guide .harbor-reward span { font-size:11px; }
+}
+@media(max-width:343px) {
+    .harbor-guide .harbor-reward span { font-size:11px; }
+    .harbor-guide li button::after { display:none; }
+}

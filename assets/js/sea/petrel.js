@@ -1,6 +1,6 @@
 /** The storm petrel. The main yard carries its sail aft of a raked mast,
  * so the bird reads as a single silhouette from the stern. */
-import { growth } from './progress.js?v=city1';
+import { growth } from './progress.js?v=port8';
 import { M, V, hex } from './geom.js';
 
 const PI = Math.PI, sin = Math.sin, cos = Math.cos;
