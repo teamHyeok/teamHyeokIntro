@@ -101,7 +101,7 @@ function lookout(me,add,perch) {
 
 // Stop only between complete meshes. Starting the generator again would
 // also restart the harbour layout and upload the same buffers twice.
-export function* buildWorld(R, APPS, tier) {
+export function* buildWorld(R, APPS, tier, miniature = false) {
     let seed = 21;
     const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647, rr = (a, b) => a + rnd() * (b - a);
     const parts = R.parts = [], picks = []; // picks[n] = key
@@ -109,7 +109,7 @@ export function* buildWorld(R, APPS, tier) {
     const addTo = group => (o, fn) => { const b = new Builder(); fn(b); const q = { g: R.mesh(b), m: M.id(), base: o.m || M.id(), on: o.on || null, tex: o.tex, pick: o.pick ? id(o.pick) : 0, sway: o.sway, wave: o.wave, glow: o.glow, cloth: o.cloth, alpha: o.alpha, keep: o.keep, key: o.pick }; group.push(q); return q; };
     const add=addTo(parts);
     const canvas = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.lineJoin = g.lineCap = 'round'; draw(g, w, h); const t = R.texture(c); t.redraw = fn => { fn(g, w, h); t.up(); }; return t; };
-    const image = src => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; });
+    const image = src => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = new URL(src, new URL('../../../', import.meta.url)); });
 
     /* ================= ships ================= */
     // u: stern 0 → bow 1, s: keel 0 → rail 1
@@ -176,6 +176,8 @@ export function* buildWorld(R, APPS, tier) {
     const nameTex = canvas(512, 128, (g, w, h) => { g.fillStyle = '#2c2350'; g.fillRect(0, 0, w, h); g.strokeStyle = '#e9b75c'; g.lineWidth = 10; g.strokeRect(8, 8, w - 16, h - 16); g.fillStyle = '#ffd98a'; g.font = `700 78px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('팀혁호', w / 2, h / 2 + 6); });
     add({ on: me, pick: 'me', tex: nameTex, glow: .7 }, b => b.col('#ffffff').quad([-1.5, 2.3, sz(2.3)], [1.5, 2.3, sz(2.3)], [1.5, 3.05, sz(3.05)], [-1.5, 3.05, sz(3.05)]));
 
+    // The journal needs only the ship, without the deck interactions or cast.
+    if (miniature) return { me, petrel, parts };
     yield;
     // the helm turns under your hands
     const wheel = add({ on: me, pick: 'wheel' }, b => { b.col('#8f5638').ring(0, 0, 0, .5, .045, 0, TAU, 32, 8).col(GOLD).ring(0, 0, .02, .5, .02, 0, TAU, 32, 6).col('#8f5638'); for (let i = 0; i < 8; i++) b.push().rz(i * PI / 4).cyl(0, .06, 0, .028, .62, .022, 7).col('#a96b45').cyl(0, .57, 0, .03, .17, .022, 7).col('#8f5638').pop(); b.push().rx(PI / 2).col(GOLD).cyl(0, -.07, 0, .12, .16, .09, 14).pop(); });

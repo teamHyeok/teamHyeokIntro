@@ -46,7 +46,8 @@ export function directory(root,onDismiss,apps){
     const logUrl = new URL('log/',home);
     const names=new Map(apps.filter(a=>a.page).map(a=>[new URL(a.page,home).href,a.name]));
     const previewCSS=document.querySelector('link[href*="/css/directory.css"]');
-    let frame,opener,bookmark,checkTimer,returnCabin;
+    let frame,opener,bookmark,checkTimer,returnCabin,innerDialog;
+    const controls = dialog.querySelector('header');
 
     function escape(e){
         if(e.key!=='Escape'||e.isComposing)return;
@@ -129,6 +130,19 @@ export function directory(root,onDismiss,apps){
             if(!event.defaultPrevented&&!doc.querySelector('dialog[open]'))escape(event);
         });
         doc.addEventListener('click',follow,true);
+        // While a book or keepsake is open, only its own close control is
+        // reachable. The two close buttons otherwise overlap on small screens.
+        if (url.pathname === logUrl.pathname || url.pathname === cabinUrl.pathname) {
+            const sync = () => {
+                if (frame?.contentDocument !== doc) return;
+                controls.style.visibility = doc.querySelector('dialog[open]') ? 'hidden' : '';
+            };
+            innerDialog = new MutationObserver(sync);
+            for (const modal of doc.querySelectorAll('dialog')) {
+                innerDialog.observe(modal, {attributes:true, attributeFilter:['open']});
+            }
+            sync();
+        }
         if(isList(url)){
             section(url);
             if(bookmark?.url===url.href){
@@ -167,6 +181,9 @@ export function directory(root,onDismiss,apps){
     }
     function discardFrame(){
         clearTimeout(checkTimer);
+        innerDialog?.disconnect();
+        innerDialog = null;
+        controls.style.visibility = '';
         if(!frame)return;
         frame.onload=null;
         frame.remove();

@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import generator from '../scripts/voyage-log.js';
-import { events, layout } from '../log/records.js';
+import { firstListings } from '../cabin/order.js';
+import { bookPages, events, layout } from '../log/records.js';
 
 test('earlier entries retain their own credits across same-day renames, status changes and relisting', () => {
     const listing = (name, soon = false) => ({
@@ -55,4 +56,24 @@ test('rotating back restores the same 20 lights with distinct tap regions', () =
             }
         }
     }
+});
+
+test('the medal cabinet remembers the first date after a relisting and preserves ties', () => {
+    const snapshots = [
+        {date:'2025-01-15', apps:['d','b','a']},
+        {date:'2025-01-02', apps:['b','a']},
+        {date:'2025-01-09', apps:['a','c']},
+    ];
+    assert.deepEqual([...firstListings({snapshots})], [
+        ['b','2025-01-02'], ['a','2025-01-02'], ['c','2025-01-09'], ['d','2025-01-15']
+    ]);
+    assert.equal(snapshots[0].date, '2025-01-15');
+});
+
+test('the printed book keeps every dated event, oldest first and stable within each day', () => {
+    const archive = JSON.parse(readFileSync(new URL('../assets/data/voyage-log.json', import.meta.url)));
+    const pages = bookPages(archive);
+    assert.ok(pages.every(page => page.length > 0 && page.length <= 4));
+    assert.deepEqual(pages.flat(), events(archive).sort((a, b) => a.date.localeCompare(b.date)));
+    assert.equal(pages[0][0].id, [...firstListings(archive).keys()][0]);
 });

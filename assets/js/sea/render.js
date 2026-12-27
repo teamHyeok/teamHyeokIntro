@@ -933,7 +933,7 @@ export class Renderer {
                 resolve();
             };
             skyArt.onerror = () => resolve(); // the procedural sky still works offline
-            skyArt.src = 'assets/images/sea/cloudbreak.webp';
+            skyArt.src = new URL('../../images/sea/cloudbreak.webp', import.meta.url);
         });
         this.makeNoise(); this.makeClouds(); this.makeSea(); this.makeDots(dots);
         this.stars = starField(g);
