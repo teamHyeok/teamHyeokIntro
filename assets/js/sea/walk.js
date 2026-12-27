@@ -1,0 +1,335 @@
+import { M, V } from './geom.js';
+import { townPlan } from './walk-map.js';
+import { buildTown } from './walk-town.js';
+
+const {sin,cos,atan2,hypot,PI}=Math;
+const delta=a=>atan2(sin(a),cos(a));
+const distance=(a,b)=>hypot(a.x-b.x,a.z-b.z);
+const limit=(v,m)=>Math.max(-m,Math.min(m,v));
+const icons={
+    ship:'M12 2v12M12 4L5 12h7M15 6l4 6h-4M2 15h20l-4 5H6z',
+    sun:'M12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.5 1.5m13 13L20 20M4 20l1.5-1.5m13-13L20 4M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0',
+    map:'M2 5l7-2 6 2 7-2v16l-7 2-6-2-7 2zM9 3v16m6-14v16',
+    close:'M5 5l14 14M5 19L19 5',
+    frame:'M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5',
+    sound:'M2 9h5l5-5v16l-5-5H2zM16 8q4 4 0 8m3-11q6 7 0 14',
+    mute:'M2 9h5l5-5v16l-5-5H2zM16 9l6 6m0-6-6 6',
+    back:'M14 5l-7 7 7 7'
+};
+const icon=k=>'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="'+icons[k]+'"/></svg>';
+function chart(ui,plan,player,walkTo,reset){
+    const dialog=ui.querySelector('dialog');
+    const list=dialog.querySelector('.walk-shops'),places=dialog.querySelector('.walk-places');
+    const svg=dialog.querySelector('.walk-chart');
+    const {width,back}=plan;
+    svg.setAttribute('viewBox',[-width-1,back-2,2*width+2,24-back].join(' '));
+    const rect=(x,z,w,h,c)=>'<rect x="'+x+'" y="'+z+'" width="'+w+'" height="'+h+'" rx=".5" fill="'+c+'"/>';
+    const dot=(x,z,r,c)=>'<circle cx="'+x+'" cy="'+z+'" r="'+r+'" fill="'+c+'"/>';
+    svg.innerHTML=rect(-width,back,width*2,7-back,'#826054')+rect(-2.2,6,4.4,14,'#c38b57')+
+        plan.arbors.map(a=>rect(a.x-2,a.z-2.5,4,5,'#aa87bc')).join('')+
+        plan.shops.map(s=>rect(s.x-2.86,s.z-1.5*s.face-1.32,5.72,2.64,'#ffce8e')).join('')+
+        plan.trees.map(p=>dot(p.x,p.z,1.14,'#75b0a0')).join('')+dot(0,-22.6,1.76,'#7be5ff')+
+        plan.places.map(p=>dot(p.x,p.z,.72,'#fff7c9')).join('')+
+        '<path d="M-5 10Q-10 16-5 25Q0 16-5 10" fill="#d27b67"/><path class="walk-loc" d="M0-3L2.1 2 0 1-2.1 2Z" fill="white" stroke="#59333a" stroke-width=".45"/>';
+    const go=(where,label)=>{dialog.close();walkTo(where,label);};
+    svg.onclick=e=>{
+        const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());
+        const pt={x:p.x,z:p.y};
+        const shop=plan.shops.find(s=>Math.abs(s.x-p.x)<3&&Math.abs(s.z-1.5*s.face-p.y)<1.6);
+        const target=plan.places.find(item=>distance(item,pt)<1.9);
+        if(shop)return go(shop.stop,shop.app?.name);
+        if(target)return go(target,target.name);
+        if(plan.free(p.x,p.y))go(pt);
+    };
+    function choice(parent,label,to,app){
+        const b=document.createElement('button');
+        if(app?.icon){
+            const img=document.createElement('img');img.src=app.icon;img.alt='';b.append(img);
+        }
+        b.append(label);b.onclick=()=>go({...to,app},label);parent.append(b);
+    }
+    for(const p of plan.places)choice(places,p.name,p);
+    for(const s of plan.shops)for(const app of s.entries)choice(list,app.name,s.stop,app);
+    dialog.querySelector('button').onclick=()=>dialog.close();
+    dialog.oncancel=e=>{e.preventDefault();dialog.close();};
+    dialog.onkeydown=e=>e.stopPropagation();
+    dialog.onclick=e=>{if(e.target===dialog)dialog.close();};
+    return ()=>{
+        reset();
+        svg.querySelector('.walk-loc').setAttribute('transform','translate('+player.x+' '+player.z+') rotate('+player.yaw*180/PI+')');
+        dialog.showModal();
+    };
+}
+
+export async function walk({root,R,W,apps,still,sky,sound,open,leave,enabled}){
+    const plan=townPlan(W.harbor.tier,apps);
+    const world=await buildTown(R,W,plan);
+    const ui=document.createElement('div');ui.className='walk-ui';
+    ui.innerHTML=`
+        <div class="walk-look" tabindex="-1"></div>
+        <div class="walk-left">
+            <button class="walk-out" aria-label="항구 전경으로 돌아가기">${icon('back')}</button>
+            <button class="walk-home">${icon('ship')}배로</button>
+        </div>
+        <strong class="walk-name"></strong>
+        <div class="walk-right">
+            <button class="walk-sound"></button>
+            <button class="walk-sky" aria-label="시간대 바꾸기">${icon('sun')}</button>
+            <button class="walk-map" aria-haspopup="dialog">${icon('map')}지도</button>
+        </div>
+        <div class="walk-stick" aria-hidden="true"><i></i></div>
+        <button class="walk-clean" aria-label="풍경만 보기">${icon('frame')}</button>
+        <div class="walk-tip" role="status"></div>
+        <button class="walk-use" hidden></button>
+        <dialog aria-label="항구 산책 지도">
+            <section><header><strong>산책 지도</strong><button aria-label="지도 닫기">${icon('close')}</button></header>
+                <div class="walk-pages"><div>
+                    <p>목적지를 고르면 그곳까지 걸어가요.</p>
+                    <svg class="walk-chart" role="img" aria-label="내 위치와 산책길"></svg>
+                    <div class="walk-places"></div>
+                </div><div><h3>상점 골목</h3><div class="walk-shops"></div></div></div>
+            </section>
+        </dialog>`;
+    const $=s=>ui.querySelector(s), look=$('.walk-look'),stick=$('.walk-stick'),tip=$('.walk-tip');
+    const action=$('.walk-use'),name=$('.walk-name'),map=$('dialog');
+    const player={x:0,z:14.94,yaw:0,pitch:.104};
+    const keys=new Set(),events=new AbortController();
+    let crossing=still?0:1;
+    let time=0,pace=0,stride=0,bob=0,seat,restore,drag,thumb,side=0,forward=0;
+    let course,turn,choice,timeout,peek=false,actionFn,eye,quiet=0;
+    const say=msg=>{
+        clearTimeout(timeout);tip.textContent=msg;
+        timeout=setTimeout(()=>{tip.textContent='';},4900);
+    };
+    function reset(){
+        keys.clear();thumb=drag=null;side=forward=0;
+        stick.firstChild.style.transform='';
+    }
+    function stop(){course=turn=null;}
+    function stand(){
+        if(!seat)return;
+        seat=null;Object.assign(player,restore);
+    }
+    function sit(b){
+        reset();stop();restore={...player};seat=b;
+        Object.assign(player,{x:b.x,z:b.z+.04,yaw:atan2(-5.2-b.x,b.z-20),pitch:.165});
+        say('드래그해서 바다를 둘러보세요');
+    }
+    function walkTo(to,label){
+        crossing=0;stand();reset();stop();say('');
+        const path=plan.route(player,to);
+        if(!path.length)return say('골목이나 길 위를 눌러 주세요');
+        course={path,to,label,freeLook:false};
+    }
+    function use(label,fn){
+        if(action.textContent!==label)action.textContent=label;
+        if(action.hidden!==!label)action.hidden=!label;
+        actionFn=fn;
+    }
+    function muted(){
+        const b=$('.walk-sound');
+        b.innerHTML=icon(sound.on?'sound':'mute');
+        b.setAttribute('aria-label',sound.on?'소리 끄기':'소리 켜기');
+    }
+    function clean(){
+        peek=!peek;ui.classList.toggle('walk-bare',peek);
+        $('.walk-clean').setAttribute('aria-label',peek?'조작 표시하기':'풍경만 보기');
+    }
+    const showMap=chart(ui,plan,player,walkTo,reset);
+    $('.walk-map').onclick=showMap;
+    $('.walk-out').onclick=()=>leave(false);
+    $('.walk-home').onclick=()=>leave(true);
+    $('.walk-sky').onclick=sky;
+    $('.walk-sound').onclick=()=>{root.querySelector('.sea__sound').click();muted();};
+    $('.walk-clean').onclick=clean;
+    action.onclick=()=>actionFn?.();
+    muted();
+    function district(){
+        const {x,z}=player;
+        if(seat)return '바다 벤치';
+        if(z>6.59)return '달빛 부두';
+        const landmark=plan.places.find(p=>distance(player,p)<1.56);
+        if(landmark&&!landmark.seat)return landmark.name;
+        if(x>16&&z<-5&&plan.tier>=4)return '관람차 길';
+        if(z<-23&&Math.abs(x)>plan.width-12)return '꽃등 회랑';
+        if(z<-26)return '시계탑 정원';
+        if(z<-18)return '분수 광장';
+        if(z<0)return '등불 골목';
+        return '바닷가 상점길';
+    }
+    function nearby(){
+        const here=district();
+        if(name.textContent!==here)name.textContent=here;
+        if(seat)return use('일어나기',stand);
+        if(course)return use((course.label?course.label+'  ·  ':'')+'걷기 멈추기',stop);
+        const bench=plan.benches.find(b=>distance(b,player)<2.55);
+        const s=plan.shops.find(s=>s.entries.length&&Math.abs(player.x-s.x)<2.98&&
+            (player.z-s.z)*s.face>0&&(player.z-s.z)*s.face<4.31&&cos(player.yaw)*s.face>.24);
+        if(s){
+            const app=s.entries.includes(choice)?choice:s.app;
+            return use(app.name+' 둘러보기',()=>{reset();stop();open(app.page,action);});
+        }
+        if(bench)return use('벤치에 앉기',()=>sit(bench));
+        if(player.z>10&&cos(player.yaw)<.46&&sin(player.yaw)<-.2)return use('배에 오르기',()=>leave(true));
+        use('');
+    }
+    function tap(e){
+        if(peek)return clean();
+        if(seat)return;
+        const id=R.pick(e.clientX,e.clientY,3);
+        if(id>=45&&id<=47){
+            if(quiet<31){sound.play('meow');quiet=33;}
+            return;
+        }
+        const s=plan.shops[id-1];
+        if(s){
+            if(distance(s,player)<4.37&&s.app){reset();stop();return open(s.app.page,look);}
+            return walkTo(s.stop,s.app?.name);
+        }
+        const bench=plan.benches[id-41];
+        if(bench)return distance(bench,player)<2.65?sit(bench):walkTo({...bench.stop,seat:bench},'바다 벤치');
+        if(id===43)return walkTo({...plan.places[0],yaw:-1.9,pitch:.24},'내 배');
+        if(id===44)return walkTo(plan.places[3],'분수 광장');
+        const r=look.getBoundingClientRect();
+        const p=M.pt(M.inv(R.VP),[2*(e.clientX-r.left)/r.width-1,1-2*(e.clientY-r.top)/r.height,.2]);
+        const ray=V.sub(p,eye);
+        if(ray[1]>=0)return;
+        const [x,,z]=V.add(eye,V.mul(ray,(1.5-eye[1])/ray[1]));
+        if(plan.free(x,z))walkTo({x,z});
+        else if(course)stop();
+    }
+
+    look.onpointerdown=e=>{
+        if(drag||e.button!==0)return;
+        crossing=0;drag={id:e.pointerId,x:e.clientX,y:e.clientY,total:0};
+        look.setPointerCapture(e.pointerId);
+    };
+    look.onpointermove=e=>{
+        if(drag?.id!==e.pointerId)return;
+        const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+        drag.total+=hypot(dx,dy);drag.x=e.clientX;drag.y=e.clientY;
+        if(drag.total<5)return;
+        if(course)course.freeLook=true;
+        turn=null;
+        const k=Math.min(.006,2.5/Math.min(look.clientHeight,look.clientWidth));
+        player.yaw=delta(player.yaw-dx*k);
+        player.pitch=limit(player.pitch+dy*k*.76,1.22);
+    };
+    look.onpointerup=e=>{
+        if(drag?.id!==e.pointerId)return;
+        if(drag.total<6)tap(e);
+        drag=null;
+    };
+    look.onpointercancel=look.onlostpointercapture=e=>{if(e.pointerId===drag?.id)drag=null;};
+    stick.onpointerdown=e=>{
+        if(thumb!=null)return;
+        thumb=e.pointerId;stick.setPointerCapture(thumb);stick.onpointermove(e);
+    };
+    stick.onpointermove=e=>{
+        if(e.pointerId!==thumb)return;
+        const r=stick.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;
+        const d=Math.max(r.width*.35,hypot(x,y));
+        side=x/d;forward=-y/d;
+        stick.firstChild.style.transform='translate('+side*r.width*.29+'px,'+(-forward*r.width*.29)+'px)';
+    };
+    stick.onlostpointercapture=stick.onpointerup=stick.onpointercancel=e=>{
+        if(e.pointerId===thumb){thumb=null;forward=side=0;stick.firstChild.style.transform='';}
+    };
+    function on(type,fn){window.addEventListener(type,fn,{signal:events.signal});}
+    on('blur',reset);
+    on('keyup',e=>keys.delete(e.code));
+    on('keydown',e=>{
+        if(!enabled()||map.open||e.ctrlKey||e.altKey||e.metaKey||e.isComposing)return;
+        if(e.code==='KeyM'&&!e.repeat)return showMap();
+        if(e.code==='KeyE'&&!e.repeat)return actionFn?.();
+        if(/^Key[WASD]$|^Arrow|^Shift/.test(e.code)){keys.add(e.code);e.preventDefault();}
+    });
+    const key=k=>Number(keys.has(k));
+    function face(yaw,pitch,dt){
+        const da=delta(yaw-player.yaw),dp=pitch-player.pitch;
+        const a=still?1:1-Math.exp(-dt*6.5);
+        player.yaw=delta(player.yaw+limit(da*a,still?PI:dt*3));
+        player.pitch+=dp*a;
+        if(Math.abs(da)+Math.abs(dp)<.012)turn=null;
+    }
+    function step(dt){
+        if(map.open)return;
+        time+=dt;
+        if(crossing>0){
+            const old=crossing;
+            crossing=Math.max(0,crossing-dt/2.15);
+            if(Math.floor(crossing*4.4)!==Math.floor(old*4.4))sound.play('plank');
+        }
+        const x=side+key('KeyD')-key('KeyA'),z=forward+key('KeyW')-key('KeyS')+key('ArrowUp')-key('ArrowDown');
+        const spin=key('ArrowRight')-key('ArrowLeft');
+        const len=hypot(x,z);
+        if(len>.095||spin){
+            crossing=0;
+            if(len>.095)stand();
+            stop();player.yaw=delta(player.yaw+spin*dt*1.55);
+        }
+        const before={x:player.x,z:player.z};
+        if(len>.095){
+            const v=(key('ShiftLeft')||key('ShiftRight')?3.85:2.04)*dt/Math.max(1,len);
+            plan.move(player,(sin(player.yaw)*z+cos(player.yaw)*x)*v,(sin(player.yaw)*x-cos(player.yaw)*z)*v);
+        }else if(course){
+            const {path,to,freeLook}=course;
+            const pt=path[0],dx=pt.x-player.x,dz=pt.z-player.z,d=hypot(dx,dz);
+            if(!freeLook&&d>.12)face(atan2(dx,-dz),.012,dt);
+            const v=Math.min(1,dt*2.62/Math.max(.001,d));
+            plan.move(player,dx*v,dz*v);
+            if(distance(pt,player)<.05){
+                player.x=pt.x;player.z=pt.z;
+                if(path.shift()===to){
+                    course=null;choice=to.app;
+                    if(to.seat)sit(to.seat);
+                    else if(to.yaw!=null)turn={yaw:to.yaw,pitch:to.pitch??.07};
+                }
+            }else if(dt>0&&distance(before,player)<.00001)stop();
+        }else if(turn)face(turn.yaw,turn.pitch,dt);
+        const walked=distance(before,player);
+        if(walked<.45){
+            pace+=walked;stride+=walked;
+            if(stride>.86){stride%=.86;sound.play(player.z>7?'plank':'step');}
+        }
+        bob+=((walked>.0001&&!still ? .025 : 0)-bob)*(1-Math.exp(-dt*12));
+        quiet-=dt;
+        if(quiet<=0&&Math.abs(player.z-5.25)<1.25&&Math.abs(player.x)<2.6){
+            sound.play('meow');quiet=33;
+        }
+        nearby();
+    }
+    const ships=Array(3).fill([6000,6000,1,0]).flat(),shipSizes=Array(3).fill([3.7,29,8,0]).flat();
+    function draw(base){
+        if(map.open)return;
+        let {x,z,yaw,pitch}=player;
+        // Step across the gangplank before looking up the street. Inputs
+        // skip the landing, so steering never fights the camera.
+        const u=crossing*crossing*(3-2*crossing);
+        x-=3.46*u;z+=.29*u;
+        yaw+=1.09*u;pitch-=.29*u;
+        eye=[x,1.5+(seat?1.23:1.64)+bob*sin(pace*7.3)+.32*u+.025*sin(26*crossing),z];
+        const cam={eye,dir:[sin(yaw)*cos(pitch),sin(pitch),-cos(yaw)*cos(pitch)],fov:innerWidth<innerHeight?1.435:1.055};
+        const pal={...base,L:V.norm([.48,.7,.36]),fog:.014,sea:.43,moonR:base.night ? .12 : .068,
+            shade:base.night?[.55,.49,.75]:base.shade,sun:base.night>1?[.69,.76,1]:base.sun};
+        const t=still?0:time;
+        world.animate(t,eye,course?.path[0]);
+        R.draw({walk:true,port:world,street:world.street,cam,still,pal,t,go:[0,0],giant:[6000,0,6000],
+            vortex:[6000,6000,1,0],lights:world.lights,warm:[0,12,30,.87],ships,shipSizes,spray:false,dots:0});
+    }
+    function back(){
+        if(map.open)map.close();
+        else if(peek)clean();
+        else if(seat)stand();
+        else if(course)stop();
+        else return false;
+        return true;
+    }
+    function dispose(){
+        events.abort();clearTimeout(timeout);ui.remove();world.dispose();
+    }
+    root.append(ui);
+    look.focus({preventScroll:true});
+    say(matchMedia('(pointer:coarse)').matches?'왼쪽 원으로 걷고, 화면을 끌어 둘러보세요':'WASD로 걷기  ·  드래그로 둘러보기  ·  E로 상호작용');
+    return {player,back,dispose,draw,step};
+}

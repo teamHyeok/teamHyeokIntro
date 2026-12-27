@@ -74,14 +74,33 @@ precision highp float;
 in vec3 vP; in vec3 vN; in vec2 vU; in vec3 vC; flat in float vE;
 layout(location=0) out vec4 o0; layout(location=1) out vec4 o1;
 ${COMMON}${FOG}
+uniform sampler2D uStreet; uniform float uWalk;
 uniform sampler2D uTex; uniform float uHasTex, uPick, uGlow, uFlash, uKeep, uAlpha, uCloth; uniform vec3 uShade, uSun, uInk; uniform vec4 uPL[5]; uniform vec3 uPC[5];
 vec2 octW(vec2 v){ return (1.-abs(v.yx))*vec2(v.x>=0.?1.:-1.,v.y>=0.?1.:-1.); }
 void main(){
+  if(uAlpha<0.){
+    vec2 q=vU*2.-1.;
+    float a=max(0.,1.-length(q));
+    o0=vec4(vC,-uAlpha*a*a); o1=vec4(0.);
+    return;
+  }
   vec3 c=vC; float g=clamp(max(c.r,max(c.g,c.b))-1.,0.,1.); c/=1.+g;
   if(uHasTex>.5){ vec4 t=texture(uTex,vU); if(t.a<.5) discard; c*=t.rgb; }
   vec3 V=normalize(uEye-vP), N=normalize(vN); if(dot(N,V)<0.) N=-N;
   float d=dot(N,uL), f=fwidth(d)+.015;
   float lit=smoothstep(-f,f,d-.06), deep=1.-smoothstep(-f,f,d+.52);
+  if(uWalk>.5){
+    // Softer modelling at arm's length. The quay light map carries contact
+    // shadows and the spill of each shop, independently of the five live lights.
+    vec2 uv=(vP.xz+vec2(40.,50.))/80.;
+    vec3 spill=texture(uStreet,clamp(uv,.001,.999)).rgb;
+    float grain=texture(uNoise,(vP.xz+vP.y*vec2(.53,1.))*.41).b;
+    float floorMask=1.-smoothstep(1.51,1.68,vP.y);
+    c*=1.+.105*(grain-.5);
+    c*=mix(vec3(1.),spill*2.,floorMask*smoothstep(1.,1.45,vP.y));
+    lit=.16+.84*smoothstep(-.45,.95,d);
+    deep*=.32;
+  }
   vec3 base=c; vec3 s=base*uShade, h=base*uSun; vec3 col=mix(s,h,lit); col=mix(col,mix(base*uShade*.45,uInk,.35),deep*.85);
   if(uCloth>.5){ float a=abs(dot(N,uL)); col=mix(base*uShade*1.35,base*mix(uSun,uMoonCol,.5),.42+.4*smoothstep(.62,.66,a)); lit=1.; } // cloth lets the moon through
   if(uCloth>1.5){
@@ -94,7 +113,14 @@ void main(){
   }
   // a hard slice of moonlight along the edge that faces the moon
   float rim=pow(1.-max(dot(N,V),0.),2.2)*smoothstep(-.35,.5,dot(-V,uL)); col+=uMoonCol*smoothstep(.34,.4,rim)*.42*(.35+base);
-  for(int i=0;i<5;i++){ if(uPL[i].w<=0.) continue; vec3 q=uPL[i].xyz-vP; float a=max(0.,1.-length(q)/uPL[i].w), k=a*a*(max(dot(normalize(q),N),0.)*.8+.2); k=smoothstep(.02,.05,k)*.3+smoothstep(.16,.2,k)*.4+smoothstep(.42,.47,k)*.4; col+=base*uPC[i]*k; }
+  for(int i=0;i<5;i++){ if(uPL[i].w<=0.) continue; vec3 q=uPL[i].xyz-vP; float a=max(0.,1.-length(q)/uPL[i].w), k=a*a*(max(dot(normalize(q),N),0.)*.8+.2); k=uWalk>.5?k:smoothstep(.02,.05,k)*.3+smoothstep(.16,.2,k)*.4+smoothstep(.42,.47,k)*.4; col+=base*uPC[i]*k; }
+  if(uWalk>.5 && abs(vP.y-1.5)<.012 && N.y>.98){
+    vec2 ripple=texture(uNoise,vP.xz*.21).ba-.5;
+    vec2 uv=(vP.xz+vec2(40.,50.)-V.xz*1.45+ripple*.62)/80.;
+    vec3 glow=texture(uStreet,uv).rgb;
+    float damp=smoothstep(.21,.92,texture(uNoise,vP.xz*.036).r+.26*ripple.x);
+    col+=damp*pow(1.-V.y,2.)*(vec3(.23,.21,.37)+vec3(.91,.45,.12)*max(0.,glow.r-glow.b));
+  }
   float e=max(g,uGlow); col=mix(col,c,e);
   col=mix(col,vec3(1.),uFlash*.6);
   col=haze(col,vP,max(uKeep,e*.75));
@@ -794,7 +820,7 @@ export class Renderer {
         g.drawArrays(g.TRIANGLES, 0, q.g.n);
     }
     draw(S) {
-        this.size(); const g = this.g, { cam, pal } = S, w = this.w, h = this.h, near = .3, far = 4200, VP = M.mul(M.persp(cam.fov, w / h, near, far, cam.ox || 0, cam.oy || 0), M.look(cam.eye, V.add(cam.eye, cam.dir), cam.up || [0, 1, 0])); this.VP = VP;
+        this.size(); const g = this.g, { cam, pal } = S, w = this.w, h = this.h, near = S.walk ? .065 : .3, far = 4200, VP = M.mul(M.persp(cam.fov, w / h, near, far, cam.ox || 0, cam.oy || 0), M.look(cam.eye, V.add(cam.eye, cam.dir), cam.up || [0, 1, 0])); this.VP = VP;
         const ev=S.omen, effects=ev?.sky || this.noWave, pod=ev?.whales;
         const weather={uSkyEvent:effects,uAxis:ev?.axis || [0,1],uEventTime:ev?.age || 0};
         const breaker=[ev?.breaker || 0, ev?.range || 0];
@@ -802,7 +828,7 @@ export class Renderer {
         const N = { tex: this.noise }, C = { tex: this.cloud }, sky = { uCloud: C, uNoise: N, uStorm: {tex:this.storm.t}, uStormMix:stormMix, uTop: pal.top, uMid: pal.mid, uLow: pal.low, uHorF: pal.horF, uHorB: pal.horB, uMoonCol: pal.moon, uL: pal.L, uT: S.t, uNight: pal.night, uEye: cam.eye, uGiant:S.giant, uFogK: pal.fog };
         g.disable(g.BLEND); g.disable(g.CULL_FACE); g.enable(g.DEPTH_TEST); g.depthFunc(g.LEQUAL); g.depthMask(true); g.bindFramebuffer(g.FRAMEBUFFER, this.fb.F); g.viewport(0, 0, w, h); g.clearDepth(1); g.clear(g.DEPTH_BUFFER_BIT);
         // things
-        const p = this.use('solid', { ...sky, uWind: S.still ? 0 : S.t, uTex: { tex: this.white.t }, uVP: VP, uShade: pal.shade, uSun: pal.sun, uInk: pal.ink, uAlpha: 1 });
+        const p = this.use('solid', { ...sky, uWind: S.still ? 0 : S.t, uTex: { tex: this.white.t }, uWalk:S.walk?1:0, uStreet:{tex:S.street?.t || this.white.t}, uVP: VP, uShade: pal.shade, uSun: pal.sun, uInk: pal.ink, uAlpha: 1 });
         const pl = this.lightPositions, pc = this.lightColors;
         pl.fill(0);
         pc.fill(0);
@@ -828,7 +854,7 @@ export class Renderer {
         }
         // The reverse shot faces the coast. Keep the buildings front-lit,
         // and move the sky and its reflected light to the far headland.
-        if(S.port)sky.uL=V.norm([-.36,.17,.92]);
+        if(S.port)sky.uL=V.norm(S.walk?[-.46,.29,.86]:[-.36,.17,.92]);
         // sea, then the sky behind everything
         const sp = this.use('sea', {
             ...sky, ...weather, uBio:ev?.bio || 0, uBreaker:breaker, uPodActive:pod?1:0,
@@ -870,7 +896,7 @@ export class Renderer {
         }
         g.disable(g.BLEND); g.disable(g.DEPTH_TEST);
         // ink, glow, grade
-        g.bindFramebuffer(g.FRAMEBUFFER, this.fb.FI); this.use('ink', { uC: { tex: this.fb.col }, uI: { tex: this.fb.id }, uD: { tex: this.fb.dep }, uNoise: N, uPx: [1 / w, 1 / h], uInk: pal.ink, uLine: Math.max(.8, h / 900), uZ: [near, far] }); this.full();
+        g.bindFramebuffer(g.FRAMEBUFFER, this.fb.FI); this.use('ink', { uC: { tex: this.fb.col }, uI: { tex: this.fb.id }, uD: { tex: this.fb.dep }, uNoise: N, uPx: [1 / w, 1 / h], uInk: pal.ink, uLine: S.walk?Math.max(.48,h/1450):Math.max(.8, h / 900), uZ: [near, far] }); this.full();
         let src = this.fb.ink, sw = w, sh = h; this.bl.forEach((b, i) => {
             g.viewport(0, 0, b.w, b.h); g.bindFramebuffer(g.FRAMEBUFFER, b.fa); this.use('down', { uC: { tex: src }, uPx: [1.4 / sw * (i ? 1 : 1.4), 1.4 / sh * (i ? 1 : 1.4)], uFirst: i ? 0 : 1 }); this.full();
             for (let k = 0; k < 2; k++) { g.bindFramebuffer(g.FRAMEBUFFER, b.fb); this.use('blur', { uC: { tex: b.a }, uPx: [1.2 / b.w, 0] }); this.full(); g.bindFramebuffer(g.FRAMEBUFFER, b.fa); this.use('blur', { uC: { tex: b.b }, uPx: [0, 1.2 / b.h] }); this.full(); } src = b.a; sw = b.w; sh = b.h;

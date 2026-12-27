@@ -49,7 +49,7 @@
                 document.documentElement.classList.add('sea-on');
                 var voyage = document.createElement('link');
                 voyage.rel = 'modulepreload';
-                voyage.href = 'assets/js/sea/sea.js?v=port10';
+                voyage.href = 'assets/js/sea/sea.js?v=walk1';
                 document.head.appendChild(voyage);
                 ['storm-petrel', 'cloudbreak'].forEach(function (art) {
                     var hint = document.createElement('link');
@@ -72,6 +72,7 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap">
     <link rel="stylesheet" href="assets/css/main.css?v=20261224">
     <link rel="stylesheet" href="assets/css/sea.css?v=port10">
+    <link rel="stylesheet" href="assets/css/walk.css?v=1">
     <link rel="stylesheet" href="assets/css/atlas.css?v=20270122">
     <link rel="stylesheet" href="assets/css/directory.css?v=mem1">
     <link rel="stylesheet" href="assets/css/port.css?v=20270122">
@@ -149,8 +150,9 @@
         <div class="sea__foot">
             <p class="sea__hint" role="status"></p>
             <button class="sea-btn harbor-wide" type="button">전경</button>
-            <button class="sea-btn harbor-open" type="button" aria-haspopup="dialog">서비스 보기</button>
-            <button class="sea-btn sea__back" type="button">배로 돌아가기</button>
+            <button class="sea-btn harbor-land" type="button"><span>배에서 </span>내리기</button>
+            <button class="sea-btn harbor-open" type="button" aria-haspopup="dialog">서비스<span> 보기</span></button>
+            <button class="sea-btn sea__back" type="button">배로<span> 돌아가기</span></button>
         </div>
         <div class="sea__panel" role="dialog" aria-label="서비스 소개" hidden>
             <button class="sea__close" type="button" aria-label="닫기">&times;</button>
@@ -624,7 +626,7 @@
         // the voyage and the list page never run at the same time
         if (window.thSea) {
             document.querySelector('.page-frame').inert = true;
-            import('./assets/js/sea/sea.js?v=port10').then(function (m) { return m.start(); }).catch(function (e) {
+            import('./assets/js/sea/sea.js?v=walk1').then(function (m) { return m.start(); }).catch(function (e) {
                 console.error(e); location.hash = 'list';
             });
         } else {
