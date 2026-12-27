@@ -68,3 +68,26 @@ test('wide view always reaches both ends and zoomed pans cannot lose the town',(
 test('a missing decoration file falls back safely in a browser with storage disabled',async()=>{
     assert.equal(await harborTier(),0);
 });
+
+test('the Pages build publishes the selected stage on the first frame, including zero',async t=>{
+    const {mkdtempSync,mkdirSync,readFileSync,rmSync,writeFileSync}=await import('node:fs');
+    const {execFileSync}=await import('node:child_process');
+    const {tmpdir}=await import('node:os');
+    const {join}=await import('node:path');
+    const {fileURLToPath}=await import('node:url');
+    const cwd=mkdtempSync(join(tmpdir(),'harbor-'));
+    t.after(()=>rmSync(cwd,{recursive:true,force:true}));
+    const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+    writeFileSync(join(cwd,'index.html'),html);
+    mkdirSync(join(cwd,'assets/data'),{recursive:true});
+    const stamp=fileURLToPath(new URL('../scripts/stamp-harbor.mjs',import.meta.url));
+    const build=tier=>{
+        writeFileSync(join(cwd,'assets/data/keepsakes.json'),JSON.stringify({audienceTier:tier}));
+        execFileSync(process.execPath,[stamp],{cwd,stdio:'pipe'});
+        return readFileSync(join(cwd,'index.html'),'utf8');
+    };
+    for(const tier of [0,4,5]){
+        assert.equal(build(tier),html.replace('id="sea"','id="sea" data-harbor-tier="'+tier+'"'));
+    }
+    assert.throws(()=>build(6));
+});
