@@ -138,7 +138,9 @@
     --pad: max(15px,env(safe-area-inset-left),env(safe-area-inset-right));
     --bottom: max(16px,env(safe-area-inset-bottom));
     --top: max(12px,env(safe-area-inset-top));
-    height: 100dvh; overflow: hidden;
+    /* The offscreen letterbox bars must not let focusing a result scroll
+       the canvas away from the viewport when the sheet closes. */
+    height: 100dvh; overflow: hidden; overflow: clip;
 }
 .sea button,.sea a { min-height:44px; min-width:44px; touch-action:manipulation; }
 .sea button:active,.sea a:active { filter: brightness(1.22); scale:.95; }
@@ -361,4 +363,57 @@
 @media(max-height:480px) {
     .sea.is-life .sea__foot { align-items:flex-end; right:var(--pad); }
     .sea.is-life .sea__card .sea-btn { font-size:15px; padding:0 16px; }
+}
+
+/* Keep the skyline clear until a visitor asks for the catalogue. */
+.sea :is(.harbor-title,.harbor-open,.harbor-wide),
+.sea.is-away.is-harbor:not(.is-focus) .sea-dock { display:none; }
+.sea.is-harbor:not(.is-focus,.is-camera) .harbor-title {
+    position:absolute; top:var(--top); left:50%; transform:translateX(-50%); z-index:2;
+    display:flex; align-items:center; gap:12px; height:44px; white-space:pre;
+    font:700 17px/1 var(--title); letter-spacing:.04em; color:#fff5d5;
+    padding:0 14px; cursor:pointer; border:0; border-radius:24px; background:#0c0d266b; text-shadow:0 1px 4px #130a27,0 2px 10px #130a27;
+}
+.sea .harbor-title small { font:600 13px/1.1 var(--font-sans); border-left:1px solid #fff5; padding-left:11px; letter-spacing:0; }
+.sea .harbor-title:hover { background:var(--glass); }
+.sea.is-comparing .sea__foot { display:none; }
+.sea #harbor-stages {
+    position:absolute; z-index:3; left:50%; bottom:var(--bottom); transform:translateX(-50%);
+    display:flex; gap:3px; padding:5px; background:var(--glass); border:var(--edge); border-radius:30px;
+}
+.sea.is-camera #harbor-stages { display:none; }
+#harbor-stages button {
+    position:relative; cursor:pointer; height:44px; background:none; border:0; color:#fff;
+    font-weight:700; border-radius:50%; font-variant-numeric:tabular-nums;
+}
+#harbor-stages button:not([aria-pressed="true"]):hover { background:#ffffff25; }
+#harbor-stages [aria-current]::after {
+    content:""; position:absolute; bottom:4px; left:50%; translate:-50%; background:currentColor;
+    width:4px; height:4px; border-radius:50%;
+}
+#harbor-stages [aria-pressed="true"] { background:#ffe4a2; color:var(--ink); }
+.sea.is-harbor .sea__foot { flex-direction:row; justify-content:center; gap:8px; }
+.sea.is-harbor .sea__foot .sea-btn {
+    display:flex; background:var(--glass); color:white; border:var(--edge); border-radius:26px;
+    font-size:15px; padding:0 18px; box-shadow:0 2px 16px #0a0a2345;
+}
+.sea.is-harbor .sea__foot .harbor-open {
+    background:linear-gradient(145deg,#fff1c9,#ffd287); color:var(--ink); padding:0 25px;
+}
+.sea.is-harbor .sea__foot .sea-btn:hover { filter:brightness(1.15); }
+.sea.is-harbor .harbor-wide { min-width:86px; }
+@media(max-width:620px){
+    .sea.is-harbor:not(.is-focus,.is-camera) .harbor-title { top:calc(var(--top) + 49px); font-size:15px; }
+    .sea.is-harbor .sea__foot { gap:5px; }
+    .sea.is-harbor .sea__foot .sea-btn { padding:0 12px; font-size:14px; }
+    .sea.is-harbor .harbor-wide { min-width:66px; }
+    .sea.is-harbor .sea__foot:has(.sea-next:not([hidden])) { flex-wrap:wrap; }
+}
+@media(max-width:360px), (max-height:450px) {
+    .sea.is-harbor:not(.is-focus,.is-camera) .harbor-title { font-size:13px; gap:7px; padding:0 9px; }
+    .sea.is-harbor .harbor-title small { font-size:12px; padding-left:7px; }
+}
+@media(min-width:550px) and (max-height:450px) {
+    .sea.is-harbor:not(.is-focus,.is-camera) .harbor-title { top:var(--top); font-size:13px; padding:0 7px; gap:5px; }
+    .sea.is-harbor .harbor-title small { font-size:12px; }
 }

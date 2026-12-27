@@ -1,5 +1,5 @@
 import { M } from './geom.js';
-import { growth } from './progress.js?v=1';
+import { growth } from './progress.js?v=city1';
 
 const day = 86400000;
 const clamp = n => Math.min(1,Math.max(0,n));
@@ -47,25 +47,9 @@ export function memories({parts,add,boats,HZ}) {
         parts.push(copy);
         return copy;
     };
-    growth.then(({crew,audienceTier})=>{
+    growth.then(({crew})=>{
         // Reuse the hull meshes. No extra pass and no new pick targets.
         for(let i=0;i<Math.min(6,crew-1);i++)fleet.push(duplicate(boats[i%boats.length]));
-        if(!audienceTier)return;
-        add({keep:.77},b=>{
-            for(let i=0;i<audienceTier;i++){
-                const x=[-77,-38,4,46,88][i], z=HZ-14;
-                b.col('#824133').box(x,1,z,12,.65,6);
-                for(const d of [-5,5]) b.col('#603744').cyl(x+d,-2,z,.19,10,.16,7);
-                for(let k=0;k<9;k++){
-                    const h=7.6-.95*Math.sin(k*Math.PI/8);
-                    b.col(k%2?[3,1.5,.3]:[2,.48,.18]).ball(x+(k-4)*1.2,h,z,.25,.38,.25,6);
-                }
-                b.col('#d47b4a').box(x,1.65,z,5,1.25,2.6);
-                for(let k=0;k<6;k++)b.col(k%2?'#ffe1a7':'#ae3044').box(x+(k-2.5)*1.12,4.35,z,1.1,.4,3.8);
-                for(const d of [-2,2])b.col('#5d2c24').cyl(x+d,2,z,.09,2.2,.09,6);
-                b.col([2,1.1,.4]).box(x,3.8,z,4.2,.38,1.2);
-            }
-        });
     });
     function paper(b) {
         b.col('#65273a').cyl(0,.03,0,.65,.13,.62,10);
