@@ -13,11 +13,14 @@ test('the stage guide includes the monthly milestones up to ten million',()=>{
 });
 
 test('monthly activity is independent of the highest earned stage and cumulative usage',()=>{
-    assert.deepEqual(highlights({audienceTier:9,activeTier:4,uses:80000,asOf:'2026-12-28'}),
-        {monthly:'1만+',usage:'8만 회+',date:'2026. 12. 28 기준'});
+    assert.deepEqual(highlights({audienceTier:9,activeTier:4,uses30:30000,uses:80000,asOf:'2026-12-28'}),
+        {monthly:'1만 명 이상',traffic:'3만 회 이상',usage:'8만 회 이상',date:'2026. 12. 28 기준'});
     assert.equal(highlights({audienceTier:4}).monthly,'집계 대기');
-    assert.equal(highlights({activeTier:0}).monthly,'10 미만');
-    assert.equal(highlights({activeTier:9}).monthly,'1,000만+');
+    assert.equal(highlights({activeTier:0}).monthly,'10 명 미만');
+    assert.equal(highlights({activeTier:9}).monthly,'1,000만 명 이상');
+    assert.equal(highlights({uses:80000}).traffic,'집계 대기');
+    assert.equal(highlights({uses30:0}).traffic,'1만 회 미만');
+    assert.equal(highlights({uses30:12345}).traffic,'집계 대기');
     assert.equal(highlights({uses:80123}).usage,'집계 대기');
 });
 
@@ -93,7 +96,9 @@ test('the Pages build publishes the selected stage on the first frame, including
     t.after(()=>rmSync(cwd,{recursive:true,force:true}));
     const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
     assert.match(html, /월간 활성 고객<\/dt>[\s\S]*?최근 28~30일/);
-    assert.match(html, /누적 사용량<\/dt>[\s\S]*?봇·AI 포함/);
+    assert.match(html, /월간 유입량<\/dt>[\s\S]*?최근 30일/);
+    assert.match(html, /누적 사용량<\/dt>[\s\S]*?기록 시작부터/);
+    assert.doesNotMatch(html.match(/<div class="harbor-method">[\s\S]*?<\/dl>/)[0],/봇|AI|자동 요청/);
     writeFileSync(join(cwd,'index.html'),html);
     mkdirSync(join(cwd,'assets/data'),{recursive:true});
     const stamp=fileURLToPath(new URL('../scripts/stamp-harbor.mjs',import.meta.url));
@@ -108,7 +113,12 @@ test('the Pages build publishes the selected stage on the first frame, including
     const figures={activeTier:4,uses:80000,asOf:'2026-12-28'};
     const html9=build(9,figures);
     assert.match(html9,/data-harbor-tier="9" data-active-tier="4" data-uses="80000" data-as-of="2026-12-28"/);
+    const current=build(9,{...figures,uses30:20000});
+    assert.match(current,/data-uses30="20000"/);
+    assert.equal(build(9,{...figures,uses30:20000}),current);
     assert.equal(build(9,figures),html9);
+    for(const uses30 of [12345,-10000,90000,'10000'])
+        assert.throws(()=>build(9,{...figures,uses30}));
     assert.equal(build(0),html.replace('id="sea"','id="sea" data-harbor-tier="0"'));
     assert.throws(()=>build(10));
     assert.throws(()=>build(3,figures));

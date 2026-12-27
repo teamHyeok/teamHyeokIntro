@@ -49,7 +49,7 @@
                 document.documentElement.classList.add('sea-on');
                 var voyage = document.createElement('link');
                 voyage.rel = 'modulepreload';
-                voyage.href = 'assets/js/sea/sea.js?v=passage1';
+                voyage.href = 'assets/js/sea/sea.js?v=harborStats1';
                 document.head.appendChild(voyage);
                 ['storm-petrel', 'cloudbreak'].forEach(function (art) {
                     var hint = document.createElement('link');
@@ -71,7 +71,7 @@
     <link rel="preload" as="font" type="font/woff2" href="assets/fonts/GmarketSansBold.woff2" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap">
     <link rel="stylesheet" href="assets/css/main.css?v=20261224">
-    <link rel="stylesheet" href="assets/css/sea.css?v=passage1">
+    <link rel="stylesheet" href="assets/css/sea.css?v=harborStats1">
     <link rel="stylesheet" href="assets/css/walk.css?v=doors2">
     <link rel="stylesheet" href="assets/css/atlas.css?v=20270222">
     <link rel="stylesheet" href="assets/css/directory.css?v=passage1">
@@ -116,7 +116,7 @@
         <dialog class="harbor-guide" id="harbor-guide" aria-labelledby="harbor-guide-title">
             <header>
                 <div>
-                    <p>현재 항구 · 달성한 최고 단계</p>
+                    <p>지금까지 도달한 최고 단계</p>
                     <h2 id="harbor-guide-title"></h2>
                 </div>
                 <button type="button" aria-label="단계 기준 닫기" autofocus>
@@ -129,15 +129,20 @@
                         <div>
                             <dt>월간 활성 고객</dt>
                             <dd class="harbor-monthly">집계 중</dd>
-                            <dd>최근 28~30일 방문·이용</dd>
+                            <dd>최근 28~30일</dd>
+                        </div>
+                        <div>
+                            <dt>월간 유입량</dt>
+                            <dd class="harbor-traffic">집계 중</dd>
+                            <dd>최근 30일</dd>
                         </div>
                         <div>
                             <dt>누적 사용량</dt>
                             <dd class="harbor-usage">집계 중</dd>
-                            <dd title="기록된 웹 방문·조회, 앱 세션, 자동 요청과 이벤트를 합산합니다.">웹·앱 이용, 봇·AI 포함</dd>
+                            <dd>기록 시작부터</dd>
                         </div>
                     </dl>
-                    <p><time></time>서비스별 합산(중복 가능)</p>
+                    <p><time></time>웹·앱 서비스별 합산</p>
                 </div>
                 <div class="harbor-scale"><b>단계별 미리보기</b><span>월간 활성 고객 기준</span></div>
                 <ol start="0"></ol>
@@ -626,7 +631,7 @@
         // the voyage and the list page never run at the same time
         if (window.thSea) {
             document.querySelector('.page-frame').inert = true;
-            import('./assets/js/sea/sea.js?v=passage1').then(function (m) { return m.start(); }).catch(function (e) {
+            import('./assets/js/sea/sea.js?v=harborStats1').then(function (m) { return m.start(); }).catch(function (e) {
                 console.error(e); location.hash = 'list';
             });
         } else {
