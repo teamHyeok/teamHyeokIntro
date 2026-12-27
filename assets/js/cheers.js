@@ -42,8 +42,8 @@ function install() {
     const dock = document.createElement('div');
     dock.className = 'cheer-invite';
     dock.innerHTML = `
-        <button type="button" class="cheer-write" aria-haspopup="dialog" aria-controls="cheer-letter">${envelope}
-            <span>찬혁에게 <b>응원 한 줄</b> 써 주실래요?</span>
+        <button type="button" class="cheer-write" aria-label="찬혁에게 응원 한 줄 쓰기" aria-haspopup="dialog" aria-controls="cheer-letter">${envelope}
+            <span><span class="cheer-for">찬혁에게 </span><b>응원 한 줄</b><span class="cheer-ask"> 써 주실래요?</span></span>
         </button>
         <button type="button" class="cheer-hide" aria-label="응원 요청 일주일간 접기">×</button>`;
     const dialog = document.createElement('dialog');
@@ -62,11 +62,11 @@ function install() {
           <div class="cheer-meta"><span id="cheer-info">이름과 연락처는 적지 말아 주세요.</span><span id="cheer-length">0 / 120</span></div>
           <p id="cheer-error" role="alert" hidden></p>
           <button type="submit" class="cheer-send" disabled>응원 보내기</button>
-          <p class="cheer-privacy">찬혁만 읽는 익명 편지예요. 최대 1년간 보관해요.</p>
+          <p class="cheer-privacy">찬혁만 읽는 익명 편지예요. 최대 1년간 보관하며 바다에는 등불만 표시돼요.</p>
         </form>
         <div class="cheer-thanks" hidden>
           ${envelope}<h2 tabindex="-1" id="cheer-sent">편지가 도착했어요</h2>
-          <p>보내 주신 한마디,<br>지칠 때마다 꺼내 볼게요.</p>
+          <p>응원 한 줄이 바다에 등불로 남아요.</p>
           <strong>찬혁 드림</strong>
           <button type="button" class="cheer-send">돌아가기</button>
         </div>
@@ -112,6 +112,7 @@ function install() {
         }, 15000);
     });
     visibility.observe(dock);
+    let sent = false;
     const pause = active => document.dispatchEvent(new CustomEvent('team-letter',{detail:active}));
     function fit() {
         if (!vp || vp.scale !== 1) return;
@@ -135,6 +136,12 @@ function install() {
         dialog.scrollTop = 0;
         if (!thanks.hidden) dialog.querySelector('#cheer-sent').focus();
     }
+    function releaseLight() {
+        // Wait for the letter's history entry to pop before dismissing the cabin.
+        if (!sent || !sea || closing || dialog.open) return;
+        sent=false;
+        document.dispatchEvent(new Event('sea-letter-lit'));
+    }
     function close(fromBack = false) {
         if (!dialog.open) return;
         dialog.close();
@@ -153,17 +160,27 @@ function install() {
             dialog.setAttribute('aria-labelledby', 'cheer-title');
             shrink();
         }
-        write.focus({preventScroll:true});
+        releaseLight();
+        if (!parent.querySelector('.sea-directory[open]')) write.focus({preventScroll:true});
     }
     addEventListener('popstate', event => {
         if (closing || dialog.open || event.state?.thLetter) {
             event.stopImmediatePropagation();
-            if (closing) closing = false;
+            if (closing) { closing = false; releaseLight(); }
             else if (dialog.open) close(true);
             else if (write.getClientRects().length) open(false);
         }
     },true);
     write.onclick = () => open();
+    if (sea) window.addEventListener('sea-compose', () => {
+        if (parent.querySelector('dialog.sea-directory.is-cabin[open]')) open();
+    });
+    if (new URLSearchParams(location.search).get('compose')==='1') {
+        const here = new URL(location.href);
+        here.searchParams.delete('compose');
+        history.replaceState(history.state, '', here);
+        open();
+    }
     dialog.querySelector('.cheer-close').onclick = thanks.querySelector('button').onclick = () => close();
     for (const type of ['keydown','keyup','touchstart','touchmove','touchend','wheel'])
         dialog.addEventListener(type, event => event.stopPropagation());
@@ -207,6 +224,9 @@ function install() {
                 input.value = '';
                 check();
                 snooze(30);
+                sent=true;
+                try { localStorage.setItem('sea.my-lantern',String(Date.now())); } catch {}
+                releaseLight();
                 form.hidden = true;
                 thanks.hidden = false;
                 dialog.setAttribute('aria-labelledby','cheer-sent');

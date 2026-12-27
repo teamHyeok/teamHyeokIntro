@@ -5,7 +5,8 @@
  * Metres. We sail towards -z; the harbour is at +z. Colours above 1 glow.
  */
 import { Builder, M, V, hex, rrect, circle } from './geom.js';
-import { rigPetrel, planks } from './petrel.js?v=20270107';
+import { rigPetrel, planks } from './petrel.js?v=mem1';
+import { memories, plots } from './memories.js?v=1';
 import { buildCast } from './cast.js?v=20261229';
 
 const PI = Math.PI, TAU = PI * 2;
@@ -201,22 +202,33 @@ export function buildWorld(R, APPS) {
         [-62, -18, 26, 70].forEach((x, i) => { b.col('#8a6048').box(x, 1.2, HZ - 14, 5, .5, 34); for (let k = 0; k < 4; k++) [-1, 1].forEach(s => b.col('#5b4152').cyl(x + s * 2.3, -3, HZ - 28 + k * 9, .3, 5.6, .3, 6)); lamp(b, x + 2, 5.2, HZ - 29, 4); b.col('#3a2a38').cyl(x + 2, 1.6, HZ - 29, .14, 3.8, .1, 6); });
     });
     /* signs: a board for each product, drawn on one picture */
-    const list = APPS.filter(a => a.slug !== 'yusulga').concat(APPS.filter(a => a.slug === 'yusulga')), COL = 4, CW = 512, CH = 256, ROW = Math.ceil(list.length / COL);
+    const list = APPS.filter(a => a.slug !== 'yusulga').concat(APPS.filter(a => a.slug === 'yusulga')), COL = 4, CW = 512, CH = 256, SHEET = COL*8;
     const TINT = { yesulgadeul: ['#f4e3c4', '#2b2036'], 'kkangtong-phone': ['#e9e6dd', '#26242a'], hyeokmyeonggadeul: ['#d8342c', '#fff4e4'], sajupinggye: ['#5a3fa0', '#ffe7a3'], 'study-timer': ['#ffd45c', '#33230f'], 'sowa-filter': ['#ff8fa8', '#3a1020'], yusulga: ['#15161b', '#f7f4ee'], 'ppallae-mystery': ['#2f6f9e', '#eaf8ff'], 'please-sleep': ['#20264f', '#ffe9a8'], donelog: ['#ffe14d', '#3a2a08'], 'self-affirm': ['#4f9d62', '#f2fff0'], 'nyangnyang-tuner': ['#ff9a4d', '#3a1c08'], geuljaengideul: ['#f7f1e3', '#3b2b20'], jomooljomool: ['#ffb3d1', '#5a1838'], 'sojung-filter': ['#bfe3ff', '#1c2c55'], dare30: ['#ff6a4d', '#fff5ec'], 'aeiou-kr': ['#3d57d6', '#ffffff'], 'aeiou-jp': ['#ffffff', '#c1272d'], jiujitsu: ['#e8e3d8', '#1c3d7a'], 'black-white-chef': ['#1b1b1f', '#ffffff'] };
-    const icons = {}, drawSigns = (g, w, h) => {
-        g.clearRect(0, 0, w, h); list.forEach((a, i) => {
+    const icons = {}, drawSigns = sheet => (g, w, h) => {
+        g.clearRect(0, 0, w, h); sheet.forEach((a, i) => {
             const x = i % COL * CW, y = Math.floor(i / COL) * CH, [bg, fg] = TINT[a.slug] || ['#fff', '#222']; g.fillStyle = bg; g.fillRect(x, y, CW, CH); g.strokeStyle = fg; g.globalAlpha = .9; g.lineWidth = 7; g.strokeRect(x + 14, y + 14, CW - 28, CH - 28); g.globalAlpha = 1;
             const s = 132, ix = x + 36, iy = y + (CH - s) / 2; if (icons[a.slug]) { g.save(); g.beginPath(); g.roundRect(ix, iy, s, s, 28); g.clip(); g.drawImage(icons[a.slug], ix, iy, s, s); g.restore(); }
             const name = a.slug === 'jiujitsu' ? '주짓수 대회' : a.name, tx = ix + s + 22, tw = x + CW - 34 - tx, words = name.length > 6 && name.includes(' ') ? (n => { const p = n.split(' '), m = Math.ceil(p.length / 2); return [p.slice(0, m).join(' '), p.slice(m).join(' ')]; })(name) : [name];
             let f = 84; g.font = `700 ${f}px ${FONT}`; const mw = Math.max(...words.map(t => g.measureText(t).width)); f = Math.min(f, f * tw / mw, words.length > 1 ? 66 : 84); g.font = `700 ${f}px ${FONT}`; g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle'; words.forEach((t, k) => g.fillText(t, tx + tw / 2, y + CH / 2 + 5 + (k - (words.length - 1) / 2) * f * 1.14));
         });
     };
-    const signTex = canvas(COL * CW, ROW * CH, drawSigns);
+    const sheets = [];
+    for(let start=0;start<list.length;start+=SHEET){
+        const entries=list.slice(start,start+SHEET), rows=Math.ceil(entries.length/COL);
+        const draw=drawSigns(entries);
+        sheets.push({tex:canvas(COL*CW,rows*CH,draw),rows,draw});
+    }
     // where the shops stand: rows climbing the hill, tight at the front
-    const rows = [[6, 0, 15.8], [5, 2, 17.4], [5, 3, 16.4], [4, 4, 16.8]], order = ['nyangnyang-tuner', 'sowa-filter', 'yesulgadeul', 'jomooljomool', 'kkangtong-phone', 'study-timer', 'hyeokmyeonggadeul', 'sajupinggye', 'yusulga', 'self-affirm', 'donelog', 'please-sleep', 'geuljaengideul', 'ppallae-mystery', 'dare30', 'sojung-filter', 'aeiou-kr', 'aeiou-jp', 'jiujitsu', 'black-white-chef'];
-    let q = 0; const spots = []; rows.forEach(([n, k, gap]) => { for (let i = 0; i < n; i++) { const x = (i - (n - 1) / 2) * gap + (k % 2 ? 2 : -1), a = x / ((236 - k * 26) / 2), z0 = HZ + (k ? 10 + (k - 1) * 17 + 17 : 0) + Math.pow(Math.abs(a), 2.6) * 46; spots.push({ slug: order[q++], x, y: 2.4 + k * 8.4, z: z0 + 7 + (k ? 0 : 2), k }); } });
+    const order = ['nyangnyang-tuner', 'sowa-filter', 'yesulgadeul', 'jomooljomool', 'kkangtong-phone', 'study-timer', 'hyeokmyeonggadeul', 'sajupinggye', 'yusulga', 'self-affirm', 'donelog', 'please-sleep', 'geuljaengideul', 'ppallae-mystery', 'dare30', 'sojung-filter', 'aeiou-kr', 'aeiou-jp', 'jiujitsu', 'black-white-chef'];
+    const spots=plots(list,order,HZ);
     add({ pick: 'harbor' }, b => {
-        spots.forEach((s, i) => { const h = 6.6 + (i * 37 % 5) * .5, w = 11 + (i * 13 % 3); s.w = w; s.h = h; house(b, s.x, s.y, s.z + 4, w, h, 9); });
+        spots.forEach((s, i) => {
+            if (s.k<0) {
+                b.col('#77515b').box(s.x,-3,s.z+3,16,s.y+3,16);
+                b.col('#ce9263').box(s.x,s.y-.25,s.z+3,16,.5,16);
+                b.col('#633535').cyl(s.x-7.65,-2,s.z-4.8,.38,s.y+3.2,.38,8);
+            }
+            const h = 6.6 + (i * 37 % 5) * .5, w = 11 + (i * 13 % 3); s.w = w; s.h = h; house(b, s.x, s.y, s.z + 4, w, h, 9); });
         // the crowd of small houses in between
         for (let k = 0; k < 6; k++) { const W0 = 236 - k * 26, z0 = HZ + (k ? 10 + k * 17 - 17 + 17 : 0); for (let x = -W0 / 2 + 7; x < W0 / 2 - 5; x += rr(6.5, 10)) { const a = x / (W0 / 2), z = z0 + Math.pow(Math.abs(a), 2.6) * 46; if (spots.some(s => s.k === k && Math.abs(s.x - x) < 9.4)) continue; house(b, x, 2.4 + k * 8.4, z + rr(6, 9), rr(5, 7.6), rr(4.2, k > 4 ? 12 : 8.4), 7, undefined, undefined, rr(-.12, .12)); } }
         // a clock tower and a windmill body
@@ -226,7 +238,9 @@ export function buildWorld(R, APPS) {
     });
     // boards on two posts above each shop
     spots.forEach(s => {
-        const i = list.findIndex(a => a.slug === s.slug), y = s.y + s.h + 1.6, z = s.z - .9, W0 = 12.6, H1 = 6.3, u0 = (i % COL) / COL, v0 = Math.floor(i / COL) / ROW; signs[s.slug] = { x: s.x, y: y + H1 / 2, z };
+        const slot = list.findIndex(a => a.slug === s.slug);
+        const {tex:signTex,rows:ROW} = sheets[Math.floor(slot/SHEET)];
+        const i = slot%SHEET, y = s.y + s.h + 1.6, z = s.z - .9, W0 = 12.6, H1 = 6.3, u0 = (i % COL) / COL, v0 = Math.floor(i / COL) / ROW; signs[s.slug] = { x: s.x, y: y + H1 / 2, z };
         add({ pick: 'app:' + s.slug, tex: signTex, glow: .86, keep: .25 }, b => b.col('#ffffff').quad([s.x + W0 / 2, y, z - .62], [s.x - W0 / 2, y, z - .62], [s.x - W0 / 2, y + H1, z - .62], [s.x + W0 / 2, y + H1, z - .62], [u0 + .001, v0 + .001, u0 + 1 / COL - .001, v0 + 1 / ROW - .001]));
         add({ pick: 'app:' + s.slug }, b => { b.col('#3a2a38').box(s.x, y - .3, z, W0 + .7, H1 + .6, .5); [-1, 1].forEach(k => b.box(s.x + k * 4.4, s.y + s.h - 2.6, z + .5, .36, 5, .36)); for (let k = 0; k < 7; k++) b.col(glow(k % 2 ? '#ffe9b0' : '#ffb35c', 1)).ball(s.x + (k - 3) * 2, y + H1 + .55, z - .2, .26, .26, .26, 6); });
     });
@@ -312,6 +326,6 @@ export function buildWorld(R, APPS) {
 
     const shot = add({}, b => b.col('#15101f').ball(0, 0, 0, 1, 1, 1, 14)); shot.boat = true;
 
-    return { parts, picks, cast, me, lanterns, shot, wheel, pcM, pcScreen, screen, cat: { body: catB, head: catH, m: catM }, frog, yusul, boats, beam, mons, jl, tail, fins, signs, spots, HZ, guitarM, tvM, boardM, drawBoard,
-        async pictures() { await Promise.all([petrel, ...list.map(async a => { icons[a.slug] = await image(a.icon); })]); signTex.redraw(drawSigns); const s = await image('assets/images/sea/list.webp'); if (s) screen.redraw((g, w, h) => { g.drawImage(s, 0, 0, w, h); }); const c = await image('assets/images/sea/insta/Dg8xft_zIFQ.webp'); if (c) tvTex.redraw((g, w, h) => { const k = w / c.width; g.drawImage(c, 0, -c.height * k * .16, w, c.height * k); g.fillStyle = 'rgba(12,14,36,.16)'; for (let y = 0; y < h; y += 8) g.fillRect(0, y, w, 3); g.fillStyle = '#fff'; g.font = `700 46px ${FONT}`; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillText('CH 1  stopfuss', 30, 66); }); } };
+    return { memories:memories({parts,add,boats,HZ}), parts, picks, cast, me, lanterns, shot, wheel, pcM, pcScreen, screen, cat: { body: catB, head: catH, m: catM }, frog, yusul, boats, beam, mons, jl, tail, fins, signs, spots, HZ, guitarM, tvM, boardM, drawBoard,
+        async pictures() { await Promise.all([petrel, ...list.map(async a => { icons[a.slug] = await image(a.icon); })]); sheets.forEach(({tex,draw})=>tex.redraw(draw)); const s = await image('assets/images/sea/list.webp'); if (s) screen.redraw((g, w, h) => { g.drawImage(s, 0, 0, w, h); }); const c = await image('assets/images/sea/insta/Dg8xft_zIFQ.webp'); if (c) tvTex.redraw((g, w, h) => { const k = w / c.width; g.drawImage(c, 0, -c.height * k * .16, w, c.height * k); g.fillStyle = 'rgba(12,14,36,.16)'; for (let y = 0; y < h; y += 8) g.fillRect(0, y, w, 3); g.fillStyle = '#fff'; g.font = `700 46px ${FONT}`; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillText('CH 1  stopfuss', 30, 66); }); } };
 }

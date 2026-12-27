@@ -120,35 +120,49 @@ html.in-directory { scroll-behavior: auto; overscroll-behavior: contain; }
     .in-directory .hero__visual { width: min(32vw, 290px); }
 }
 
-/* Journal uses the voyage's own modal and back stack. */
-.sea .sea-log,.list-log {
-    display:none; align-items:center; justify-content:center; gap:7px;
-    border-radius:24px; background:#141634ec; color:#ffe1a4; border:1px solid #ffe0a66b;
-    text-decoration:none; font:700 15px/1.2 var(--font-sans); min-height:46px;
-    padding:0 15px; box-shadow:0 3px 12px #09071f30;
+/* One small group on the deck. The two scenes share the ship's dialog
+   and its history entry; close and return stay in the sky, off the artwork. */
+.sea-journal-tools,.list-log {
+    display:none; align-items:center; border:1px solid #ffe0a650; border-radius:24px;
+    color:#ffe4aa; background:#11132bdf; font:650 14px/1.25 var(--font-sans);
 }
-.sea .sea-log { position:absolute; top:calc(var(--top) + 54px); right:var(--pad); z-index:3; }
-.sea.is-ready.is-in.is-free:not(.is-focus,.is-camera,.is-drag):not(:has(.sea-directory[open],.sea-route:not([hidden]),.sea-marker[data-guide]:not([hidden]))) .sea-log { display:flex; }
-.sea:has(.sea-log) .cheer-invite { max-width:calc(100% - 2 * var(--pad) - 54px); }
+.sea-journal-tools { z-index:3; position:absolute; top:calc(var(--top) + 54px); right:var(--pad); }
+.sea .sea-journal-tools a,.list-log {
+    display:inline-flex; align-items:center; justify-content:center; gap:7px;
+    padding:0 14px; min-height:44px; border-radius:22px; text-decoration:none;
+}
+.sea-journal-tools a+a { position:relative; }
+.sea-journal-tools a+a::before { content:''; position:absolute; left:0; top:12px; height:20px; width:1px; background:#ffe0a644; }
+.sea-journal-tools a:hover,.list-log:hover { color:#fff; background:#39314c; }
+.sea.is-ready.is-in.is-free:not(.is-focus,.is-camera,.is-drag):not(:has(.sea-directory[open],.sea-route:not([hidden]),.sea-marker[data-guide]:not([hidden]))) .sea-journal-tools { display:flex; }
 .sea .cheer-invite .cheer-hide { flex-shrink:0; }
 .sea .cheer-invite .cheer-write { min-width:0; }
-.sea-log:hover,.list-log:hover { border-color:#ffdc94; }
-.list-log { display:inline-flex; margin-top:8px; align-self:flex-start; }
+.list-log { margin-top:8px; align-self:flex-start; }
 .list-log svg { height:21px; width:21px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linejoin:round; stroke-linecap:round; }
-@media(max-width:465px) {
-    .sea:has(.cheer-invite:not(.is-folded)) .sea-log { width:46px; padding:0; }
-    .sea:has(.cheer-invite:not(.is-folded)) .sea-log span { display:none; }
+@media (max-width:555px) {
+    .sea:has(.sea-journal-tools) .cheer-invite { max-width:calc(100% - 2 * var(--pad) - 99px); }
+    .sea:has(.cheer-invite:not(.is-folded)) .sea-journal-tools a { padding:0; width:44px; }
+    .sea:has(.cheer-invite:not(.is-folded)) .sea-journal-tools span { display:none; }
 }
-.sea-directory.is-log {
-    width:min(1200px,100vw - 2 * var(--edge-x));
-    height:min(850px,100dvh - 2 * var(--edge-y));
-    background:#090e2b;
+.sea-directory:is(.is-log,.is-cabin) {
+    width:min(1260px,100vw - 2 * var(--edge-x)); height:min(880px,100dvh - 2 * var(--edge-y));
+    background:#0c1024; border:none; border-radius:18px;
+    grid-template-rows:minmax(0,1fr);
 }
-.sea-directory.is-log header { padding-block:0; }
-@media (max-width:480px),(max-height:480px) {
-    .sea-directory.is-log {
-        width:calc(100vw - max(8px,env(safe-area-inset-left)) - max(8px,env(safe-area-inset-right)));
-        height:calc(100dvh - max(6px,env(safe-area-inset-top)) - max(6px,env(safe-area-inset-bottom)));
-        border-radius:14px;
+.sea-directory:is(.is-log,.is-cabin)::backdrop { background:#040717d9; }
+.sea-directory:is(.is-log,.is-cabin) :is(p,iframe,header) { grid-area:1/1; }
+.sea-directory:is(.is-log,.is-cabin) header {
+    z-index:1; align-self:start; pointer-events:none; padding:12px;
+    background:none; border:none;
+}
+.sea-directory:is(.is-log,.is-cabin) h2 { position:absolute; clip-path:inset(50%); width:1px; height:1px; }
+.sea-directory:is(.is-log,.is-cabin) header button { pointer-events:auto; color:#fff1d9; background:#12142666; }
+.sea-directory:is(.is-log,.is-cabin) header button:hover { background:#fff2; }
+.sea-directory:is(.is-log,.is-cabin) header button:last-child { grid-column:3; }
+@media(max-width:600px),(max-height:480px){
+    .sea-directory:is(.is-log,.is-cabin) {
+        width:calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right));
+        height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+        border-radius:0;
     }
 }

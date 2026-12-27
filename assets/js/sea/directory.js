@@ -20,7 +20,9 @@ export function directory(root,onDismiss){
     const title=dialog.querySelector('h2'), status=dialog.querySelector('p');
     const home=new URL('./',document.baseURI);
     const isList=url=>url.pathname===home.pathname||url.pathname===home.pathname+'index.html';
-    let frame,opener,bookmark;
+    let frame,opener,bookmark,returnCabin;
+    const cabinUrl = new URL('cabin/',home);
+    const logUrl = new URL('log/',home);
 
     function escape(e){
         if(e.key!=='Escape'||e.isComposing)return;
@@ -39,7 +41,7 @@ export function directory(root,onDismiss){
     });
     dismiss.onclick=()=>onDismiss();
     const listView=()=>open(bookmark?.url||'./#apps');
-    back.onclick=listView;
+    back.onclick=()=>returnCabin?open(cabinUrl):listView();
 
     function section(url){
         const w=frame.contentWindow,doc=w.document;
@@ -55,7 +57,7 @@ export function directory(root,onDismiss){
     }
     function follow(e){
         const link=e.target.closest('a[href],[data-jump]');
-        if(!link||link.hasAttribute('download'))return;
+        if(!link||link.hasAttribute('download')||link.hasAttribute('data-inbox'))return;
         e.preventDefault();e.stopPropagation();
         if(link.matches('.nav__sea'))return onDismiss();
         const w=frame.contentWindow,here=new URL(w.location.href);
@@ -111,10 +113,13 @@ export function directory(root,onDismiss){
         if(list&&!url.hash)url.hash='list';
         const current=frame?.contentWindow.location;
         if(current?.pathname===url.pathname&&current.search===url.search)return section(url);
-        const log=url.pathname===new URL('log/',home).pathname;
+        const log=url.pathname===logUrl.pathname, cabin=url.pathname===cabinUrl.pathname;
+        returnCabin=log&&current?.pathname===cabinUrl.pathname;
+        back.setAttribute('aria-label',returnCabin?'선실로 돌아가기':'목록으로 돌아가기');
         dialog.classList.toggle('is-log',log);
-        back.hidden=list||(log&&!bookmark);
-        title.textContent=list?'팀혁':log?'항해일지':'서비스 소개';
+        dialog.classList.toggle('is-cabin',cabin);
+        back.hidden=list||((log||cabin)&&!bookmark&&!returnCabin);
+        title.textContent=list?'팀혁':log?'항해일지':cabin?'선실':'서비스 소개';
         status.hidden=false;
         if(!dialog.open){
             opener=source||document.activeElement;
@@ -138,7 +143,8 @@ export function directory(root,onDismiss){
         frame.remove();
         frame=bookmark=null;
         dialog.close();
-        dialog.classList.remove('is-log');
+        dialog.classList.remove('is-log','is-cabin');
+        returnCabin=false;
         const target=opener?.isConnected&&opener!==document.body?opener:root.querySelector('.sea__bar a');
         target?.focus({preventScroll:true});
         opener=null;

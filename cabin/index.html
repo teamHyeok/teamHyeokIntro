@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#201326">
+  <title>선장의 선실 · 팀혁</title>
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+  <link rel="stylesheet" href="room.css">
+  <script defer src="../assets/data/apps.js"></script>
+  <script type="module" src="cabin.js"></script>
+</head>
+<body>
+  <main aria-label="선장의 선실">
+    <canvas id="sky" aria-hidden="true"></canvas>
+    <canvas id="room" aria-hidden="true"></canvas>
+    <a class="home" href="../" aria-label="갑판으로 돌아가기" hidden>‹<span>　갑판으로</span></a>
+    <h1>선장의 선실</h1>
+    <button id="frame" class="item" aria-haspopup="dialog" aria-controls="collection">작품 기념장</button>
+    <a id="journal" class="item" href="../log/">항해일지</a>
+    <button id="drawer" class="item" aria-haspopup="dialog" aria-controls="letters">편지함</button>
+  </main>
+  <dialog id="collection" aria-labelledby="collection-title">
+    <header>
+      <h2 id="collection-title">작품 기념장</h2>
+      <button class="close" aria-label="기념장 닫기" autofocus>×</button>
+    </header>
+    <div class="cabinet">
+      <button class="arrow" id="previous" aria-label="이전 작품">‹</button>
+      <div aria-live="polite" aria-atomic="true" id="display">
+        <div class="medallion"></div>
+        <h3></h3>
+        <p id="stamp"></p>
+        <p id="author"></p>
+      </div>
+      <button class="arrow" id="next" aria-label="다음 작품">›</button>
+    </div>
+    <div id="rack" role="group" aria-label="작품 선택"></div>
+  </dialog>
+  <dialog id="letters" aria-labelledby="mail-title">
+    <header>
+      <h2 id="mail-title">편지함</h2>
+      <button class="close" aria-label="편지함 닫기" autofocus>×</button>
+    </header>
+    <div class="paper">
+      <svg viewBox="0 0 240 138" aria-hidden="true">
+        <path d="M16 39l190-22 12 97-188 23Z" fill="#b76a37"/>
+        <path d="M30 12l198 20L216 133 17 108Z" fill="#d9964d"/>
+        <path d="M21 19Q21 15 25 15h190q4 0 4 4v99q0 5-5 5H26q-5 0-5-5Z" fill="#ffeab1"/>
+        <path d="M21 23v95l66-55m131-40v95l-66-55" fill="#e5b370"/>
+        <path d="M22 121l92-75q6-5 12 0l92 75" fill="#ffdb96"/>
+        <path d="M21 21l92 65q7 4 14 0l92-65" fill="#b46939"/>
+        <path d="M21 16l92 64q7 4 14 0l92-64" fill="#fff2ce"/>
+        <circle cx="120" cy="77" r="19" fill="#831b2a"/>
+        <circle cx="120" cy="75" r="17" fill="#c1422a" stroke="#ec7751" stroke-width="2"/>
+        <path d="M120 62l3 10 9 3-9 3-3 10-3-10-9-3 9-3Z" fill="#ffd17b"/>
+      </svg>
+      <div>
+        <a id="compose" href="../?compose=1">찬혁에게 응원 쓰기</a>
+        <a data-inbox hidden href="http://127.0.0.1:8130/open-cheers" target="_blank" rel="noopener" referrerpolicy="origin" aria-label="받은 편지 열기, 선장의 맥 전용, 새 창">받은 편지 ↗<small>선장의 Mac 전용</small></a>
+      </div>
+    </div>
+  </dialog>
+</body>
+</html>

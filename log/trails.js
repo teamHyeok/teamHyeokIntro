@@ -1,5 +1,5 @@
 // Two temporary routes. Only the water-relative coordinates survive a resize.
-import { paintShip, shine, aura, dot } from './scene.js';
+import { paintShip, shine, aura, dot } from './scene.js?v=dusk1';
 
 const clamp = (n, low, high) => Math.max(low, Math.min(n, high));
 const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
