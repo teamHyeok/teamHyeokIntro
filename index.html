@@ -49,7 +49,7 @@
                 document.documentElement.classList.add('sea-on');
                 var voyage = document.createElement('link');
                 voyage.rel = 'modulepreload';
-                voyage.href = 'assets/js/sea/sea.js?v=20270122-letter1';
+                voyage.href = 'assets/js/sea/sea.js?v=20270122-log1';
                 document.head.appendChild(voyage);
                 ['storm-petrel', 'cloudbreak'].forEach(function (art) {
                     var hint = document.createElement('link');
@@ -73,7 +73,7 @@
     <link rel="stylesheet" href="assets/css/main.css?v=20261224">
     <link rel="stylesheet" href="assets/css/sea.css?v=20270122">
     <link rel="stylesheet" href="assets/css/atlas.css?v=20270122">
-    <link rel="stylesheet" href="assets/css/directory.css?v=20270122">
+    <link rel="stylesheet" href="assets/css/directory.css?v=20270122-log1">
     <link rel="stylesheet" href="assets/css/port.css?v=20270122">
     <link rel="stylesheet" href="assets/css/cheers.css?v=1">
 </head>
@@ -99,6 +99,9 @@
             <button class="sea-btn sea__sound" type="button" aria-pressed="true">소리 끄기</button>
             <a class="sea-btn" href="#list">목록</a>
         </div>
+        <a class="sea-log" href="log/" aria-label="항해일지" aria-haspopup="dialog" title="항해일지">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5q5-2 9 1 4-3 9-1v15q-5-2-9 1-4-3-9-1ZM12 6v15M6 9h3m-3 4h3m6 2h3"/><path d="m17 7 .8 2.1L20 10l-2.2.8L17 13l-.8-2.2L14 10l2.2-.9Z" fill="currentColor" stroke="none"/></svg><span>항해일지</span>
+        </a>
         <div class="sea__foot">
             <p class="sea__hint" role="status"></p>
             <button class="sea-btn sea__back" type="button">배로 돌아가기</button>
@@ -151,6 +154,7 @@
                         <span class="hero__eyebrow">BUILD FAST. SHIP HARD.</span>
                         <h1 class="hero__title"><span class="hero__line">아이디어를</span><span class="hero__line">25일 만에</span><span class="hero__line">제품으로.</span></h1>
                         <p class="hero__subtitle">팀혁은 4인의 개발자로 구성된 소규모 팀입니다. 구현 우선과 최저 비용을 목표로, 만들고 싶은 제품을 빠르게 완성해 세상에 내놓습니다.</p>
+                        <a class="list-log" href="log/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5q5-2 9 1 4-3 9-1v15q-5-2-9 1-4-3-9-1ZM12 6v15M6 9h3m-3 4h3m6 2h3"/><path d="m17 7 .8 2.1L20 10l-2.2.8L17 13l-.8-2.2L14 10l2.2-.9Z" fill="currentColor" stroke="none"/></svg>항해일지</a>
                         <div class="hero__actions">
                             <a class="cta-button" href="#apps">만든 것들 보기</a>
                             <a class="ghost-button" href="#about">팀혁이란?</a>
@@ -573,7 +577,7 @@
         // the voyage and the list page never run at the same time
         if (window.thSea) {
             document.querySelector('.page-frame').inert = true;
-            import('./assets/js/sea/sea.js?v=20270122-letter1').then(function (m) { return m.start(); }).catch(function (e) {
+            import('./assets/js/sea/sea.js?v=20270122-log1').then(function (m) { return m.start(); }).catch(function (e) {
                 console.error(e); location.hash = 'list';
             });
         } else {

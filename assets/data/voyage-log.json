@@ -1,0 +1,649 @@
+{
+ "version": 1,
+ "snapshots": [
+  {
+   "date": "2025-11-02",
+   "source": "f62f265fe272bdeccdfac3f98049e2ab4d823c15",
+   "creditCount": 1,
+   "apps": [
+    "nyangnyang-tuner"
+   ],
+   "soon": []
+  },
+  {
+   "date": "2025-11-15",
+   "source": "539fb8f560b15667c642fb249e93eda654854ed6",
+   "creditCount": 2,
+   "apps": [
+    "nyangnyang-tuner",
+    "self-affirm"
+   ],
+   "soon": []
+  },
+  {
+   "date": "2025-12-01",
+   "source": "304f7b0657062933f0153ae366eacf56d56f9043",
+   "creditCount": 3,
+   "apps": [
+    "nyangnyang-tuner",
+    "self-affirm",
+    "jiujitsu"
+   ],
+   "soon": []
+  },
+  {
+   "date": "2026-01-05",
+   "source": "d634d85843933258999c4ae65575c83a9375b415",
+   "creditCount": 4,
+   "apps": [
+    "nyangnyang-tuner",
+    "self-affirm",
+    "jiujitsu",
+    "black-white-chef"
+   ],
+   "soon": []
+  },
+  {
+   "date": "2026-06-01",
+   "source": "d0deb916483924fc46ed5a1904831fb324f9605f",
+   "creditCount": 12,
+   "apps": [
+    "nyangnyang-tuner",
+    "self-affirm",
+    "jiujitsu",
+    "black-white-chef",
+    "donelog",
+    "dare30",
+    "aeiou-kr",
+    "aeiou-jp",
+    "study-timer",
+    "please-sleep",
+    "sojung-filter"
+   ],
+   "soon": [
+    "aeiou-kr"
+   ]
+  },
+  {
+   "date": "2026-06-03",
+   "source": "0d91fdd6c297b8ae4905135cd03624eb2bbd882a",
+   "creditCount": 14,
+   "apps": [
+    "nyangnyang-tuner",
+    "self-affirm",
+    "jiujitsu",
+    "black-white-chef",
+    "donelog",
+    "dare30",
+    "aeiou-kr",
+    "aeiou-jp",
+    "study-timer",
+    "please-sleep",
+    "sojung-filter",
+    "yusulga"
+   ],
+   "soon": [
+    "aeiou-kr"
+   ]
+  },
+  {
+   "date": "2026-08-10",
+   "source": "d42d5be8cade7cc06ff4a0e2fe5481cee76292d6",
+   "creditCount": 29,
+   "apps": [
+    "nyangnyang-tuner",
+    "self-affirm",
+    "jiujitsu",
+    "black-white-chef",
+    "donelog",
+    "dare30",
+    "aeiou-kr",
+    "aeiou-jp",
+    "study-timer",
+    "please-sleep",
+    "sojung-filter",
+    "yusulga",
+    "sowa-filter",
+    "jomooljomool",
+    "geuljaengideul"
+   ],
+   "soon": [
+    "aeiou-kr"
+   ]
+  },
+  {
+   "date": "2026-11-08",
+   "source": "4321fb4f0679128d76363988ed91910d0520c4c9",
+   "creditCount": 33,
+   "apps": [
+    "nyangnyang-tuner",
+    "self-affirm",
+    "jiujitsu",
+    "black-white-chef",
+    "donelog",
+    "dare30",
+    "aeiou-kr",
+    "aeiou-jp",
+    "study-timer",
+    "please-sleep",
+    "sojung-filter",
+    "yusulga",
+    "sowa-filter",
+    "jomooljomool",
+    "geuljaengideul",
+    "yesulgadeul",
+    "kkangtong-phone",
+    "hyeokmyeonggadeul"
+   ],
+   "soon": [
+    "aeiou-kr"
+   ]
+  },
+  {
+   "date": "2026-12-23",
+   "source": "2589e3f565bb3cc21691bd44441fadb52b632bab",
+   "creditCount": 36,
+   "apps": [
+    "nyangnyang-tuner",
+    "self-affirm",
+    "jiujitsu",
+    "black-white-chef",
+    "donelog",
+    "dare30",
+    "aeiou-kr",
+    "aeiou-jp",
+    "study-timer",
+    "please-sleep",
+    "sojung-filter",
+    "yusulga",
+    "sowa-filter",
+    "jomooljomool",
+    "geuljaengideul",
+    "yesulgadeul",
+    "kkangtong-phone",
+    "hyeokmyeonggadeul",
+    "ppallae-mystery"
+   ],
+   "soon": [
+    "aeiou-kr"
+   ]
+  },
+  {
+   "date": "2026-12-25",
+   "source": "9d0f1955618c6e998ac1c995525de4e6d01d92d5",
+   "creditCount": 37,
+   "apps": [
+    "nyangnyang-tuner",
+    "self-affirm",
+    "jiujitsu",
+    "black-white-chef",
+    "donelog",
+    "dare30",
+    "aeiou-kr",
+    "aeiou-jp",
+    "study-timer",
+    "please-sleep",
+    "sojung-filter",
+    "yusulga",
+    "sowa-filter",
+    "jomooljomool",
+    "geuljaengideul",
+    "yesulgadeul",
+    "kkangtong-phone",
+    "hyeokmyeonggadeul",
+    "ppallae-mystery",
+    "sajupinggye"
+   ],
+   "soon": [
+    "aeiou-kr"
+   ]
+  }
+ ],
+ "products": {
+  "nyangnyang-tuner": {
+   "name": "냥냥 튜너",
+   "developers": [
+    "최찬혁"
+   ]
+  },
+  "self-affirm": {
+   "name": "자기암시",
+   "developers": [
+    "임우주",
+    "최찬혁"
+   ]
+  },
+  "jiujitsu": {
+   "name": "주짓수 대회 정보 사이트",
+   "developers": [
+    "최찬혁"
+   ]
+  },
+  "black-white-chef": {
+   "name": "흑백요리사 맵",
+   "developers": [
+    "최찬혁"
+   ]
+  },
+  "donelog": {
+   "name": "갓생로그",
+   "developers": [
+    "최연재",
+    "최찬혁"
+   ]
+  },
+  "dare30": {
+   "name": "작심 한달",
+   "developers": [
+    "임우주",
+    "최찬혁"
+   ]
+  },
+  "aeiou-kr": {
+   "name": "아에이오우 KR",
+   "developers": [
+    "최찬혁"
+   ]
+  },
+  "aeiou-jp": {
+   "name": "aeiou JP",
+   "developers": [
+    "임우주",
+    "최찬혁"
+   ]
+  },
+  "study-timer": {
+   "name": "순공야르",
+   "developers": [
+    "신예나",
+    "최찬혁"
+   ]
+  },
+  "please-sleep": {
+   "name": "언제자요",
+   "developers": [
+    "신예나",
+    "최찬혁"
+   ]
+  },
+  "sojung-filter": {
+   "name": "소중필터",
+   "developers": [
+    "최연재",
+    "최찬혁"
+   ]
+  },
+  "yusulga": {
+   "name": "유술가들",
+   "developers": [
+    "최찬혁"
+   ]
+  },
+  "sowa-filter": {
+   "name": "사기카메라",
+   "developers": [
+    "최찬혁"
+   ]
+  },
+  "jomooljomool": {
+   "name": "조물조물",
+   "developers": [
+    "최찬혁"
+   ]
+  },
+  "geuljaengideul": {
+   "name": "글쟁이들",
+   "developers": [
+    "최연재",
+    "최찬혁"
+   ]
+  },
+  "yesulgadeul": {
+   "name": "예술가들",
+   "developers": [
+    "최찬혁"
+   ]
+  },
+  "kkangtong-phone": {
+   "name": "깡통폰",
+   "developers": [
+    "최찬혁"
+   ]
+  },
+  "hyeokmyeonggadeul": {
+   "name": "혁명가들",
+   "developers": [
+    "최찬혁",
+    "신예나"
+   ]
+  },
+  "ppallae-mystery": {
+   "name": "빨래가 끝나기 전에",
+   "developers": [
+    "최찬혁"
+   ]
+  },
+  "sajupinggye": {
+   "name": "사주핑계",
+   "developers": [
+    "최찬혁"
+   ]
+  }
+ },
+ "credits": [
+  {
+   "date": "2025-11-02",
+   "source": "f62f265fe272bdeccdfac3f98049e2ab4d823c15",
+   "slug": "nyangnyang-tuner",
+   "name": "냥냥 튜너",
+   "developers": []
+  },
+  {
+   "date": "2025-11-15",
+   "source": "539fb8f560b15667c642fb249e93eda654854ed6",
+   "slug": "self-affirm",
+   "name": "자기암시",
+   "developers": []
+  },
+  {
+   "date": "2025-12-01",
+   "source": "304f7b0657062933f0153ae366eacf56d56f9043",
+   "slug": "jiujitsu",
+   "name": "주짓수 대회 보드",
+   "developers": []
+  },
+  {
+   "date": "2026-01-05",
+   "source": "d634d85843933258999c4ae65575c83a9375b415",
+   "slug": "black-white-chef",
+   "name": "흑백 요리사 맵",
+   "developers": []
+  },
+  {
+   "date": "2026-06-01",
+   "source": "d0deb916483924fc46ed5a1904831fb324f9605f",
+   "slug": "donelog",
+   "name": "갓생로그",
+   "developers": []
+  },
+  {
+   "date": "2026-06-01",
+   "source": "d0deb916483924fc46ed5a1904831fb324f9605f",
+   "slug": "dare30",
+   "name": "작심 한달",
+   "developers": []
+  },
+  {
+   "date": "2026-06-01",
+   "source": "d0deb916483924fc46ed5a1904831fb324f9605f",
+   "slug": "aeiou-kr",
+   "name": "아에이오우 KR",
+   "developers": []
+  },
+  {
+   "date": "2026-06-01",
+   "source": "d0deb916483924fc46ed5a1904831fb324f9605f",
+   "slug": "aeiou-jp",
+   "name": "aeiou JP",
+   "developers": []
+  },
+  {
+   "date": "2026-06-01",
+   "source": "d0deb916483924fc46ed5a1904831fb324f9605f",
+   "slug": "study-timer",
+   "name": "순공야르",
+   "developers": []
+  },
+  {
+   "date": "2026-06-01",
+   "source": "d0deb916483924fc46ed5a1904831fb324f9605f",
+   "slug": "please-sleep",
+   "name": "언제자요",
+   "developers": []
+  },
+  {
+   "date": "2026-06-01",
+   "source": "d0deb916483924fc46ed5a1904831fb324f9605f",
+   "slug": "sojung-filter",
+   "name": "소중필터",
+   "developers": []
+  },
+  {
+   "date": "2026-06-01",
+   "source": "d0deb916483924fc46ed5a1904831fb324f9605f",
+   "slug": "black-white-chef",
+   "name": "흑백요리사 맵",
+   "developers": []
+  },
+  {
+   "date": "2026-06-01",
+   "source": "b59e65ca45d59c54d81950eba2fcc8c31b520a1b",
+   "slug": "jiujitsu",
+   "name": "주짓수 대회 정보 사이트",
+   "developers": []
+  },
+  {
+   "date": "2026-06-03",
+   "source": "0d91fdd6c297b8ae4905135cd03624eb2bbd882a",
+   "slug": "yusulga",
+   "name": "유술가들",
+   "developers": []
+  },
+  {
+   "date": "2026-08-10",
+   "source": "0dbca7f8d2ff1c086dc7be90b6bab6ed2f103613",
+   "slug": "self-affirm",
+   "name": "자기암시",
+   "developers": [
+    "최찬혁"
+   ]
+  },
+  {
+   "date": "2026-08-10",
+   "source": "0dbca7f8d2ff1c086dc7be90b6bab6ed2f103613",
+   "slug": "donelog",
+   "name": "갓생로그",
+   "developers": [
+    "최연재",
+    "최찬혁"
+   ]
+  },
+  {
+   "date": "2026-08-10",
+   "source": "0dbca7f8d2ff1c086dc7be90b6bab6ed2f103613",
+   "slug": "dare30",
+   "name": "작심 한달",
+   "developers": [
+    "임우주",
+    "최찬혁"
+   ]
+  },
+  {
+   "date": "2026-08-10",
+   "source": "0dbca7f8d2ff1c086dc7be90b6bab6ed2f103613",
+   "slug": "aeiou-kr",
+   "name": "아에이오우 KR",
+   "developers": [
+    "최찬혁"
+   ]
+  },
+  {
+   "date": "2026-08-10",
+   "source": "0dbca7f8d2ff1c086dc7be90b6bab6ed2f103613",
+   "slug": "aeiou-jp",
+   "name": "aeiou JP",
+   "developers": [
+    "임우주",
+    "최찬혁"
+   ]
+  },
+  {
+   "date": "2026-08-10",
+   "source": "0dbca7f8d2ff1c086dc7be90b6bab6ed2f103613",
+   "slug": "study-timer",
+   "name": "순공야르",
+   "developers": [
+    "신예나",
+    "최찬혁"
+   ]
+  },
+  {
+   "date": "2026-08-10",
+   "source": "0dbca7f8d2ff1c086dc7be90b6bab6ed2f103613",
+   "slug": "please-sleep",
+   "name": "언제자요",
+   "developers": [
+    "신예나",
+    "최찬혁"
+   ]
+  },
+  {
+   "date": "2026-08-10",
+   "source": "0dbca7f8d2ff1c086dc7be90b6bab6ed2f103613",
+   "slug": "nyangnyang-tuner",
+   "name": "냥냥 튜너",
+   "developers": [
+    "최찬혁"
+   ]
+  },
+  {
+   "date": "2026-08-10",
+   "source": "0dbca7f8d2ff1c086dc7be90b6bab6ed2f103613",
+   "slug": "sojung-filter",
+   "name": "소중필터",
+   "developers": [
+    "최연재",
+    "최찬혁"
+   ]
+  },
+  {
+   "date": "2026-08-10",
+   "source": "0dbca7f8d2ff1c086dc7be90b6bab6ed2f103613",
+   "slug": "yusulga",
+   "name": "유술가들",
+   "developers": [
+    "최찬혁"
+   ]
+  },
+  {
+   "date": "2026-08-10",
+   "source": "0dbca7f8d2ff1c086dc7be90b6bab6ed2f103613",
+   "slug": "jiujitsu",
+   "name": "주짓수 대회 정보 사이트",
+   "developers": [
+    "최찬혁"
+   ]
+  },
+  {
+   "date": "2026-08-10",
+   "source": "0dbca7f8d2ff1c086dc7be90b6bab6ed2f103613",
+   "slug": "black-white-chef",
+   "name": "흑백요리사 맵",
+   "developers": [
+    "최찬혁"
+   ]
+  },
+  {
+   "date": "2026-08-10",
+   "source": "d42d5be8cade7cc06ff4a0e2fe5481cee76292d6",
+   "slug": "sowa-filter",
+   "name": "소와필터",
+   "developers": [
+    "최찬혁"
+   ]
+  },
+  {
+   "date": "2026-08-10",
+   "source": "d42d5be8cade7cc06ff4a0e2fe5481cee76292d6",
+   "slug": "jomooljomool",
+   "name": "조물조물",
+   "developers": [
+    "최찬혁"
+   ]
+  },
+  {
+   "date": "2026-08-10",
+   "source": "d42d5be8cade7cc06ff4a0e2fe5481cee76292d6",
+   "slug": "geuljaengideul",
+   "name": "글쟁이들",
+   "developers": [
+    "최연재",
+    "최찬혁"
+   ]
+  },
+  {
+   "date": "2026-08-11",
+   "source": "dff1234c773722f93c93a1612d6b35a41077dade",
+   "slug": "self-affirm",
+   "name": "자기암시",
+   "developers": [
+    "임우주",
+    "최찬혁"
+   ]
+  },
+  {
+   "date": "2026-11-08",
+   "source": "4321fb4f0679128d76363988ed91910d0520c4c9",
+   "slug": "yesulgadeul",
+   "name": "예술가들",
+   "developers": [
+    "최찬혁"
+   ]
+  },
+  {
+   "date": "2026-11-08",
+   "source": "4321fb4f0679128d76363988ed91910d0520c4c9",
+   "slug": "kkangtong-phone",
+   "name": "깡통폰",
+   "developers": [
+    "최찬혁"
+   ]
+  },
+  {
+   "date": "2026-11-08",
+   "source": "4321fb4f0679128d76363988ed91910d0520c4c9",
+   "slug": "hyeokmyeonggadeul",
+   "name": "혁명가들",
+   "developers": [
+    "최찬혁"
+   ]
+  },
+  {
+   "date": "2026-11-09",
+   "source": "33d506b9e96edc36c5197f700b9d575c561fe80e",
+   "slug": "sowa-filter",
+   "name": "사기카메라",
+   "developers": [
+    "최찬혁"
+   ]
+  },
+  {
+   "date": "2026-11-09",
+   "source": "929ae79f1c4465e8e4364ab1db9f69fbb133899f",
+   "slug": "hyeokmyeonggadeul",
+   "name": "혁명가들",
+   "developers": [
+    "최찬혁",
+    "신예나"
+   ]
+  },
+  {
+   "date": "2026-12-23",
+   "source": "2589e3f565bb3cc21691bd44441fadb52b632bab",
+   "slug": "ppallae-mystery",
+   "name": "빨래가 끝나기 전에",
+   "developers": [
+    "최찬혁"
+   ]
+  },
+  {
+   "date": "2026-12-25",
+   "source": "9d0f1955618c6e998ac1c995525de4e6d01d92d5",
+   "slug": "sajupinggye",
+   "name": "사주핑계",
+   "developers": [
+    "최찬혁"
+   ]
+  }
+ ]
+}
