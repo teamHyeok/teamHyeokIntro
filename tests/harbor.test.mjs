@@ -2,14 +2,23 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Builder, STRIDE } from '../assets/js/sea/geom.js';
 import { buildHarbor, harborFrame, ports } from '../assets/js/sea/harbor.js';
-import { threshold } from '../assets/js/sea/stages.js';
+import { highlights, threshold } from '../assets/js/sea/stages.js';
 import { plots } from '../assets/js/sea/memories.js';
 import { harborTier } from '../assets/js/sea/progress.js';
 
 const hz=255;
-test('the stage guide includes the two milestones beyond the capital',()=>{
-    assert.deepEqual(ports.map(p=>p.min),[0,10,100,1000,10000,100000,500000,1000000]);
-    assert.deepEqual(ports.map((_,i)=>threshold(i)),['10 미만','10 이상','100 이상','1,000 이상','1만 이상','10만 이상','50만 이상','100만 이상']);
+test('the stage guide includes the monthly milestones up to ten million',()=>{
+    assert.deepEqual(ports.map(p=>p.min),[0,10,100,1000,10000,100000,500000,1000000,5000000,10000000]);
+    assert.deepEqual(ports.map((_,i)=>threshold(i)),['10 미만','10 이상','100 이상','1,000 이상','1만 이상','10만 이상','50만 이상','100만 이상','500만 이상','1,000만 이상']);
+});
+
+test('monthly activity is independent of the highest earned stage and cumulative usage',()=>{
+    assert.deepEqual(highlights({audienceTier:9,activeTier:4,uses:80000,asOf:'2026-12-28'}),
+        {monthly:'1만+',usage:'8만 회+',date:'2026. 12. 28 기준'});
+    assert.equal(highlights({audienceTier:4}).monthly,'집계 대기');
+    assert.equal(highlights({activeTier:0}).monthly,'10 미만');
+    assert.equal(highlights({activeTier:9}).monthly,'1,000만+');
+    assert.equal(highlights({uses:80123}).usage,'집계 대기');
 });
 
 test('each stage expands the physical waterfront and skyline and keeps the catalogue intact',()=>{
@@ -36,7 +45,7 @@ test('each stage expands the physical waterfront and skyline and keeps the catal
             return part;
         },tier,hz,spots);
         assert.equal(port.tier,tier);
-        assert.ok(pieces.length<=(tier===7?17:tier===6?12:10));
+        assert.ok(pieces.length<=(tier>=8?20:tier===7?17:tier===6?12:10));
         assert.ok(right-left>previousWidth*1.15,'wider waterfront at stage '+tier);
         assert.ok(top>previousHeight,'higher skyline at stage '+tier);
         previousWidth=right-left;previousHeight=top;
@@ -86,13 +95,20 @@ test('the Pages build publishes the selected stage on the first frame, including
     writeFileSync(join(cwd,'index.html'),html);
     mkdirSync(join(cwd,'assets/data'),{recursive:true});
     const stamp=fileURLToPath(new URL('../scripts/stamp-harbor.mjs',import.meta.url));
-    const build=tier=>{
-        writeFileSync(join(cwd,'assets/data/keepsakes.json'),JSON.stringify({audienceTier:tier}));
+    const build=(tier,figures={})=>{
+        writeFileSync(join(cwd,'assets/data/keepsakes.json'),JSON.stringify({audienceTier:tier,...figures}));
         execFileSync(process.execPath,[stamp],{cwd,stdio:'pipe'});
         return readFileSync(join(cwd,'index.html'),'utf8');
     };
-    for(const tier of [0,4,5,6,7]){
+    for(const tier of [0,4,5,6,7,8,9]){
         assert.equal(build(tier),html.replace('id="sea"','id="sea" data-harbor-tier="'+tier+'"'));
     }
-    assert.throws(()=>build(8));
+    const figures={activeTier:4,uses:80000,asOf:'2026-12-28'};
+    const html9=build(9,figures);
+    assert.match(html9,/data-harbor-tier="9" data-active-tier="4" data-uses="80000" data-as-of="2026-12-28"/);
+    assert.equal(build(9,figures),html9);
+    assert.equal(build(0),html.replace('id="sea"','id="sea" data-harbor-tier="0"'));
+    assert.throws(()=>build(10));
+    assert.throws(()=>build(3,figures));
+    assert.throws(()=>build(4,{...figures,uses:88888}));
 });

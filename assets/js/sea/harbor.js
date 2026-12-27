@@ -1,8 +1,10 @@
 // Along the southern coast, +x is the left side of the arrival view.
 // Static buildings are batched by district. Only the mill and wheel turn.
 import { M } from './geom.js';
-import { stages as ports } from './stages.js?v=8';
+import { stages as ports } from './stages.js?v=10';
 export { ports };
+import { archipelago } from './archipelago.js?v=1';
+import { crown } from './crown.js?v=1';
 import { gates } from './gates.js?v=1';
 import { skyport, airship } from './skyport.js?v=1';
 import { citadel } from './citadel.js?v=1';
@@ -425,7 +427,9 @@ export function buildHarbor(add,tier,hz,spots){
             if(tier>=5)build(b=>viaduct(b,side,hz));
             if(tier>=6)build(b=>gates(b,tier,hz,side),.72);
             if(tier>=7)build(b=>skyport(b,hz,side),.74);
+            if(tier>=8)build(b=>archipelago(b,hz,side,tier),.79);
         }
+        if(tier>=9)build(b=>crown(b,hz),.85);
         build(b=>shipyards(b,tier,hz),.7);
     }
     const flights=tier>=7?[[-76,207,52,1],[310,156,64,.85],[-307,139,55,.7]]
@@ -466,7 +470,7 @@ export function harborFrame({span,height},hz,aspect,zoom,x=0,y=0){
     const whole=Math.max(base,span*1.12/aspect);
     const fit=base/whole;
     const frame=Math.min(whole,base/zoom);
-    const distance=Math.max(108,Math.min(940,frame*1.04+25));
+    const distance=Math.max(108,Math.min(span>1120?1320:940,frame*1.04+25));
     const edge=Math.max(0,(span-frame*aspect*.86)*.5);
     const climb=Math.min(height*.42,Math.max(0,(base-frame)*.25));
     x=Math.max(-edge,Math.min(edge,x));

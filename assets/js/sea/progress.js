@@ -1,5 +1,5 @@
-// Only public project metadata and two display settings cross this boundary.
-import { lastStage } from './stages.js?v=8';
+// Only public project metadata and coarse display settings cross this boundary.
+import { lastStage } from './stages.js?v=10';
 
 export function commemorations(log, ornament = {}, now = Date.now()) {
     const latest = log.snapshots.at(-1);
