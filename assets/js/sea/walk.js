@@ -302,14 +302,14 @@ export async function walk({root,R,W,apps,still,sky,sound,open,leave,enabled,sho
     };
     look.onpointermove=e=>{
         if(drag?.id!==e.pointerId)return;
-        const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
-        drag.total+=hypot(dx,dy);drag.x=e.clientX;drag.y=e.clientY;
+        const right=e.clientX-drag.x,up=drag.y-e.clientY;
+        drag.total+=hypot(right,up);drag.x=e.clientX;drag.y=e.clientY;
         if(drag.total<5)return;
         if(course)course.freeLook=true;
         turn=null;
         const k=Math.min(.006,2.5/Math.min(look.clientHeight,look.clientWidth));
-        player.yaw=delta(player.yaw-dx*k);
-        player.pitch=limit(player.pitch+dy*k*.76,1.22);
+        player.yaw=delta(player.yaw+right*k);
+        player.pitch=limit(player.pitch+up*k*.76,1.22);
     };
     look.onpointerup=e=>{
         if(drag?.id!==e.pointerId)return;

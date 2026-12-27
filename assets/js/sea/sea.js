@@ -277,7 +277,7 @@ async function land(){
     landButton.textContent='내리는 중…';
     helm.reset();hot=0;hideTip();
     try{
-        const {walk}=await import('./walk.js?v=passage1');
+        const {walk}=await import('./walk.js?v=look1');
         const renderer=R;
         const active=()=>!renderer.retired&&renderer===R&&focus==='harbor'&&!comparison&&!guide.open&&panel.hidden&&!browser.active&&!writing;
         if(!active())return;
@@ -930,10 +930,11 @@ function bind(){
             if(hot){hoverAfter=performance.now()+85;if(!tip.hidden)hideTip();}
             return;
         }
-        const dx=e.clientX-p.x,dy=e.clientY-p.y;
+        // Look toward the drag, matching the arrow keys. Screen Y increases downward.
+        const right=e.clientX-p.x,up=p.y-e.clientY;
         p.x=e.clientX;p.y=e.clientY;
         // A drag behind a sheet must not be interpreted as a tap to close.
-        if(fingers.size===1)drag.moved+=Math.hypot(dx,dy);
+        if(fingers.size===1)drag.moved+=Math.hypot(right,up);
         if(!panel.hidden)return;
         if(fingers.size>=2){
             const width=Math.max(1,span());
@@ -944,8 +945,9 @@ function bind(){
         if(drag.moved<6)return;
         if(focus==='harbor'&&!photo.view){
             if(drag.pinch||comparison)return;
-            coast.x+=dx*coast.frame/innerHeight;
-            coast.y+=dy*coast.frame/innerHeight;
+            // The waterfront faces +Z, so screen right is world -X.
+            coast.x-=right*coast.frame/innerHeight;
+            coast.y+=up*coast.frame/innerHeight;
             refreshFrame();
             return;
         }
@@ -954,8 +956,8 @@ function bind(){
         if(!photo.view&&(drag.pinch||state!=='free'))return;
         const k=cam.fov/innerHeight*1.15;
         refreshFrame();
-        yaw=near(yaw-dx*k);
-        pitch=clamp(pitch+dy*k,-.75,.95);
+        yaw=near(yaw+right*k);
+        pitch=clamp(pitch+up*k,-.75,.95);
     };
     canvas.onlostpointercapture=e=>{
         if(fingers.delete(e.pointerId)&&!fingers.size){
