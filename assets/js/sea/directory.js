@@ -82,7 +82,10 @@ export function directory(root,onDismiss){
         const url=new URL(doc.URL);
         status.hidden=true;
         frame.removeAttribute('aria-busy');
-        doc.addEventListener('keydown',escape,true);
+        // Nested views consume Escape before the frame closes the entire journal.
+        frame.contentWindow.addEventListener('keydown',event=>{
+            if(!event.defaultPrevented&&!doc.querySelector('dialog[open]'))escape(event);
+        });
         doc.addEventListener('click',follow,true);
         if(isList(url)){
             section(url);
@@ -98,7 +101,7 @@ export function directory(root,onDismiss){
             frame.title=title.textContent;
         }
     }
-    function open(path='./#list'){
+    function open(path='./#list',source){
         const url=new URL(path,home);
         if(url.origin!==home.origin){
             if(/^https?:$/.test(url.protocol))window.open(url,'_blank','noopener');
@@ -108,11 +111,13 @@ export function directory(root,onDismiss){
         if(list&&!url.hash)url.hash='list';
         const current=frame?.contentWindow.location;
         if(current?.pathname===url.pathname&&current.search===url.search)return section(url);
-        back.hidden=list;
-        title.textContent=list?'팀혁':'서비스 소개';
+        const log=url.pathname===new URL('log/',home).pathname;
+        dialog.classList.toggle('is-log',log);
+        back.hidden=list||(log&&!bookmark);
+        title.textContent=list?'팀혁':log?'항해일지':'서비스 소개';
         status.hidden=false;
         if(!dialog.open){
-            opener=document.activeElement;
+            opener=source||document.activeElement;
             dialog.showModal();
             frame=document.createElement('iframe');
             frame.name='sea-directory';
@@ -133,6 +138,7 @@ export function directory(root,onDismiss){
         frame.remove();
         frame=bookmark=null;
         dialog.close();
+        dialog.classList.remove('is-log');
         const target=opener?.isConnected&&opener!==document.body?opener:root.querySelector('.sea__bar a');
         target?.focus({preventScroll:true});
         opener=null;

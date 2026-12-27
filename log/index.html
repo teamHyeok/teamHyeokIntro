@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ko">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+        <meta name="theme-color" content="#090e2b" />
+        <meta name="description" content="팀혁이 만든 앱과 웹을 홈페이지에 실린 날짜순으로 봅니다." />
+        <title>항해일지 · 팀혁</title>
+        <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
+        <link rel="stylesheet" href="journal.css" />
+        <script defer src="../assets/data/apps.js"></script>
+        <script type="module" src="journal.js"></script>
+    </head>
+    <body>
+        <p id="load" role="status">항해일지를 불러오는 중…</p>
+        <main hidden>
+            <canvas id="sea" aria-hidden="true"></canvas>
+            <div id="lights" role="group" aria-label="팀혁 홈에 소개한 작품"></div>
+            <section class="date" id="counter">
+                <div>불빛의 시간　/　홈에 실린 날</div>
+                <h1 id="date"></h1>
+                <p id="total"></p>
+                <button id="moreLights" hidden></button>
+            </section>
+            <section id="timeBar" class="support">
+                <p id="tip">날짜를 움직이거나 불빛을 눌러 보세요</p>
+                <div class="strip">
+                    <button id="play" class="play primary pill"></button>
+                    <button class="step" id="prev" aria-label="이전 날짜">‹</button>
+                    <div class="track">
+                        <div id="rail"></div>
+                        <input id="dates" type="range" min="0" max="0" value="0" aria-label="목록이 바뀐 날" />
+                    </div>
+                    <button class="step" id="next" aria-label="다음 날짜">›</button>
+                </div>
+            </section>
+            <button id="companion" aria-label="나란히 항해하기" title="나란히 항해하기">
+                <span>나란히 <b aria-hidden="true">›</b></span>
+            </button>
+            <div id="chosen" hidden>
+                <img alt="" />
+                <div aria-live="polite">
+                    <p></p>
+                    <small></small>
+                </div>
+                <button type="button" aria-label="선택 해제">×</button>
+            </div>
+            <div id="echo" hidden>
+                <b>나란히</b>
+                <p>바다에 길을 그린 뒤, 한 번 더 따라가 보세요</p>
+            </div>
+            <div id="trace" class="support" hidden>
+                <p id="guide"></p>
+                <div class="more">
+                    <button id="erase" class="pill">지우기</button
+                    ><button id="sail" class="pill primary">함께 항해</button>
+                </div>
+            </div>
+            <header>
+                <a class="brand" href="../" aria-label="팀혁 홈으로 돌아가기"
+                    ><svg viewBox="0 0 36 40" aria-hidden="true">
+                        <path
+                            d="M3 31Q8 29 13 32T23 32T33 31M6 35q3-2 7 0t9 0t8 0M17 6v20M14 11 4 25l10-1zM20 9q11 8 11 15l-11-2zM3 27h30l-5 4H9z"
+                        />
+                        <path fill="currentColor" d="m25 1 1 4 4 1-4 1-1 4-1-4-4-1 4-1z" stroke="none" /></svg
+                    ><span>팀혁　항해일지</span></a
+                >
+                <button class="pill" id="return" hidden>‹　불빛의 시간</button>
+                <div class="actions">
+                    <button id="sound" class="round" aria-label="물소리 켜기" aria-pressed="false"></button
+                    ><button type="button" id="info" aria-label="기록 보기" class="book" aria-haspopup="dialog">
+                        <svg viewBox="0 0 24 24">
+                            <path d="M3 4c4-1 7 0 9 2 2-2 5-3 9-2v15c-3-1-6 0-9 1-3-1-6-2-9-1zM12 6v14" /></svg
+                        >기록
+                    </button>
+                </div>
+            </header>
+            <dialog id="entries" aria-labelledby="entry-title">
+                <div class="head">
+                    <div>
+                        <h2 id="entry-title">작품 기록</h2>
+                        <p>팀혁 홈페이지에 반영된 날짜 기준</p>
+                    </div>
+                    <button id="done" aria-label="기록 닫기" autofocus>×</button>
+                </div>
+                <div class="meta">
+                    등불을 누르면 현재 이름과 참여자가 표시됩니다. 빈 등불은 출시 예정작입니다.<button
+                        id="visit"
+                    >
+                        나란히 항해하기 ›
+                    </button>
+                </div>
+                <div id="rows"></div>
+            </dialog>
+        </main>
+    </body>
+</html>

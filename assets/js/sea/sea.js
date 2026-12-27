@@ -7,12 +7,12 @@ import { Renderer } from './render.js?v=20270122';
 import { M, V } from './geom.js';
 import { PALETTES } from './sky.js?v=20270122';
 import { buildWorld } from './world.js?v=20270122';
-import { sound } from './sound.js?v=20270108';
+import { sound } from './sound.js?v=20270108-log1';
 import { chart, voyage, bearing } from './navigation.js?v=20270122';
 import { wildlife } from './wildlife.js?v=20270122';
 import { fitDeck } from './deck.js?v=20270112';
 import { cameraTools } from './photo.js?v=20270122';
-import { directory } from './directory.js?v=20270122';
+import { directory } from './directory.js?v=20270122-log1';
 import { ports } from './port.js?v=20270122';
 import { controls, destinations, visit } from './helm.js?v=20270122';
 
@@ -372,10 +372,10 @@ const HOURS = ['dusk', 'night', 'day'];
 function nextSky() { palFrom = pal; hourKey = HOURS[(HOURS.indexOf(hourKey) + 1) % 3]; palT = still || photo.view ? 1 : 0; sound.play('chime'); root.dataset.sky = hourKey; }
 // One history entry per overlay. A list opened from a panel or an
 // auto-route can be dismissed without also closing the underlying trip.
-function openDirectory(url){
+function openDirectory(url,source){
     if(browser.active)return;
     remember();helm.reset();hideTip();silence();
-    browser.open(url);
+    browser.open(url,source);
     sound.pause(true);
     cancelAnimationFrame(raf);
 }
@@ -403,7 +403,7 @@ function bind(){
         if(!a||e.defaultPrevented||a.target==='_blank'||a.hasAttribute('download')||
            e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||a.origin!==location.origin)return;
         e.preventDefault();
-        openDirectory(a.hash==='#list'?'./#list':a.href);
+        openDirectory(a.hash==='#list'?'./#list':a.href,a);
     });
     const fingers=new Map(),pulse=$('.sea-pulse');
     const span=()=>{const [a,b]=fingers.values();return Math.hypot(a.x-b.x,a.y-b.y);};

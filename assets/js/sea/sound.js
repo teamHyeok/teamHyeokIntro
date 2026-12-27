@@ -1,8 +1,10 @@
 /** sound.js — every noise of the voyage, made with WebAudio (no files). */
-let ac = null, out = null, on = true;
+let ac = null, out = null, on = true, paused = false;
 const boot = () => {
+    if (paused || document.hidden) return null;
     if (!ac) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; ac = new C(); out = ac.createGain(); out.gain.value = on ? .5 : 0; const k = ac.createDynamicsCompressor(); out.connect(k); k.connect(ac.destination); }
-    if (ac.state === 'suspended') ac.resume(); return ac;
+    if (ac.state === 'suspended') ac.resume().catch(() => {});
+    return ac;
 };
 const env = (g, t, a, peak, d) => { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); };
 const osc = (type, f, t, a, peak, d, f2) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + a + d); env(g, t, a, peak, d); o.connect(g); g.connect(out); o.start(t); o.stop(t + a + d + .05); return o; };
@@ -34,23 +36,39 @@ const LIB = {
 let ambient = null, low = .5;
 const CH = [[146.8, 220, 277.2, 370], [123.5, 185, 293.7, 370], [98, 196, 246.9, 370], [110, 220, 277.2, 329.6]];
 function chords() {
-    if (!ac || !ambient) return; const t = ac.currentTime + .05, c = CH[ambient.i++ % CH.length];
-    if (on && !document.hidden) { c.forEach((f, i) => { const o = ac.createOscillator(), b = ac.createBiquadFilter(), g = ac.createGain(); o.type = 'triangle'; o.frequency.value = f; o.detune.value = (i - 1.5) * 4; b.type = 'lowpass'; b.frequency.value = 760; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.045, t + 2.6); g.gain.linearRampToValueAtTime(0, t + 8.6); o.connect(b); b.connect(g); g.connect(out); o.start(t); o.stop(t + 8.8); });
-        const m = c.map(f => f * 2).concat(c[1] * 4); [0, 1.4, 2.1, 3.8, 5.2].forEach(d => { if (Math.random() < .62) osc('sine', m[Math.floor(Math.random() * m.length)], t + d, .02, .05, 2.4); }); }
-    setTimeout(chords, 7000);
+    if (!ac || !ambient) return;
+    // Audio time stops during a directory visit. Wall-clock callbacks
+    // must not queue several bars at the same point on the audio clock.
+    clearTimeout(ambient.timer);
+    if (!on || paused || document.hidden || ac.state !== 'running') return;
+    const now = ac.currentTime;
+    if (now < ambient.next) {
+        ambient.timer = setTimeout(chords, Math.max(16, Math.ceil((ambient.next - now) * 1000)));
+        return;
+    }
+    ambient.next = now + 7;
+    const t = now + .05, c = CH[ambient.i++ % CH.length];
+    c.forEach((f, i) => { const o = ac.createOscillator(), b = ac.createBiquadFilter(), g = ac.createGain(); o.type = 'triangle'; o.frequency.value = f; o.detune.value = (i - 1.5) * 4; b.type = 'lowpass'; b.frequency.value = 760; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.045, t + 2.6); g.gain.linearRampToValueAtTime(0, t + 8.6); o.connect(b); b.connect(g); g.connect(out); o.start(t); o.stop(t + 8.8); });
+    const m = c.map(f => f * 2).concat(c[1] * 4); [0, 1.4, 2.1, 3.8, 5.2].forEach(d => { if (Math.random() < .62) osc('sine', m[Math.floor(Math.random() * m.length)], t + d, .02, .05, 2.4); });
+    ambient.timer = setTimeout(chords, 7000);
 }
 export const sound = {
     get on() { return on; },
     unlock: () => boot(),
     pause(hidden) {
+        paused = hidden;
         if (!ac || ac.state === 'closed') return;
+        chords();
         (hidden ? ac.suspend() : ac.resume()).catch(() => {});
     },
-    set(v) { on = v; if (ac) out.gain.value = v ? low : 0; },
+    set(v) { on = v; if (ac) out.gain.value = v ? low : 0; chords(); },
     /** step back while a video plays */
     duck(v) { low = v ? .05 : .5; if (ac && on) out.gain.setTargetAtTime(low, ac.currentTime, .2); },
     sea() {
-        if (ambient || !boot()) return; ambient = { i: 0 }; noise(ac.currentTime, .01, .0002, .01);
+        if (ambient || !boot()) return;
+        ambient = { i: 0, next: 0, timer: 0 };
+        ac.addEventListener('statechange', chords);
+        noise(ac.currentTime, .01, .0002, .01);
         [[420, .055, .09], [900, .024, .13]].forEach(([f, v, r]) => { const s = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(), l = ac.createOscillator(), k = ac.createGain(); s.buffer = nb; s.loop = true; b.type = 'lowpass'; b.frequency.value = f; g.gain.value = v; l.frequency.value = r; k.gain.value = v * .6; l.connect(k); k.connect(g.gain); s.connect(b); b.connect(g); g.connect(out); s.start(); l.start(); });
         chords();
     },

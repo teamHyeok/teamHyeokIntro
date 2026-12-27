@@ -1,0 +1,43 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import generator from '../scripts/voyage-log.js';
+import { events, layout } from '../log/records.js';
+
+test('earlier entries retain their own credits across same-day renames, status changes and relisting', () => {
+    const listing = (name, soon = false) => ({
+        name, apps: name ? ['a'] : [], soon: soon ? ['a'] : [],
+        products: { a: { name, developers: [name] } }
+    });
+    const archive = generator.collect([
+        listing('first', true), listing('second', true), listing('second'),
+        listing(null), listing('third'), listing('last')
+    ].map((data, i) => ({ ...data, date: '2026-01-01', source: String(i) })));
+    const changes = events(archive).filter(row => row.step !== undefined);
+    assert.deepEqual(changes.map(r => r.entry.name), ['first', 'second', 'second', 'third']);
+    assert.deepEqual(changes.map(r => r.step), [0, 1, 1, 3]);
+    assert.equal(archive.products.a.name, 'last');
+});
+
+test('every date link selects a visible project at that step and events are newest first', () => {
+    const archive = JSON.parse(readFileSync(new URL('../assets/data/voyage-log.json', import.meta.url)));
+    const rows = events(archive);
+    for (const [i, row] of rows.entries()) {
+        assert.ok(!i || row.date <= rows[i-1].date);
+        assert.equal(row.entry.slug, row.id);
+        if (row.step !== undefined) assert.ok(archive.snapshots[row.step].apps.includes(row.id));
+    }
+});
+
+test('lamps stay reachable on phones, landscape and desktop as a catalogue grows past one page', () => {
+    for (const [width, height] of [[302,509], [375,793], [550,261], [826,331], [1198,729], [1920,1080]]) {
+        const grid = layout(width, height, 500);
+        assert.ok(grid.length > 0 && grid.length < 500);
+        for (const [i, lamp] of grid.entries()) {
+            assert.ok(lamp.size >= 30 && lamp.x >= lamp.size / 2 && lamp.x + lamp.size / 2 <= width);
+            assert.ok(lamp.y > height * .44 && lamp.y + lamp.size / 2 < height - 50);
+            assert.ok(!grid.some((other, j) => i !== j &&
+                Math.max(Math.abs(lamp.x - other.x), Math.abs(lamp.y - other.y)) < other.size / 2));
+        }
+    }
+});
