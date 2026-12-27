@@ -167,8 +167,19 @@ function boardPanel(d) {
         box.append(el('h2', 'sea__name', '인스타 성과판'), two, el('p', 'sea__line', `게시물 ${num(d.posts)}개 · 좋아요 ${num(d.likes)}개`), list, el('h3', 'sea__sub', '반응이 좋았던 글'), top, el('p', 'sea__note', `인스타에 공개된 숫자예요. 팔로워는 ${mo}월 ${da}일 기준이고, 조회와 좋아요는 그 전에 읽은 값일 수 있어요. 사진 글은 대부분 인스타가 조회수를 공개하지 않아서 합계에 없어요.`));
     }, null, 'board');
 }
-const card = $('.sea__card');
-function showCard(name, line, act) { card.querySelector('h2').textContent = name; card.querySelector('p').textContent = line; const b = card.querySelector('button'); b.hidden = !act; if (act) { b.textContent = act[0]; b.onclick = act[1]; } card.hidden = false; card.classList.remove('is-on'); void card.offsetWidth; card.classList.add('is-on'); }
+const card = $('.sea__card'), reaction = $('.sea__reaction'), pledge = $('.sea__pledge');
+function showCard(name, line, act) {
+    card.querySelector('h2').textContent = name;
+    reaction.textContent = line;
+    pledge.hidden = focus !== 'giant';
+    const b = card.querySelector('button');
+    b.hidden = !act;
+    if (act) { b.textContent = act[0]; b.onclick = act[1]; }
+    card.hidden = false;
+    card.classList.remove('is-on');
+    void card.offsetWidth;
+    card.classList.add('is-on');
+}
 const hideCard = () => { card.hidden = true; card.classList.remove('is-on'); };
 
 const NAMES = { harbor: '서비스 항구', frog: '개구리 해적단', yusulga: '유술가들', pc: '컴퓨터', cat: '고양이', wheel: '키', snobs: '작은 섬', root: '소용돌이', guitar: '기타', tv: 'TV', board: '인스타 성과판' };
@@ -596,7 +607,7 @@ function step(dt){
     W.beam.m = M.mul(W.beam.base, M.ry(t * .32)); W.fins.forEach(f => { const [x, z, i] = f.fin, a = t * (.12 + i * .02) + i * 2, r = 9 + i * 2.4, X = x + Math.cos(a) * r, Z = z + Math.sin(a) * r; const dip=clamp((35-Math.hypot(X-boat.x,Z-boat.z))/13,0,1); f.m = M.mul(M.t(X, waveAt(X, Z) - .4-6*dip, Z), M.ry(-a - PI / 2)); });
     for (const p of W.parts) if (p.key && flash[p.key]) p.flash = flash[p.key]; else p.flash = 0; for (const k in flash) { flash[k] -= dt * 1.6; if (flash[k] <= 0) delete flash[k]; }
     // a cannonball
-    if (ball) { const k = (t - ball.t) / ball.d; if (k >= 1) { sound.play('hit'); flash[ball.key] = 1; const s = HITS[hits++ % HITS.length]; if (!card.hidden && !SAYS[ball.key]) card.querySelector('p').textContent = s; ball = null; W.shot.hide = true; } else { const p = V.mix(ball.a, ball.to, k); p[1] += Math.sin(k * PI) * V.len(V.sub(ball.to, ball.a)) * .12; W.shot.hide = false; W.shot.m = M.mul(M.t(...p), M.s(.7 + k * 1.4, .7 + k * 1.4, .7 + k * 1.4)); } }
+    if (ball) { const k = (t - ball.t) / ball.d; if (k >= 1) { sound.play('hit'); flash[ball.key] = 1; const s = HITS[hits++ % HITS.length]; if (!card.hidden && !SAYS[ball.key]) reaction.textContent = s; ball = null; W.shot.hide = true; } else { const p = V.mix(ball.a, ball.to, k); p[1] += Math.sin(k * PI) * V.len(V.sub(ball.to, ball.a)) * .12; W.shot.hide = false; W.shot.m = M.mul(M.t(...p), M.s(.7 + k * 1.4, .7 + k * 1.4, .7 + k * 1.4)); } }
     // shooting stars
     nextShoot -= dt; if (nextShoot < 0) { nextShoot = 9 + Math.random() * 12; shoot = .001; } if (shoot) { shoot += dt * 1.1; if (shoot > 1) shoot = 0; }
     const c=state==='intro'?introView():focus==='harbor'?HARBOR():

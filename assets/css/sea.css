@@ -213,6 +213,17 @@
 .sea__card h2 { font-size:clamp(32px,7vw,80px); }
 .sea__card p { margin:7px 0 12px; }
 .sea__card p:empty { display:none; }
+.sea__card .sea__pledge {
+    max-width:23em; margin:0 0 18px; padding-left:.85em; border-left:2px solid var(--gold);
+    color:#ffedc4; text-wrap:balance; letter-spacing:-.015em; line-height:1.55;
+}
+.sea__pledge span { white-space:nowrap; }
+@media (max-width:415px) {
+    .sea__card .sea__pledge { font-size:16px; }
+}
+.sea__card:has(.sea__pledge:not([hidden]))::before {
+    background:radial-gradient(ellipse at 12% 65%,#080722ee 0%,#08072299 36%,transparent 68%);
+}
 .sea.is-focus .sea__foot { display:none; }
 .sea.is-focus .sea-compass { display:none; }
 .sea .sea__ids a { display:inline-flex; align-items:center; }
@@ -265,6 +276,8 @@
     .sea__card { bottom:var(--bottom); max-width:40%; left:var(--pad); }
     .sea__card h2 { font-size:30px; }
     .sea__card p { font-size:15px; }
+    .sea__card .sea__pledge { margin-bottom:9px; line-height:1.4; }
+    .sea__card:has(.sea__pledge:not([hidden])) { max-width:48%; }
     .sea__bar { gap:4px; }
     .sea-route { top:var(--top); }
     .sea:has(.sea-route:not([hidden])).is-free .sea-compass { display:none; }
