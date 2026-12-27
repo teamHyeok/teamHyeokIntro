@@ -293,7 +293,20 @@ void main(){
     c+=vec3(1.,.33,.09)*shadow*step(.54,fl)*exp(-.024*across);
   }
   // warm lights of the harbour
-  float wm=exp(-length((vP.xz-uWarm.xy)*vec2(1.,.75))/uWarm.z)*uWarm.w; c+=vec3(1.,.55,.22)*wm*smoothstep(.42,.6,fl+.12*wm);
+  vec2 coast=vP.xz-vec2(0.,uWarm.y);
+  float wm=exp(-length(coast*vec2(1.,.75))/uWarm.z)*uWarm.w;
+  c+=vec3(1.,.55,.22)*wm*smoothstep(.42,.6,fl+.12*wm);
+  // The lanterns stay on the quay while little glints break up on moving waves.
+  if(abs(coast.x)<uWarm.x && abs(coast.y)<170.){
+    float extent=1.-smoothstep(.68,1.,abs(coast.x)/uWarm.x);
+    float reach=exp(-abs(coast.y-13.)*.019)*extent*uWarm.w;
+    float along=coast.x+(B-.5)*9.+(chips-.5)*5.+vW.y*14.;
+    float streak=1.-smoothstep(.03,.29,abs(fract(along*.053+.5)-.5));
+    float shine=reach*(.22+streak)*( .22+1.65*smoothstep(.50,.75,ripple));
+    vec3 light=mix(vec3(1.,.45,.13),vec3(.29,.88,1.),step(.77,fract((along+9.)*.01325)));
+    c+=light*shine;
+    spark=max(spark,shine*.52);
+  }
   // foam: thin drawn lines on the crests, thick lace behind the ships
   float w1=texture(uNoise,q*.034+g*.02).g, w2=texture(uNoise,q*.11-g*.02).g; float crest=smoothstep(.34,.75,vW.x+A*.35-.1);
   float lace=smoothstep(.1,.055,w1)*crest*midd+smoothstep(.085,.05,w2)*smoothstep(.55,.9,vW.x+A*.3)*near;
@@ -687,8 +700,12 @@ export class Renderer {
         t.up(); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_LINEAR); const an = g.getExtension('EXT_texture_filter_anisotropic'); if (an) g.texParameterf(g.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, 8); return t;
     }
     mesh(builder) {
-        const g = this.g, d = new Float32Array(builder.d), vao = g.createVertexArray(); g.bindVertexArray(vao); g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ARRAY_BUFFER, d, g.STATIC_DRAW);
-        [[0, 3, 0], [1, 3, 3], [2, 2, 6], [3, 3, 8], [4, 1, 11]].forEach(([i, n, o]) => { g.enableVertexAttribArray(i); g.vertexAttribPointer(i, n, g.FLOAT, false, STRIDE * 4, o * 4); }); return { vao, n: d.length / STRIDE, bounds: bounds(d) };
+        const g = this.g, d = new Float32Array(builder.d), vao = g.createVertexArray(), buffer = g.createBuffer(); g.bindVertexArray(vao); g.bindBuffer(g.ARRAY_BUFFER, buffer); g.bufferData(g.ARRAY_BUFFER, d, g.STATIC_DRAW);
+        [[0, 3, 0], [1, 3, 3], [2, 2, 6], [3, 3, 8], [4, 1, 11]].forEach(([i, n, o]) => { g.enableVertexAttribArray(i); g.vertexAttribPointer(i, n, g.FLOAT, false, STRIDE * 4, o * 4); }); return { vao, buffer, n: d.length / STRIDE, bounds: bounds(d) };
+    }
+    freeMesh({vao,buffer}){
+        this.g.deleteVertexArray(vao);
+        this.g.deleteBuffer(buffer);
     }
     size() {
         const g = this.g, r = this.c.getBoundingClientRect();
@@ -801,7 +818,7 @@ export class Renderer {
         const soft = this.soft;
         soft.length = 0;
         let last = null;
-        for (const q of this.parts) {
+        for (const q of S.port?.pieces ?? this.parts) {
             if (q.hide || outside(VP, q)) continue;
             if (q.alpha) soft.push(q);
             else {
@@ -809,6 +826,9 @@ export class Renderer {
                 last = q;
             }
         }
+        // The reverse shot faces the coast. Keep the buildings front-lit,
+        // and move the sky and its reflected light to the far headland.
+        if(S.port)sky.uL=V.norm([-.36,.17,.92]);
         // sea, then the sky behind everything
         const sp = this.use('sea', {
             ...sky, ...weather, uBio:ev?.bio || 0, uBreaker:breaker, uPodActive:pod?1:0,

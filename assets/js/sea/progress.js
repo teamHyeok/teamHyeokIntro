@@ -21,6 +21,23 @@ async function read(name) {
 const empty={products:0,crew:0,years:0,firstSale:false,audienceTier:0};
 export const catalogue = typeof document==='undefined' ? Promise.resolve(null) :
     read('voyage-log').catch(()=>null);
+// The small decoration file is sufficient to build the city, even if the log
+// takes longer. Never keep the sailing screen waiting for a missing request.
+export const ornament = typeof document==='undefined' ? Promise.resolve({}) :
+    read('keepsakes').catch(()=>({}));
+export async function harborTier(){
+    let timer;
+    try {
+        const config=await Promise.race([ornament,new Promise(r=>{timer=setTimeout(()=>r(null),2500);})]);
+        const value=config?.audienceTier;
+        if(Number.isInteger(value)&&value>=0&&value<=5){
+            try{localStorage.setItem('sea.harbor-tier',String(value));}catch{}
+            return value;
+        }
+        try {return Math.max(0,Math.min(5,parseInt(localStorage.getItem('sea.harbor-tier'),10)||0));}
+        catch {return 0;}
+    }finally{clearTimeout(timer);}
+}
 export const growth = typeof document==='undefined' ? Promise.resolve(empty) :
-    Promise.all([catalogue,read('keepsakes').catch(()=>({}))])
+    Promise.all([catalogue,ornament])
         .then(([log,settings])=>log?commemorations(log,settings):empty).catch(()=>empty);
