@@ -387,7 +387,17 @@ function dismissDirectory(event){
     }else if(event?.type!=='popstate')unwind();
     if(!document.hidden){last=performance.now();raf=requestAnimationFrame(loop);}
 }
+let writing = false;
 function bind(){
+    document.addEventListener('team-letter', event=>{
+        writing=event.detail===true;
+        cancelAnimationFrame(raf);
+        helm.reset();hot=0;hideTip();
+        sound.pause(writing||document.hidden||browser.active);
+        if(!writing&&!document.hidden&&!browser.active){
+            last=performance.now();raf=requestAnimationFrame(loop);
+        }
+    });
     root.addEventListener('click',e=>{
         const a=e.target.closest('a[href]');
         if(!a||e.defaultPrevented||a.target==='_blank'||a.hasAttribute('download')||
@@ -489,6 +499,7 @@ function bind(){
     addEventListener('pointerdown',unlock,{once:true});
     addEventListener('keydown',unlock,{once:true});
     document.addEventListener('visibilitychange',()=>{
+        if(writing)return;
         sound.pause(document.hidden||browser.active);
         if(browser.active)return;
         if(document.hidden){
@@ -629,6 +640,7 @@ function draw(){
 }
 let slow=16.7,n=0,raf=0,resizeAfter=0;
 function loop(ms){
+    if(writing)return;
     if(document.hidden||browser.active)return;
     const raw=ms-last,dt=clamp(raw/1000,0,.066);
     // Read the completed pick buffer just once when the pointer settles.
