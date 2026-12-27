@@ -1,4 +1,6 @@
 // Only public project metadata and two display settings cross this boundary.
+import { lastStage } from './stages.js?v=8';
+
 export function commemorations(log, ornament = {}, now = Date.now()) {
     const latest = log.snapshots.at(-1);
     const first = log.snapshots[0].date;
@@ -9,7 +11,7 @@ export function commemorations(log, ornament = {}, now = Date.now()) {
         crew: new Set(latest.apps.flatMap(id => log.products[id]?.developers || [])).size,
         years: Math.max(0,years),
         firstSale: ornament.firstSale===true,
-        audienceTier: Math.min(5, Math.max(0, Math.floor(Number(ornament.audienceTier)||0)))
+        audienceTier: Math.min(lastStage, Math.max(0, Math.floor(Number(ornament.audienceTier)||0)))
     };
 }
 async function read(name) {
@@ -30,11 +32,11 @@ export async function harborTier(){
     try {
         const config=await Promise.race([ornament,new Promise(r=>{timer=setTimeout(()=>r(null),2500);})]);
         const value=config?.audienceTier;
-        if(Number.isInteger(value)&&value>=0&&value<=5){
+        if(Number.isInteger(value)&&value>=0&&value<=lastStage){
             try{localStorage.setItem('sea.harbor-tier',String(value));}catch{}
             return value;
         }
-        try {return Math.max(0,Math.min(5,parseInt(localStorage.getItem('sea.harbor-tier'),10)||0));}
+        try {return Math.max(0,Math.min(lastStage,parseInt(localStorage.getItem('sea.harbor-tier'),10)||0));}
         catch {return 0;}
     }finally{clearTimeout(timer);}
 }

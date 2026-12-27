@@ -29,8 +29,8 @@ test('crew is distinct in the latest catalogue and anniversaries roll over in Ko
         products:{a:{developers:['x']},b:{developers:['y','z']},c:{developers:['z']}}};
     const midnight=Date.parse('2026-01-11T15:00:00Z');
     assert.equal(commemorations(log,{},midnight-1).years,0);
-    assert.deepEqual(commemorations(log,{firstSale:true,audienceTier:7},midnight),
-        {crew:2,years:1,firstSale:true,audienceTier:5,products:2});
+    assert.deepEqual(commemorations(log,{firstSale:true,audienceTier:9},midnight),
+        {crew:2,years:1,firstSale:true,audienceTier:7,products:2});
     assert.equal(commemorations(log,{audienceTier:-2},midnight).audienceTier,0);
 });
 

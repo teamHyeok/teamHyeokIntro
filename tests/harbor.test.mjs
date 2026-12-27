@@ -2,10 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Builder, STRIDE } from '../assets/js/sea/geom.js';
 import { buildHarbor, harborFrame, ports } from '../assets/js/sea/harbor.js';
+import { threshold } from '../assets/js/sea/stages.js';
 import { plots } from '../assets/js/sea/memories.js';
 import { harborTier } from '../assets/js/sea/progress.js';
 
 const hz=255;
+test('the stage guide includes the two milestones beyond the capital',()=>{
+    assert.deepEqual(ports.map(p=>p.min),[0,10,100,1000,10000,100000,500000,1000000]);
+    assert.deepEqual(ports.map((_,i)=>threshold(i)),['10 미만','10 이상','100 이상','1,000 이상','1만 이상','10만 이상','50만 이상','100만 이상']);
+});
 
 test('each stage expands the physical waterfront and skyline and keeps the catalogue intact',()=>{
     const list=Array.from({length:36},(_,i)=>({slug:'shop'+i}));
@@ -31,7 +36,7 @@ test('each stage expands the physical waterfront and skyline and keeps the catal
             return part;
         },tier,hz,spots);
         assert.equal(port.tier,tier);
-        assert.ok(pieces.length<=10);
+        assert.ok(pieces.length<=(tier===7?17:tier===6?12:10));
         assert.ok(right-left>previousWidth*1.15,'wider waterfront at stage '+tier);
         assert.ok(top>previousHeight,'higher skyline at stage '+tier);
         previousWidth=right-left;previousHeight=top;
@@ -86,8 +91,8 @@ test('the Pages build publishes the selected stage on the first frame, including
         execFileSync(process.execPath,[stamp],{cwd,stdio:'pipe'});
         return readFileSync(join(cwd,'index.html'),'utf8');
     };
-    for(const tier of [0,4,5]){
+    for(const tier of [0,4,5,6,7]){
         assert.equal(build(tier),html.replace('id="sea"','id="sea" data-harbor-tier="'+tier+'"'));
     }
-    assert.throws(()=>build(6));
+    assert.throws(()=>build(8));
 });
