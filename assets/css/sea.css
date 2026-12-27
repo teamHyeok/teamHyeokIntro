@@ -418,7 +418,7 @@
     .sea__card .sea-btn { padding-inline:13px; border-radius:15px; }
 }
 .sea.is-learning.is-free .sea-helm::before {
-    position:absolute; content:'좌우로 끌거나 눌러 봐요'; right:-5px; bottom:calc(100% + 9px);
+    position:absolute; content:'화면을 끌면 배가 따라 돌아요'; right:-5px; bottom:calc(100% + 9px);
     background:#141328dd; color:#ffe6ae; font-size:13px; border-radius:13px;
     font-weight:600; padding:6px 9px; pointer-events:none; line-height:1.15;
 }

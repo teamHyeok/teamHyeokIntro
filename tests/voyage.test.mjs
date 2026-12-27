@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { chart, distance, voyage } from '../assets/js/sea/navigation.js';
+import { chart, distance, voyage, wrap } from '../assets/js/sea/navigation.js';
 
 function coast(wide=false){
     return chart({
@@ -93,6 +93,67 @@ test('steering is continuous through a full turn, then holds the bearing',()=>{
     assert.ok(heading>1);
     assert.ok(Math.abs(heading-sim.boat.heading)<.001);
     assert.ok(sim.boat.x>x+5);
+});
+test('the bow eases toward the chosen view without overshooting, even across south',()=>{
+    for(const hz of [15,30,60,120])for(const angle of [.001,-.15,1.6,-2.9]){
+        const sim=voyage(coast()),{boat}=sim;
+        boat.heading=Math.sign(angle)*(Math.PI-.05);
+        const target=wrap(boat.heading+angle);
+        sim.face(target);
+        for(let i=0;i<3*hz;i++){
+            const before=boat.heading;
+            sim.tick(1/hz);
+            const step=wrap(boat.heading-before)*Math.sign(angle);
+            assert.ok(step>=0&&step<=1.8/hz+1e-8);
+            assert.ok(wrap(target-boat.heading)*Math.sign(angle)>=0);
+        }
+        assert.equal(boat.turn,0);
+        assert.equal(boat.heading,target);
+        assert.equal(boat.targetHeading,null);
+        const {x,z}=boat;
+        advance(sim,1);
+        assert.ok(Math.abs(wrap(Math.atan2(boat.x-x,z-boat.z)-target))<1e-8);
+    }
+});
+test('changing the view while stopped turns in place and the wheel overrides the view',()=>{
+    const sim=voyage(coast(),true),{boat}=sim;
+    sim.face(1.4);
+    advance(sim,.2);
+    const first=boat.heading;
+    assert.ok(first>0&&first<1.4);
+    sim.face(-.4);
+    sim.tick(1/60);
+    assert.ok(boat.heading<first);
+    advance(sim,1);
+    assert.equal(boat.heading,-.4);
+    assert.deepEqual([boat.x,boat.z,boat.throttle,boat.speed],[0,0,0,0]);
+    sim.face(1.4);
+    advance(sim,.2);
+    advance(sim,.2,-1);
+    assert.equal(boat.targetHeading,null);
+    assert.ok(boat.turn<0);
+    const h=boat.heading;
+    advance(sim,2);
+    assert.ok(boat.heading<=h);
+});
+test('looking around on a plotted trip cannot replace a pending turn on the original course',()=>{
+    const sim=voyage(coast());
+    sim.face(.8);
+    advance(sim,.1);
+    sim.sail('whale');
+    sim.face(-1.2);
+    assert.equal(sim.boat.targetHeading,null);
+    assert.equal(advance(sim,14),'whale');
+    sim.depart();
+    assert.equal(sim.boat.targetHeading,.8);
+    advance(sim,2);
+    assert.equal(sim.boat.heading,.8);
+    sim.face(-.1);
+    advance(sim,.1);
+    sim.halt();
+    const h=sim.boat.heading;
+    advance(sim,2);
+    assert.equal(sim.boat.heading,h);
 });
 test('cruising stays on course indefinitely, with water still streaming past the bow',()=>{
     for(const wide of [true,false]){
