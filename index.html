@@ -49,7 +49,7 @@
                 document.documentElement.classList.add('sea-on');
                 var voyage = document.createElement('link');
                 voyage.rel = 'modulepreload';
-                voyage.href = 'assets/js/sea/sea.js?v=port8';
+                voyage.href = 'assets/js/sea/sea.js?v=port10';
                 document.head.appendChild(voyage);
                 ['storm-petrel', 'cloudbreak'].forEach(function (art) {
                     var hint = document.createElement('link');
@@ -71,7 +71,7 @@
     <link rel="preload" as="font" type="font/woff2" href="assets/fonts/GmarketSansBold.woff2" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap">
     <link rel="stylesheet" href="assets/css/main.css?v=20261224">
-    <link rel="stylesheet" href="assets/css/sea.css?v=port8">
+    <link rel="stylesheet" href="assets/css/sea.css?v=port10">
     <link rel="stylesheet" href="assets/css/atlas.css?v=20270122">
     <link rel="stylesheet" href="assets/css/directory.css?v=mem1">
     <link rel="stylesheet" href="assets/css/port.css?v=20270122">
@@ -115,7 +115,7 @@
         <dialog class="harbor-guide" id="harbor-guide" aria-labelledby="harbor-guide-title">
             <header>
                 <div>
-                    <p>현재 항구</p>
+                    <p>현재 항구 · 달성한 최고 단계</p>
                     <h2 id="harbor-guide-title"></h2>
                 </div>
                 <button type="button" aria-label="단계 기준 닫기" autofocus>
@@ -124,11 +124,21 @@
             </header>
             <section>
                 <div class="harbor-method">
-                    <h3>항구는 어떻게 자라나요?</h3>
-                    <p>작품마다 <strong>iOS 28일 활성 사용자 수</strong>, <strong>30일 고유 방문 수</strong>, <strong>전체 회원 수</strong> 중 가장 큰 값 하나를 골라 더해요.</p>
-                    <p>같은 사람도 작품이나 기기에 따라 여러 번 집계될 수 있어요. 항해일지를 갱신할 때 달성한 최고 단계를 유지해요.</p>
+                    <dl>
+                        <div>
+                            <dt>월간 활성 고객</dt>
+                            <dd class="harbor-monthly">집계 중</dd>
+                            <dd>최근 28~30일 방문·이용</dd>
+                        </div>
+                        <div>
+                            <dt>누적 사용량</dt>
+                            <dd class="harbor-usage">집계 중</dd>
+                            <dd>화면 조회·앱 세션 합산</dd>
+                        </div>
+                    </dl>
+                    <p><time></time>서비스별 합산(중복 가능)</p>
                 </div>
-                <div class="harbor-scale"><b>단계별 미리보기</b><span>이용 규모 합계</span></div>
+                <div class="harbor-scale"><b>단계별 미리보기</b><span>월간 활성 고객 기준</span></div>
                 <ol start="0"></ol>
             </section>
         </dialog>
@@ -614,7 +624,7 @@
         // the voyage and the list page never run at the same time
         if (window.thSea) {
             document.querySelector('.page-frame').inert = true;
-            import('./assets/js/sea/sea.js?v=port8').then(function (m) { return m.start(); }).catch(function (e) {
+            import('./assets/js/sea/sea.js?v=port10').then(function (m) { return m.start(); }).catch(function (e) {
                 console.error(e); location.hash = 'list';
             });
         } else {

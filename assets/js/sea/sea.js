@@ -4,14 +4,14 @@
  */
 import { deckZoom, DECK_LIMIT } from './zoom.js?v=20270122';
 import { Renderer } from './render.js?v=city1';
-import { threshold, stages } from './stages.js?v=8';
-import { harborFrame } from './harbor.js?v=port8';
+import { highlights, threshold, stages } from './stages.js?v=10';
+import { harborFrame } from './harbor.js?v=port10';
 import { crossing, sternView } from './passage.js?v=1';
 import { encounters } from './omens.js?v=1';
 import { M, V } from './geom.js';
 import { PALETTES } from './sky.js?v=20270122';
-import { buildWorld } from './world.js?v=port8';
-import { harborTier } from './progress.js?v=port8';
+import { buildWorld } from './world.js?v=port10';
+import { harborTier, ornament } from './progress.js?v=port10';
 import { sound } from './sound.js?v=mem1';
 import { chart, voyage, bearing } from './navigation.js?v=20270122';
 import { wildlife } from './wildlife.js?v=20270122';
@@ -120,6 +120,15 @@ function bindGuide(){
     info.innerHTML='<span><b>항구 </b>'+tier+'단계</span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 11v6m0-10v.4"/></svg>';
     $('.sea__bar').append(info);
     guide.querySelector('h2').textContent=tier+'단계 · '+name;
+    function showFigures(settings){
+        const {monthly,usage,date}=highlights(settings);
+        guide.querySelector('.harbor-monthly').textContent=monthly;
+        guide.querySelector('.harbor-usage').textContent=usage;
+        guide.querySelector('time').textContent=date;
+    }
+    const {activeTier,uses,asOf}=root.dataset;
+    if(activeTier!==undefined&&uses!==undefined)showFigures({activeTier:+activeTier,uses:+uses,asOf});
+    else ornament.then(showFigures);
     stages.forEach((stage,i)=>{
         const row=el('li'),button=el('button');
         button.type='button';
@@ -768,7 +777,7 @@ function step(dt){
     showDeck(view==='wide'||(view==='bow'&&wide())||focus==='root'?'ship':view);
     pal={...base,L:dirOf(bearing(boat,places.giant),lerp(.223,.41,clamp(1-base.night,0,1))),fog:.00122};
     if(focus==='harbor'){
-        pal.fog=.00056;
+        pal.fog=.00056*Math.min(1,940/Math.max(1,W.HZ-(coast?.eye[2]??0)));
         pal.moonR*=.62;
         // The player can arrive on any bearing. Light the seafront consistently.
         pal.L=V.norm([.78,.46,-.49]);
@@ -945,6 +954,7 @@ export async function start(){
     step(0);draw();
     root.classList.add('is-ready');
     last=performance.now();raf=requestAnimationFrame(loop);
+    if(qs.get('harbor')==='guide'&&!writing)$('.harbor-info').click();
     canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();location.hash='list';});
     if(qs.has('debug'))window.__sea={
         R,W,cam,touch,release,enter,nextSky,boat,places,sail,skip,omen,

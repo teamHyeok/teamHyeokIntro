@@ -454,11 +454,18 @@
 .sea .harbor-guide button { cursor:pointer; background:transparent; border:0; display:flex; align-items:center; }
 .sea .harbor-guide header button { border-radius:50%; justify-content:center; color:#fff4d8; }
 .harbor-guide section { padding:17px 21px 16px; }
-.harbor-guide h3 { font-size:16px; font-weight:700; color:#fff5dd; }
-.harbor-guide section p { margin-top:6px; color:#c5cae0; font-size:14px; line-height:1.52; }
-.harbor-guide strong { font-weight:650; color:#f7f6ff; }
+.harbor-method dl {
+    margin:0; display:grid; grid-template-columns:1fr 1fr; text-align:center;
+}
+.harbor-method dl div + div { border-left:1px solid #fff2; }
+.harbor-method dt { font-size:15px; color:#f5f3ff; font-weight:650; }
+.harbor-method dd { margin:0; font-size:12px; line-height:1.45; color:#bcc5e5; }
+.harbor-method dt + dd { font:700 26px/1.45 var(--title); color:#ffdc92; margin:2px 0; }
+.harbor-method p { text-align:center; color:#b8bed6; font-size:12px; }
+.harbor-guide .harbor-method p { margin-top:12px; }
+.harbor-method time:not(:empty)::after { content:' · '; }
 .harbor-scale {
-    margin:17px 0 4px; padding:14px 20px 4px 0; display:flex; justify-content:space-between;
+    margin:12px 0 4px; padding:11px 20px 4px 0; display:flex; justify-content:space-between;
     border-top:1px solid #fff2; color:#bec3dd; font-size:13px;
 }
 .harbor-guide ol { list-style:none; }
@@ -492,12 +499,13 @@
     .sea.is-free .sea-compass small { display:none; }
     .sea .sea__bar { gap:4px; }
     .sea .sea__bar a { padding:0 9px; font-size:14px; }
-    .sea #harbor-stages { gap:0; }
 }
-@media(max-width:378px) {
-    .sea #harbor-stages { display:grid; grid-template-columns:repeat(4,48px); padding:4px; }
+@media(max-width:509px) {
+    .sea #harbor-stages { display:grid; gap:0; grid-template-columns:repeat(5,48px); padding:4px; }
     .sea #harbor-stages button { width:44px; justify-self:center; }
     .sea.is-camera #harbor-stages { display:none; }
+}
+@media(max-width:378px) {
     .harbor-guide section { padding:12px; }
     .harbor-guide header { padding:13px 10px 12px 17px; }
     .sea .harbor-guide li button { padding:0 6px; font-size:13px; gap:6px; }
@@ -515,7 +523,11 @@
     .sea .harbor-guide { width:min(910px,100vw - 28px); }
     .harbor-guide section { display:grid; grid-template-columns:minmax(178px,1fr) minmax(444px,2.2fr); gap:0 12px; padding:12px; }
     .harbor-guide .harbor-method { grid-row:1 / 3; }
-    .harbor-guide section p { font-size:13px; }
+    .harbor-method dl { grid-template-columns:1fr; gap:9px; }
+    .harbor-method dl div + div { border-left:0; border-top:1px solid #fff2; padding-top:9px; }
+    .harbor-method dt + dd { font-size:21px; }
+    .harbor-method time:not(:empty) { display:block; }
+    .harbor-method time:not(:empty)::after { content:none; }
     .harbor-guide ol { display:grid; grid-template-columns:1fr 1fr; gap:1px 6px; }
     .harbor-guide .harbor-scale { margin:0; border:0; padding:0 10px; }
     .sea .harbor-guide li button { font-size:13px; padding:0 6px; gap:4px; }
