@@ -1,0 +1,127 @@
+.try-body .td-app {
+    width:100%; max-width:490px; margin:auto; display:grid; gap:12px;
+    text-align:center; color:var(--cream); font-size:15px; line-height:1.4;
+    font-variant-numeric:tabular-nums; word-break:keep-all; container-type:inline-size;
+}
+.try-body .td-app * {box-sizing:border-box; min-width:0}
+.try-body .td-app [hidden] {display:none!important}
+.try-body .td-app button {min-height:44px; padding:7px 10px; font-weight:700; white-space:normal}
+.try-body .td-app button:disabled {opacity:.62; cursor:default}
+.try-body .td-app button[aria-pressed=true] {border-color:var(--gold); background:#ffdb941c; color:var(--gold); box-shadow:inset 0 0 0 1px var(--gold)}
+.try-body .td-app .td-art {display:block; width:100%; height:auto; stroke:none; fill:none}
+.try-body .td-app small,.try-body .td-note {font-size:13px; line-height:1.5; color:var(--soft); display:block}
+.try-body .td-note {min-height:1.5em}
+.try-body .td-row {display:flex; align-items:center; justify-content:center; gap:8px}
+.try-body .td-row button {flex:1}
+.try-body .td-app :is(input,textarea,select) {font:inherit; font-size:16px; user-select:text; -webkit-user-select:text; accent-color:var(--gold); color:var(--cream)}
+.try-body .td-app .td-input,.try-body .td-app select {
+    display:block; width:100%; min-height:46px; padding:8px 12px; background:#13112b;
+    border:1px solid #dec4a963; border-radius:13px; text-align:center;
+}
+.try-body .td-input::placeholder {color:#c7bdd3b8}
+.try-body .td-app :focus-visible {outline:3px solid var(--gold); outline-offset:2px}
+
+/* Widget workshop */
+.try-body .td-pocket {grid-template-columns:45% 1fr; max-width:468px; gap:14px; align-items:center}
+.try-body .td-handset {
+    background:linear-gradient(140deg,#a0715d,#382634 65%,#765649); border:2px solid #d29f72;
+    border-radius:30px; padding:26px 7px 7px; box-shadow:0 13px 20px #0e08184d,inset 0 0 0 3px #372032;
+    position:relative;
+}
+.try-body .td-handset:before {content:""; position:absolute; top:10px; left:38%; right:38%; height:6px; border-radius:10px; background:#241931}
+.try-body .td-glass {padding:9px; background:#b5d3b8; color:#193937; border-radius:18px; border:3px solid #261d31; box-shadow:inset 0 1px 14px #21284320}
+.try-body .td-glass[data-tint="1"] {background:#fff0d5; color:#45343b}
+.try-body .td-glass[data-tint="2"] {background:#1f3553; color:#dff4ff}
+.try-body .td-glass.td-lit {background:#fff8bb; color:#533620; box-shadow:0 0 23px #ffd67383}
+.try-body .td-status {display:flex; gap:4px; justify-content:space-between; align-items:center; font-weight:800; font-size:12px}
+.try-body .td-status i {width:11px; height:9px; clip-path:polygon(0 100%,100% 0,100% 100%); background:currentColor}
+.try-body .td-status b {width:14px; height:7px; border:1px solid; border-radius:2px; background:currentColor}
+.try-body .td-contents {min-height:202px; display:flex; flex-direction:column; justify-content:center; gap:4px}
+.try-body .td-contents button {border:0; color:inherit; min-height:48px; background:transparent; box-shadow:none; padding:5px; font-size:clamp(14px,5cqi,21px); text-align:left; justify-content:flex-start; border-radius:5px}
+.try-body .td-contents button:is(:hover,:focus-visible) {background:#fff4; outline-color:currentColor}
+.try-body .td-contents b {font-size:clamp(15px,5.4cqi,23px)}
+.try-body .td-contents small {color:inherit}
+.try-body .td-glass .td-jot {width:100%; padding:6px; min-height:168px; background:#ffffff24; color:inherit; border-radius:8px; border:1px dashed; resize:none}
+.try-body .td-jot::placeholder {color:inherit; opacity:.77}
+.try-body .td-handset .td-home {background:#211927; border:1px solid #c69573; border-radius:30px; color:#e1c49c; min-width:62px; margin:6px auto 0; font-size:14px}
+.try-body .td-editor {display:grid; gap:7px; text-align:left}
+.try-body .td-editor button {padding:4px; font-size:14px; border-radius:11px}
+.try-body .td-sub {color:var(--gold); font-size:13px; font-weight:800}
+.try-body .td-count {float:right; color:var(--soft)}
+.try-body .td-paints,.try-body .td-picks {display:grid; grid-template-columns:repeat(3,1fr); gap:5px}
+.try-body .td-paints button {display:grid; justify-items:center; gap:4px; font-size:12px; word-break:normal}
+.try-body .td-paints button:before {content:""; background:#b5d3b8; width:20px; height:20px; border-radius:50%; border:1px solid #fff8}
+.try-body .td-paints [data-paint="1"]:before {background:#fff0d5}
+.try-body .td-paints [data-paint="2"]:before {background:#1f3553}
+.try-body .td-editor .td-note {min-height:3em}
+@container (max-width:365px) {
+    .try-body .td-picks {grid-template-columns:repeat(2,1fr)}
+    .try-body .td-editor button {padding:3px; font-size:12px}
+    .try-body .td-paints button {font-size:11px; line-height:1.17}
+    .try-body .td-glass {padding:5px}
+    .try-body .td-editor .td-note {font-size:12px; min-height:4.5em}
+}
+
+/* Chronometer */
+.try-body .td-focus {gap:8px; max-width:390px}
+.try-body .td-dial {width:min(100%,245px); margin:auto; position:relative; filter:drop-shadow(0 10px 13px #09081970)}
+.try-body .td-read {position:absolute; inset:0; display:grid; place-content:center; color:#ffde97; font-size:13px}
+.try-body .td-read strong {font-size:clamp(30px,11cqi,38px); line-height:1.35; font-weight:800; color:#fff3d3}
+.try-body .td-read small {color:#a3dfce}
+.try-body .td-focus .td-run {flex:1.5}
+
+/* Night crossing */
+.try-body .td-night {gap:7px; max-width:450px}
+.try-body .td-scene {overflow:hidden; border-radius:17px; border:1px solid #eed2fb38}
+.try-body .td-voyage {display:grid; grid-template-columns:1fr 1fr; align-items:center; gap:10px}
+.try-body .td-voyage small,.try-body .td-set small {font-size:12px}
+.try-body .td-voyage b,.try-body .td-set b {display:block; font-size:20px; color:var(--gold); padding:6px 0}
+.try-body .td-voyage select {max-width:132px; margin:auto; font-size:18px; font-weight:700}
+.try-body .td-set {width:34%}
+.try-body .td-night .td-slide {width:100%; margin:0; height:44px; cursor:pointer}
+.try-body .td-night .td-row {border-top:1px solid #fff2; padding-top:7px}
+.try-body .td-night .td-note {color:var(--gold)}
+
+/* Three glints in a glass */
+.try-body .td-reflection {width:100%; max-width:422px; margin:auto; position:relative}
+.try-body .td-words {
+    position:absolute; left:18%; right:18%; top:50%; transform:translateY(-50%); font-family:Georgia,'AppleMyungjo',serif;
+    font-size:clamp(15px,4.6cqi,22px); font-weight:800; color:#fffae6; line-height:1.38;
+    word-break:keep-all; text-wrap:balance; overflow-wrap:anywhere; text-shadow:0 1px 2px #48182d,0 1px 7px #4e1c2b;
+    border-radius:12px; padding:7px 4px; background:linear-gradient(90deg,transparent,#6324419e,transparent);
+}
+.try-body .td-sun {transition:transform .84s cubic-bezier(.2,.7,.1,1)}
+.try-body .td-gem {transition:fill .5s}
+
+/* One flower per local calendar day */
+.try-body .td-garden {gap:10px}
+.try-body .td-garden .td-row button {flex:0 0 auto}
+.try-body .td-crop,.try-body .td-counter {justify-content:space-between}
+.try-body .td-crop strong {font-size:18px; text-align:left; overflow-wrap:anywhere; word-break:normal}
+.try-body .td-counter b {color:var(--gold)}
+.try-body .td-beds {
+    display:grid; grid-template-columns:repeat(10,minmax(0,1fr)); gap:4px;
+    border:2px solid #c98b50; padding:8px; border-radius:16px; background:#12332f;
+    box-shadow:inset 0 0 0 3px #593b32;
+}
+.try-body .td-beds>div {
+    aspect-ratio:1; display:grid; place-items:center; border-radius:6px; font-weight:700;
+    font-size:12px; color:#b1d3be; background:linear-gradient(#235a48,#1d4f3e);
+    box-shadow:inset 0 -3px 0 #0c3c33;
+}
+.try-body .td-beds .td-shoot {background:#528747; overflow:hidden}
+.try-body .td-beds .td-shoot:not(:has(~.td-shoot)) svg {animation:td-sprout .6s ease-out; transform-origin:50% 95%}
+.try-body .td-plant button {width:100%}
+.try-body .td-confirm .td-row {margin-top:6px}
+@container (max-width:365px) {
+    .try-body .td-beds {grid-template-columns:repeat(6,minmax(0,1fr))}
+    .try-body .td-app .td-input {padding:8px 5px}
+}
+@keyframes td-sprout {0% {transform:scale(.1)} 70% {transform:scale(1.14)}}
+@media(prefers-reduced-motion:reduce){
+    .try-body .td-app * {animation:none!important; transition:none!important}
+}
+@container (max-width:265px) {
+    .try-body .td-paints button {font-size:10px; padding:4px 0; letter-spacing:-.06em}
+    .try-body .td-status {font-size:11px}
+}

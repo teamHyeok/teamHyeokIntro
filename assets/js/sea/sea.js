@@ -12,7 +12,7 @@ import { M, V } from './geom.js';
 import { PALETTES } from './sky.js?v=20270122';
 import { buildWorld } from './world.js?v=port10';
 import { harborTier, ornament } from './progress.js?v=port10';
-import { sound } from './sound.js?v=rooms1';
+import { sound } from './sound.js?v=play1';
 import { chart, voyage, bearing } from './navigation.js?v=20270122';
 import { wildlife } from './wildlife.js?v=20270122';
 import { fitDeck } from './deck.js?v=20270112';
@@ -237,7 +237,7 @@ async function land(){
     landButton.textContent='내리는 중…';
     helm.reset();hot=0;hideTip();
     try{
-        const {walk}=await import('./walk.js?v=rooms1');
+        const {walk}=await import('./walk.js?v=play1');
         const active=()=>focus==='harbor'&&!comparison&&!guide.open&&panel.hidden&&!browser.active&&!writing;
         if(!active())return;
         const visit=await walk({root,R,W,apps:LIST,shopSlug,still,sky:nextSky,sound,open:openDirectory,leave:reboard,enabled:active});

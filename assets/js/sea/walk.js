@@ -1,5 +1,6 @@
 import { M, V } from './geom.js';
-import { passage, outsideDoor } from './walk-door.js';
+import { passage, outsideDoor } from './walk-door.js?v=play1';
+import { activities, workshops, atExhibit } from './try-hall.js';
 import { townPlan } from './walk-map.js?v=2';
 import { buildTown } from './walk-town.js?v=2';
 
@@ -44,10 +45,16 @@ function chart(ui,plan,walkTo,reset){
     };
     function choice(parent,label,to,app){
         const b=document.createElement('button');
+        if(app){b.dataset.shop=app.slug;b.dataset.name=app.name;}
         if(app?.icon){
             const img=document.createElement('img');img.src=app.icon;img.alt='';b.append(img);
         }
-        b.append(label);b.onclick=()=>go({...to,app},label);parent.append(b);
+        if(app&&activities[app.slug]){
+            const text=document.createElement('span'),sub=document.createElement('small');
+            sub.textContent=activities[app.slug].title;
+            text.append(label,sub);b.append(text);
+        }else b.append(label);
+        b.onclick=()=>go({...to,app},label);parent.append(b);
     }
     for(const p of plan.places)choice(places,p.name,p);
     for(const s of plan.shops)for(const app of s.entries)choice(list,app.name,{...s.door,enter:s},app);
@@ -70,6 +77,7 @@ export async function walk({root,R,W,apps,still,sky,sound,open,leave,enabled,sho
         <div class="walk-look" tabindex="-1"></div>
         <div class="walk-left">
             <button class="walk-out" aria-label="항구 전경으로 돌아가기">${icon('back')}</button>
+            <button class="walk-about" hidden>소개</button>
             <button class="walk-home">${icon('ship')}배로</button>
         </div>
         <strong class="walk-name"></strong>
@@ -85,7 +93,7 @@ export async function walk({root,R,W,apps,still,sky,sound,open,leave,enabled,sho
         <dialog aria-label="항구 산책 지도">
             <section><header><strong>산책 지도</strong><button aria-label="지도 닫기">${icon('close')}</button></header>
                 <div class="walk-pages"><div>
-                    <p>상점을 고르면 걸어가서 문을 열어요.</p>
+                    <p>가게를 고르면 자동으로 걸어가요. 안에서 금빛 버튼을 눌러 체험해 보세요.</p>
                     <svg class="walk-chart" role="img" aria-label="내 위치와 산책길"></svg>
                     <div class="walk-places"></div>
                 </div><div><h3>상점 골목</h3><div class="walk-shops"></div></div></div>
@@ -99,6 +107,11 @@ export async function walk({root,R,W,apps,still,sky,sound,open,leave,enabled,sho
         reset();stop();bob=0;
         ui.classList.remove('walk-crossing');
         ui.classList.toggle('walk-inside',!!room);
+        $('.walk-about').hidden=!room;
+        // On narrow screens bring the piano into view beside the canvas.
+        if(room?.app.slug==='yesulgadeul'&&innerWidth/innerHeight<.72){
+            turn={yaw:.235,pitch:.005};
+        }
         $('.walk-out').innerHTML=icon('back')+(room?'골목으로':'');
         $('.walk-out').setAttribute('aria-label',room?'골목으로 나가기':'항구 전경으로 돌아가기');
         nearby();
@@ -110,7 +123,7 @@ export async function walk({root,R,W,apps,still,sky,sound,open,leave,enabled,sho
     }
     function info(){
         reset();stop();
-        open(door.room.app.page,action);
+        open(door.room.app.page,$('.walk-about'));
     }
     function cross(to){
         reset();stop();use('');say('');
@@ -168,6 +181,12 @@ export async function walk({root,R,W,apps,still,sky,sound,open,leave,enabled,sho
             exitRoom(()=>walkTo(to,label));
         }else walkTo(to,label);
     },reset);
+    const hall=workshops({ui,sound,icon,still,capture});
+    function play(hotspot){
+        reset();stop();say('');
+        hall.start(door.room.app,hotspot);
+    }
+    $('.walk-about').onclick=info;
     function showMap(){
         if(!door.moving)chartDialog(door.shop?.door??player);
     }
@@ -201,7 +220,8 @@ export async function walk({root,R,W,apps,still,sky,sound,open,leave,enabled,sho
         if(door.room){
             if(Math.abs(player.x)<1.36&&player.z>1.34&&cos(player.yaw)<-.62)
                 return use('문 열고 나가기',()=>exitRoom());
-            return use(door.room.app.name+' 소개',info);
+            const game=activities[door.room.app.slug];
+            return game?use(game.title,()=>play()):use(door.room.app.name+' 소개',info);
         }
         const bench=plan.benches.find(b=>distance(b,player)<2.55);
         const s=plan.shops.find(s=>s.entries.length&&Math.abs(player.x-s.x)<2.98&&
@@ -239,7 +259,13 @@ export async function walk({root,R,W,apps,still,sky,sound,open,leave,enabled,sho
         const ray=V.sub(p,eye);
         if(door.room&&(id===93||!id)){
             const spot=door.room.inspect(eye,ray);
-            if(spot)return walkTo(spot);
+            if(spot){
+                const hotspot=atExhibit(door.room.app.slug,spot.hit);
+                if(hotspot)return play(hotspot);
+                // A second tap from right beside an exhibit starts the activity.
+                if(id===93&&hypot(player.x-spot.hit[0],player.z-spot.hit[2])<1.91&&activities[door.room.app.slug])return play();
+                return walkTo(spot);
+            }
         }
         if(ray[1]>=0||id===93)return;
         const [x,,z]=V.add(eye,V.mul(ray,(1.5-eye[1])/ray[1]));
@@ -287,7 +313,7 @@ export async function walk({root,R,W,apps,still,sky,sound,open,leave,enabled,sho
     on('blur',reset);
     on('keyup',e=>keys.delete(e.code));
     on('keydown',e=>{
-        if(!enabled()||door.moving||map.open||e.ctrlKey||e.altKey||e.metaKey||e.isComposing)return;
+        if(!enabled()||door.moving||map.open||hall.active||e.ctrlKey||e.altKey||e.metaKey||e.isComposing)return;
         if(e.code==='KeyM'&&!e.repeat)return showMap();
         if(e.code==='KeyE'&&!e.repeat)return actionFn?.();
         if(/^Key[WASD]$|^Arrow|^Shift/.test(e.code)){keys.add(e.code);e.preventDefault();}
@@ -301,7 +327,7 @@ export async function walk({root,R,W,apps,still,sky,sound,open,leave,enabled,sho
         if(Math.abs(da)+Math.abs(dp)<.012)turn=null;
     }
     function step(dt){
-        if(map.open)return;
+        if(map.open||hall.active)return;
         time+=dt;
         if(door.moving){door.step(dt);return;}
         if(crossing>0){
@@ -350,8 +376,22 @@ export async function walk({root,R,W,apps,still,sky,sound,open,leave,enabled,sho
         nearby();
     }
     const ships=Array(3).fill([6000,6000,1,0]).flat(),shipSizes=Array(3).fill([3.7,29,8,0]).flat();
-    function draw(base){
-        if(map.open)return;
+    // WebGL doesn't preserve the framebuffer. Copy during the same task,
+    // only on request, and restore the player's view after a location shot.
+    let palette;
+    function capture(view){
+        const canvas=document.createElement('canvas');
+        const scale=Math.min(1,1024/Math.max(R.c.width,R.c.height));
+        canvas.width=Math.round(R.c.width*scale);canvas.height=Math.round(R.c.height*scale);
+        draw(palette,view??{});
+        canvas.getContext('2d').drawImage(R.c,0,0,canvas.width,canvas.height);
+        if(view)draw(palette,{});
+        return canvas;
+    }
+    function draw(base,shot){
+        if(map.open||(!shot&&hall.active))return;
+        palette=base;
+        if(shot?.eye)return render(world,shot.eye,shot.yaw,shot.pitch);
         if(door.moving)return door.draw(render);
         let {x,z,yaw,pitch}=player;
         // Step across the gangplank before looking up the street. Inputs
@@ -377,7 +417,8 @@ export async function walk({root,R,W,apps,still,sky,sound,open,leave,enabled,sho
         }
     }
     function back(){
-        if(map.open)map.close();
+        if(hall.active)hall.close();
+        else if(map.open)map.close();
         else if(peek)clean();
         else if(seat)stand();
         else if(door.moving)door.skip();
@@ -387,7 +428,7 @@ export async function walk({root,R,W,apps,still,sky,sound,open,leave,enabled,sho
         return true;
     }
     function dispose(){
-        events.abort();clearTimeout(timeout);ui.remove();door.dispose();world.dispose();
+        hall.close();events.abort();clearTimeout(timeout);ui.remove();door.dispose();world.dispose();
     }
     root.append(ui);
     look.focus({preventScroll:true});
