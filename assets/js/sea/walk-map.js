@@ -1,0 +1,125 @@
+// Walking coordinates are metres. The stone quay is at y=0, inland is -Z.
+// Scenery, wayfinding and collision all use this single plan.
+export function townPlan(tier,apps){
+    const width=24+tier*1.5, back=-26-tier*2.5;
+    const shops=[], blocks=[], trees=[], lamps=[], benches=[], places=[], arbors=[];
+    const block=(x,z,w,d)=>blocks.push([x-w/2-.31,z-d/2-.31,x+w/2+.31,z+d/2+.31]);
+    const shopOrder=[-7,7,-13,13,-19,19];
+    const rows=[[0,1,6],[-6,-1,6],[-12,1,4],[-18,-1,4]];
+    for(const [z,face,n] of rows){
+        for(const x of shopOrder.slice(0,n)){
+            const i=shops.length;
+            shops.push({x,z,face,i,app:apps[i]});
+            block(x,z-1.21*face,6,3.58);
+        }
+    }
+    // New catalogue entries share a shop until the town gains more space.
+    shops.forEach(s=>{
+        s.entries=apps.filter((a,i)=>i%shops.length===s.i);
+        s.stop={x:s.x,z:s.z+s.face*3.92,yaw:s.face===1?0:Math.PI,pitch:.22};
+    });
+    const plant=(x,z,size=1)=>{trees.push({x,z,size});block(x,z,1.26,1.26);};
+    const lamp=(x,z)=>{lamps.push({x,z});block(x,z,.38,.38);};
+    for(const side of [-1,1]){
+        const x=8*side,z=5.27;
+        benches.push({x,z,stop:{x:x-1.85*side,z:z-.25,yaw:side*1.94}});
+        block(x,z,2.36,.67);
+        plant(side*10.28,5.42,1.13);
+        plant(side*19.3,5.43);
+        plant(side*18.5,-14.3,1.32);
+        plant(side*19.4,-20.2,1.06);
+        plant(side*4.85,-21.45,1.05);
+        if(tier>=2)plant(side*(width-1.9),-4.4,1.3);
+        for(let i=0;i<tier;i+=2)plant(side*(9+4*(i%4===0?1:0)),-25-i*2.5,1.21);
+        // Each new stretch of the gardens gets a columned walk. Only its
+        // supports are solid, so guests can stroll through the flowers.
+        for(let z=-25.6;z>back+3;z-=5.8){
+            const x=side*(width-8.3);
+            arbors.push({x,z});
+            for(const dx of [-2,2])for(const dz of [-2.46,2.46])block(x+dx,z+dz,.37,.37);
+        }
+        for(const z of [7.15,12.5,18.8])lamp(side*2.01,z);
+        for(const x of [4.46,15.74,22.25])lamp(x*side,5.97);
+        for(const z of [-1.15,-5.15,-12.85,-17.25])lamp(side*3.58,z);
+        lamp(side*22.48,-7.7);
+        lamp(side*16.95,-18.42);
+        for(let z=-23;z>back+2;z-=6)lamp(side*6.6,z);
+    }
+    block(-4.6,1.78,.8,.8);
+    block(13,6.9,1.65,.67);
+    const fountain={x:0,z:-22.6};
+    block(0,fountain.z,3.55,3.55);
+    places.push({name:'달빛 부두',x:0,z:14,yaw:0,pitch:.13},
+        {name:'바다 벤치',...benches[1].stop,seat:benches[1]},
+        {name:'등불 골목',x:0,z:-8.8,yaw:tier>=4?1.57:-1.57,pitch:.19},
+        {name:'분수 광장',x:0,z:-18.42,yaw:0,pitch:.16});
+    if(tier>=1)places.push({name:'등대 산책길',x:-15.55,z:-9,yaw:-1.53,pitch:.535});
+    if(tier>=2)places.push({name:'시계탑 정원',x:1.6,z:Math.min(-25.5,back+7),yaw:-.12,pitch:.79});
+    if(tier>=3)places.push({name:'노을 해안',x:-width+3,z:5,yaw:-2.97,pitch:.14});
+    if(tier>=4)places.push({name:'관람차 길',x:19,z:-9,yaw:1.57,pitch:.65});
+    for(let i=5;i<=tier;i++){
+        places.push({name:['다리 전망길','쌍둥이 등대길','천공 산책길','구름 정원','별빛 테라스'][i-5],
+            x:(i%2?1:-1)*(width-3),z:-21-i*2.5,yaw:[-.46,.17,-.98,1.15,-.48][i-5],pitch:[.55,.62,.66,.53,.79][i-5]});
+    }
+    function free(x,z){
+        if(!Number.isFinite(x+z)||z<back+.6||Math.abs(x)>width-.63||z>19.52)return false;
+        if(z>6.59&&Math.abs(x)>1.67)return false;
+        for(const b of blocks)if(x>b[0]&&x<b[2]&&z>b[1]&&z<b[3])return false;
+        return true;
+    }
+    function move(p,dx,dz){
+        // Substeps stop a missed frame from skipping across a narrow fence.
+        const steps=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.10));
+        for(let n=0;n<steps;n++){
+            if(free(p.x+dx/steps,p.z))p.x+=dx/steps;
+            if(free(p.x,p.z+dz/steps))p.z+=dz/steps;
+        }
+    }
+    function clear(a,b){
+        const n=Math.ceil(Math.hypot(a.x-b.x,a.z-b.z)*12);
+        for(let i=1;i<=n;i++)if(!free(a.x+(b.x-a.x)*i/n,a.z+(b.z-a.z)*i/n))return false;
+        return true;
+    }
+    let open;
+    const w=4*width+1,h=2*(20-back)+1;
+    const point=k=>({x:(k%w)/2-width,z:Math.floor(k/w)/2+back});
+    // Search only after a destination tap, then remove unnecessary grid turns.
+    function route(from,to){
+        if(!free(to.x,to.z))return [];
+        if(clear(from,to))return [to];
+        if(!open)open=Uint8Array.from({length:w*h},(_,k)=>{
+            const {x,z}=point(k);return free(x,z)?1:0;
+        });
+        function nearest(p){
+            const key=Math.round(2*(p.z-back))*w+Math.round(2*(p.x+width));
+            for(const d of [0,1,-1,w,-w,w+1,w-1,1-w,-1-w])
+                if(open[key+d]&&clear(p,point(key+d)))return key+d;
+            return -1;
+        }
+        const start=nearest(from),end=nearest(to);
+        if(start<0||end<0)return [];
+        const queue=new Int32Array(open.length),parent=new Int32Array(open.length).fill(-1);
+        queue[0]=start;parent[start]=start;
+        let read=0,tail=1;
+        const dirs=[1,-1,w,-w];
+        while(read<tail&&parent[end]<0){
+            const k=queue[read++];
+            for(const d of dirs)if(open[k+d]&&parent[k+d]<0){
+                parent[k+d]=k;queue[tail++]=k+d;
+            }
+        }
+        if(parent[end]<0)return [];
+        const reverse=[to];
+        for(let k=end;k!==start;k=parent[k])reverse.push(point(k));
+        reverse.push(point(start));
+        const path=[];
+        let current=from;
+        for(let i=reverse.length-1;i>=0;){
+            let next=i;
+            while(next>0&&clear(current,reverse[next-1]))next--;
+            current=reverse[next];path.push(current);i=next-1;
+        }
+        return path;
+    }
+    return {width,back,tier,arbors,shops,blocks,benches,places,trees,lamps,fountain,free,move,route};
+}

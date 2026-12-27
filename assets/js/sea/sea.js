@@ -3,7 +3,7 @@
  * Product texts and links come from assets/data/apps.js.
  */
 import { deckZoom, DECK_LIMIT } from './zoom.js?v=20270122';
-import { Renderer } from './render.js?v=city1';
+import { Renderer } from './render.js?v=walk1';
 import { highlights, threshold, stages } from './stages.js?v=10';
 import { harborFrame } from './harbor.js?v=port10';
 import { crossing, sternView } from './passage.js?v=1';
@@ -12,7 +12,7 @@ import { M, V } from './geom.js';
 import { PALETTES } from './sky.js?v=20270122';
 import { buildWorld } from './world.js?v=port10';
 import { harborTier, ornament } from './progress.js?v=port10';
-import { sound } from './sound.js?v=mem1';
+import { sound } from './sound.js?v=walk1';
 import { chart, voyage, bearing } from './navigation.js?v=20270122';
 import { wildlife } from './wildlife.js?v=20270122';
 import { fitDeck } from './deck.js?v=20270112';
@@ -221,6 +221,38 @@ function harborCamera(){
     if(last?.wide!==coast.wide)harborZoom.textContent=coast.wide?'전경':'가까이';
     return coast;
 }
+const landButton=$('.harbor-land');
+let walker=null,landing=false;
+function reboard(direct){
+    walker.dispose();walker=null;
+    root.classList.remove('is-walking');
+    if(direct)release();
+    else landButton.focus({preventScroll:true});
+}
+async function land(){
+    if(landing||walker||focus!=='harbor')return;
+    landing=landButton.disabled=true;
+    const label=landButton.innerHTML;
+    landButton.textContent='내리는 중…';
+    helm.reset();hot=0;hideTip();
+    try{
+        const {walk}=await import('./walk.js?v=1');
+        const active=()=>focus==='harbor'&&!comparison&&!guide.open&&panel.hidden&&!browser.active&&!writing;
+        if(!active())return;
+        const visit=await walk({root,R,W,apps:LIST,still,sky:nextSky,sound,open:openDirectory,leave:reboard,enabled:active});
+        if(!active()){visit.dispose();return;}
+        walker=visit;
+        root.classList.add('is-walking');
+        walker.step(0);walker.draw(PALETTES[hourKey]);
+    }catch(error){
+        if(walker)reboard(false);
+        console.error(error);
+        hint('산책길을 열지 못했어요. 다시 눌러 주세요.');
+    }finally{
+        landing=landButton.disabled=false;
+        landButton.innerHTML=label;
+    }
+}
 function openHarbor(){
     hot=0;hideTip();
     openPanel(box=>{
@@ -396,6 +428,11 @@ function clearScene(){
 function release(event){
     if(guide.open)return closeGuide(event);
     if(browser.active)return dismissDirectory(event);
+    if(walker){
+        if(!walker.back())reboard(false);
+        if(event?.type==='popstate')remember();
+        return;
+    }
     if(state==='intro')return;
     if(photo.view)return endPhoto(event);
     if(comparison){
@@ -653,7 +690,7 @@ function bind(){
     };
     canvas.onpointerleave=()=>{hot=0;hideTip();canvas.style.cursor='grab';};
     root.addEventListener('wheel',e=>{
-        if(guide.open||browser.active||!panel.hidden||state==='intro')return;
+        if(walker||guide.open||browser.active||!panel.hidden||state==='intro')return;
         e.preventDefault();
         hideTip();hot=0;
         const pixels=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?innerHeight:1);
@@ -677,6 +714,7 @@ function bind(){
         else if(!e.shiftKey&&e.target===last){e.preventDefault();first.focus();}
     });
     bindComparison();bindGuide();
+    landButton.onclick=land;
     harborList.onclick=openHarbor;
     harborZoom.onclick=()=>{
         if(!coast)return;
@@ -743,6 +781,7 @@ function hover(){
 }
 const set = (o, m) => { o.m = m; };
 function step(dt){
+    if(walker)return walker.step(dt);
     const cameraTime=dt;
     if(crossingAt!==null){
         swell=crossing(t-crossingAt,still);
@@ -857,6 +896,7 @@ function step(dt){
 }
 const introView = () => { const k = Math.min(1, t / 9), p = portrait(); const e = p ? [-4 + k * 2, 5.4, 44 - k * 5] : [-10.5 + k * 2.4, 5.2, 35 - k * 4]; return { eye: e, dir: dirOf(p ? .02 : -.04 + k * .02, p ? .1 : .14), fov: p ? 1.02 : .92, ox: 0 }; };
 function draw(){
+    if(walker)return walker.draw(PALETTES[hourKey]);
     const h=boat.heading,s=[boat.x,boat.z,Math.cos(h),-Math.sin(h)],z=[3.7,29,8,swell?swell.trail:view==='hidden'?0:clamp(boat.speed/3.8,0,1)];
     for(const o of [W.frog,W.yusul]){
         s.push(o.pos[0],o.pos[2],Math.cos(o.yaw),Math.sin(o.yaw));z.push(...o.size,1);
@@ -887,7 +927,7 @@ function loop(ms){
     // Read the completed pick buffer just once when the pointer settles.
     // Taps and clicks always use keyAt immediately.
     if(hot&&ms>=hoverAfter){hover();hot=0;}
-    last=ms;if(!photo.view)t+=dt;step(dt);draw();
+    last=ms;if(!walker&&!photo.view)t+=dt;step(dt);draw();
     if(++n>25&&raw>0&&raw<300){
         slow=lerp(slow,raw,.05);
         // Resizing every intermediate texture is expensive. Use a long
@@ -916,7 +956,9 @@ export async function start(){
     const rank=/^\d+$/.test(stage)&&stages[Number(stage)]?Number(stage):harborTier();
     const [tier]=await Promise.all([rank,Promise.race([fonts,new Promise(r=>setTimeout(r,600))])]);
     W=buildWorld(R,LIST,tier);W.shot.hide=true;
-    W.mainSail=W.parts.find(p=>p.on===W.me&&p.cloth===2);
+    // Keep the full ship separate from the close-up bow added by fitDeck.
+    W.vessel=W.parts.filter(p=>p.on===W.me);
+    W.mainSail=W.vessel.find(p=>p.cloth===2);
     W.yard=W.mainSail.base;
     const initialScale=qs.has('skip')||still ? .94 : .84;
     R.scale=qs.has('debug')&&+qs.get('scale')?clamp(+qs.get('scale'),.58,1.15):(small?initialScale:1);
@@ -932,7 +974,7 @@ export async function start(){
         paint:()=>{step(0);draw();}
     });
     helm=controls(root,boat,{
-        photo:takePhoto,camera:()=>photo.view,canShoot:()=>panel.hidden&&!guide.open,
+        photo:takePhoto,camera:()=>photo.view,canShoot:()=>!walker&&panel.hidden&&!guide.open,
         name,touch,skip,release,takeOver,center,help,sky:nextSky,
         enabled:()=>state==='free'&&!browser.active&&!guide.open,
         audible:()=>sound.on,
@@ -954,11 +996,12 @@ export async function start(){
     step(0);draw();
     root.classList.add('is-ready');
     last=performance.now();raf=requestAnimationFrame(loop);
+    if(qs.get('harbor')==='walk'&&!writing)land();
     if(qs.get('harbor')==='guide'&&!writing)$('.harbor-info').click();
     canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();location.hash='list';});
     if(qs.has('debug'))window.__sea={
         R,W,cam,touch,release,enter,nextSky,boat,places,sail,skip,omen,
-        get state(){return state;},get focus(){return focus;},get view(){return view;},
+        get walk(){return walker?.player;},get state(){return state;},get focus(){return focus;},get view(){return view;},
         look(y,p){yaw=y;pitch=p;},fps:()=>1000/slow,set zoom(v){zoomTo(v);zoom=zoomGoal;},
         advance(dt){cancelAnimationFrame(raf);if(!dt)step(0);while(dt>0){const d=Math.min(dt,1/60);t+=d;step(d);dt-=d;}draw();}
     };
