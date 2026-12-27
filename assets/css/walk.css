@@ -90,3 +90,11 @@
     .sea.is-walking .sea__canvas { animation:walk-ashore .46s ease-out; }
     @keyframes walk-ashore { from { opacity:.18; filter:blur(5px); } to { opacity:1; filter:blur(0); } }
 }
+
+.walk-ui.walk-inside .walk-out { padding:0 16px 0 10px; }
+.walk-ui.walk-inside .walk-home { display:none; }
+.walk-ui.walk-crossing > :not(.walk-look) { visibility:hidden; }
+.walk-ui.walk-crossing .walk-look { cursor:default; }
+@media(max-width:365px){
+    .walk-ui.walk-inside .walk-out { font-size:14px; padding:0 9px 0 5px; gap:3px; }
+}

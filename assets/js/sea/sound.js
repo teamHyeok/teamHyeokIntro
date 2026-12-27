@@ -18,6 +18,7 @@ const noise = (t, a, peak, d, type = 'bandpass', f = 1200, q = 1, f2) => {
 };
 const pluck = (f, t, v = .5, d = 1.6) => { [1, 2, 3, 4].forEach((k, i) => osc('triangle', f * k, t, .004, v / (k * k), d / k)); noise(t, .001, v * .3, .02, 'highpass', 2500); };
 const LIB = {
+    latch: t => { noise(t,.005,.22,.093,'bandpass',1750,2.4,500);noise(t+.04,.01,.45,.16,'lowpass',480,.86,190);noise(t+.08,.1,.12,.29,'bandpass',740,9,1140); },
     step: t => { noise(t,.009,.19,.105,'lowpass',460,.6,100); noise(t+.018,.01,.031,.14,'bandpass',1700,.45,660); },
     plank: t => { noise(t,.005,.26,.19,'bandpass',230,2.4,135); noise(t+.012,.008,.065,.11,'lowpass',960); },
     meow: t => { const o = ac.createOscillator(), b = ac.createBiquadFilter(), g = ac.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(440, t); o.frequency.linearRampToValueAtTime(700, t + .13); o.frequency.linearRampToValueAtTime(440, t + .5); b.type = 'bandpass'; b.Q.value = 3; b.frequency.setValueAtTime(900, t); b.frequency.linearRampToValueAtTime(1900, t + .16); b.frequency.linearRampToValueAtTime(700, t + .52); env(g, t, .06, .8, .5); o.connect(b); b.connect(g); g.connect(out); o.start(t); o.stop(t + .7); pluck(110, t + .62, .5, 2); },

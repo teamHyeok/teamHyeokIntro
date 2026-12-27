@@ -3,7 +3,7 @@
  * Product texts and links come from assets/data/apps.js.
  */
 import { deckZoom, DECK_LIMIT } from './zoom.js?v=20270122';
-import { Renderer } from './render.js?v=walk1';
+import { Renderer } from './render.js?v=rooms1';
 import { highlights, threshold, stages } from './stages.js?v=10';
 import { harborFrame } from './harbor.js?v=port10';
 import { crossing, sternView } from './passage.js?v=1';
@@ -12,7 +12,7 @@ import { M, V } from './geom.js';
 import { PALETTES } from './sky.js?v=20270122';
 import { buildWorld } from './world.js?v=port10';
 import { harborTier, ornament } from './progress.js?v=port10';
-import { sound } from './sound.js?v=walk1';
+import { sound } from './sound.js?v=rooms1';
 import { chart, voyage, bearing } from './navigation.js?v=20270122';
 import { wildlife } from './wildlife.js?v=20270122';
 import { fitDeck } from './deck.js?v=20270112';
@@ -223,6 +223,7 @@ function harborCamera(){
 }
 const landButton=$('.harbor-land');
 let walker=null,landing=false;
+let shopSlug=qs.get('harbor')==='walk'?qs.get('shop'):null;
 function reboard(direct){
     walker.dispose();walker=null;
     root.classList.remove('is-walking');
@@ -236,12 +237,12 @@ async function land(){
     landButton.textContent='내리는 중…';
     helm.reset();hot=0;hideTip();
     try{
-        const {walk}=await import('./walk.js?v=1');
+        const {walk}=await import('./walk.js?v=rooms1');
         const active=()=>focus==='harbor'&&!comparison&&!guide.open&&panel.hidden&&!browser.active&&!writing;
         if(!active())return;
-        const visit=await walk({root,R,W,apps:LIST,still,sky:nextSky,sound,open:openDirectory,leave:reboard,enabled:active});
+        const visit=await walk({root,R,W,apps:LIST,shopSlug,still,sky:nextSky,sound,open:openDirectory,leave:reboard,enabled:active});
         if(!active()){visit.dispose();return;}
-        walker=visit;
+        walker=visit;shopSlug=null;
         root.classList.add('is-walking');
         walker.step(0);walker.draw(PALETTES[hourKey]);
     }catch(error){

@@ -219,7 +219,7 @@ function walker(add,p,lane,alley=false) {
 }
 
 function vendor(add,p) {
-    const root=frame(-4.6,1.78,.62);
+    const root=frame(-4.27,1.78,.62);
     const body=add(b=>{
         shadow(b,.405,.35);
         clothes(b,p);

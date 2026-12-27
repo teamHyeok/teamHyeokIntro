@@ -16,6 +16,7 @@ export function townPlan(tier,apps){
     // New catalogue entries share a shop until the town gains more space.
     shops.forEach(s=>{
         s.entries=apps.filter((a,i)=>i%shops.length===s.i);
+        s.door={x:s.x+s.face*(s.i%2?-1:1)*1.846,z:s.z+s.face*2.7,yaw:s.face===1?0:Math.PI};
         s.stop={x:s.x,z:s.z+s.face*3.92,yaw:s.face===1?0:Math.PI,pitch:.22};
     });
     const plant=(x,z,size=1)=>{trees.push({x,z,size});block(x,z,1.26,1.26);};
@@ -45,7 +46,7 @@ export function townPlan(tier,apps){
         lamp(side*16.95,-18.42);
         for(let z=-23;z>back+2;z-=6)lamp(side*6.6,z);
     }
-    block(-4.6,1.78,.8,.8);
+    block(-4.27,1.78,.8,.8);
     block(13,6.9,1.65,.67);
     const fountain={x:0,z:-22.6};
     block(0,fountain.z,3.55,3.55);
@@ -67,6 +68,22 @@ export function townPlan(tier,apps){
         for(const b of blocks)if(x>b[0]&&x<b[2]&&z>b[1]&&z<b[3])return false;
         return true;
     }
+    return {width,back,tier,arbors,shops,blocks,benches,places,trees,lamps,fountain,...paths(width,back,20,free,2)};
+}
+
+// Finer routing indoors for the narrow spaces between furniture.
+export function roomPlan(){
+    const blocks=[];
+    function block(x,z,w,d){
+        blocks.push([x-w/2-.25,z-d/2-.25,x+w/2+.25,z+d/2+.25]);
+    }
+    function free(x,z){
+        return Number.isFinite(x+z)&&Math.abs(x)<4.16&&Math.abs(z)<4.48&&
+            !blocks.some(([l,t,r,b])=>x>l&&x<r&&z>t&&z<b);
+    }
+    return {block,blocks,...paths(5,-5,5,free,4)};
+}
+function paths(width,back,front,free,scale){
     function move(p,dx,dz){
         // Substeps stop a missed frame from skipping across a narrow fence.
         const steps=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.10));
@@ -81,8 +98,8 @@ export function townPlan(tier,apps){
         return true;
     }
     let open;
-    const w=4*width+1,h=2*(20-back)+1;
-    const point=k=>({x:(k%w)/2-width,z:Math.floor(k/w)/2+back});
+    const w=2*scale*width+1,h=scale*(front-back)+1;
+    const point=k=>({x:(k%w)/scale-width,z:Math.floor(k/w)/scale+back});
     // Search only after a destination tap, then remove unnecessary grid turns.
     function route(from,to){
         if(!free(to.x,to.z))return [];
@@ -91,7 +108,7 @@ export function townPlan(tier,apps){
             const {x,z}=point(k);return free(x,z)?1:0;
         });
         function nearest(p){
-            const key=Math.round(2*(p.z-back))*w+Math.round(2*(p.x+width));
+            const key=Math.round(scale*(p.z-back))*w+Math.round(scale*(p.x+width));
             for(const d of [0,1,-1,w,-w,w+1,w-1,1-w,-1-w])
                 if(open[key+d]&&clear(p,point(key+d)))return key+d;
             return -1;
@@ -121,5 +138,5 @@ export function townPlan(tier,apps){
         }
         return path;
     }
-    return {width,back,tier,arbors,shops,blocks,benches,places,trees,lamps,fountain,free,move,route};
+    return {free,move,route};
 }
