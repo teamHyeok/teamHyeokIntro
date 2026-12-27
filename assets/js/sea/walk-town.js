@@ -1,8 +1,9 @@
-import { M, Builder } from './geom.js';
-import { shop, hangingSign } from './walk-shops.js';
+import { createScene, doorway } from './walk-scene.js';
+import { M } from './geom.js';
+import { shop, hangingSign } from './walk-shops.js?v=2';
 import { skyline } from './walk-skyline.js';
 import { garden } from './walk-garden.js';
-import { life } from './walk-life.js';
+import { life } from './walk-life.js?v=2';
 
 const {sin,cos,PI}=Math;
 const gold='#e8ac53',iron='#30233c',light=[2.55,1.85,.81];
@@ -199,27 +200,11 @@ function shopAtlas(shops){
 }
 
 export async function buildTown(R,W,plan){
-    const pieces=[],meshes=[],textures=[];
-    let seed=723,disposed=false;
+    let seed=723;
     const rng=()=>(seed=seed*16807%2147483647)/2147483647;
-    const texture=c=>{const tex=R.texture(c);textures.push(tex);return tex;};
-    function add(make,style={}){
-        const b=new Builder();make(b);
-        const g=R.mesh(b);meshes.push(g);
-        // All builders work in quay coordinates; the bay is 1.5 m lower.
-        const q={g,m:M.t(0,1.5,0),...style};
-        pieces.push(q);
-        let local=M.id();
-        return {
-            get m(){return local;},
-            set m(v){local=v;q.m=v.slice();q.m[13]+=1.5;}
-        };
-    }
-    function dispose(){
-        disposed=true;
-        for(const g of meshes)R.freeMesh(g);
-        for(const tex of textures)R.g.deleteTexture(tex.t);
-    }
+    const scene=createScene(R);
+    const {pieces,add,texture,dispose}=scene;
+    const doors=[];
     try{
         const street=texture(lighting(plan));
         const plane=(w,near,far,tile,tex)=>add(b=>b.quad([-w,0,near],[w,0,near],[w,0,far],[-w,0,far],[0,0,2*w/tile,(near-far)/tile]),{tex});
@@ -230,11 +215,12 @@ export async function buildTown(R,W,plan){
         add(b=>mosaic(b,0,3.3,1.96));
         for(const {x,z} of plan.arbors)add(b=>arbor(b.at(x,0,z),rng));
         const atlas=shopAtlas(plan.shops),sign=texture(atlas.canvas);
-        atlas.ready.then(()=>{if(!disposed)sign.up();});
+        atlas.ready.then(()=>{if(scene.active)sign.up();});
         await frame();
         for(const {x,z,face,i} of plan.shops){
             const place=b=>b.at(x,0,z).ry(face<0?PI:0);
             add(b=>shop(place(b),i),{pick:i+1});
+            doors.push(doorway(add,plan.shops[i].door.x,z,face,i,61+i));
             const u=i%4/4,v=Math.floor(i/4)/5;
             add(b=>place(b).quad([-1.6,3.17,.18],[1.6,3.17,.18],[1.6,3.85,.18],[-1.6,3.85,.18],
                 [u+.001,v+.002,u+.249,v+.198]),{pick:i+1,tex:sign,glow:.77});
@@ -287,7 +273,7 @@ export async function buildTown(R,W,plan){
             for(const l of lights)l.d=(l.p[0]-eye[0])**2+(l.p[2]-eye[2])**2;
             lights.sort((a,b)=>a.d-b.d);
         }
-        return {pieces,lights,street,dispose,animate};
+        return {pieces,lights,street,doors,dispose,animate};
     }catch(error){dispose();throw error;}
 }
 

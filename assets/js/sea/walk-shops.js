@@ -42,10 +42,17 @@ function panes(b,x,y,z,w,h) {
     b.pop();
 }
 
-function door(b,x,c) {
+export function jamb(b,x=0) {
     b.push().at(x,0,0);
     b.col(walnut).box(0,0,-.23,1.71,3.03,.52);
     arch(b,0,.09,.043,1.5,2.68,pine);
+    b.col('#ad8169').box(0,0,.2,1.58,.14,.53);
+    b.col(cream).box(0,.14,.15,1.49,.05,.42);
+    b.pop();
+}
+export function doorLeaf(b,index) {
+    const c=colors[index%7];
+    b.push();
     arch(b,0,.1,.06,1.33,2.54,c);
     panes(b,0,1.06,.084,1.04,1.39);
     for(const s of [-1,1]){
@@ -54,8 +61,6 @@ function door(b,x,c) {
     }
     b.col(gilt).box(.48,.8,.112,.08,.23,.04);
     b.col(gilt).ball(.48,.96,.17,.081,.081,.081,6);
-    b.col('#ad8169').box(0,0,.2,1.58,.14,.53);
-    b.col(cream).box(0,.14,.15,1.49,.05,.42);
     b.pop();
 }
 
@@ -288,7 +293,7 @@ export function shop(b,index) {
         b.pop();
     }
     for(const y of [3,3.92])b.col(walnut).box(0,y,-.037,5.94,.113,.295);
-    door(b,s*1.846,c);
+    jamb(b,s*1.846);
     display(b,-s*.855,3.65,index);
     awning(b,-s*.855,3.77,c);
     lantern(b,s*2.735);

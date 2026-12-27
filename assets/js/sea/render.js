@@ -78,6 +78,12 @@ uniform sampler2D uStreet; uniform float uWalk;
 uniform sampler2D uTex; uniform float uHasTex, uPick, uGlow, uFlash, uKeep, uAlpha, uCloth; uniform vec3 uShade, uSun, uInk; uniform vec4 uPL[5]; uniform vec3 uPC[5];
 vec2 octW(vec2 v){ return (1.-abs(v.yx))*vec2(v.x>=0.?1.:-1.,v.y>=0.?1.:-1.); }
 void main(){
+  if(uHasTex>1.5){
+    // The matched camera behind the door has already shaded this pixel.
+    o0=texelFetch(uTex,ivec2(gl_FragCoord.xy),0);
+    o1=vec4(.5,.5,vE/255.,uPick/255.);
+    return;
+  }
   if(uAlpha<0.){
     vec2 q=vU*2.-1.;
     float a=max(0.,1.-length(q));
@@ -92,7 +98,7 @@ void main(){
   if(uWalk>.5){
     // Softer modelling at arm's length. The quay light map carries contact
     // shadows and the spill of each shop, independently of the five live lights.
-    vec2 uv=(vP.xz+vec2(40.,50.))/80.;
+    vec2 uv=uWalk>1.5?vP.xz/12.+.5:(vP.xz+vec2(40.,50.))/80.;
     vec3 spill=texture(uStreet,clamp(uv,.001,.999)).rgb;
     float grain=texture(uNoise,(vP.xz+vP.y*vec2(.53,1.))*.41).b;
     float floorMask=1.-smoothstep(1.51,1.68,vP.y);
@@ -116,7 +122,7 @@ void main(){
   for(int i=0;i<5;i++){ if(uPL[i].w<=0.) continue; vec3 q=uPL[i].xyz-vP; float a=max(0.,1.-length(q)/uPL[i].w), k=a*a*(max(dot(normalize(q),N),0.)*.8+.2); k=uWalk>.5?k:smoothstep(.02,.05,k)*.3+smoothstep(.16,.2,k)*.4+smoothstep(.42,.47,k)*.4; col+=base*uPC[i]*k; }
   if(uWalk>.5 && abs(vP.y-1.5)<.012 && N.y>.98){
     vec2 ripple=texture(uNoise,vP.xz*.21).ba-.5;
-    vec2 uv=(vP.xz+vec2(40.,50.)-V.xz*1.45+ripple*.62)/80.;
+    vec2 uv=uWalk>1.5?(vP.xz-V.xz+ripple*.24)/12.+.5:(vP.xz+vec2(40.,50.)-V.xz*1.45+ripple*.62)/80.;
     vec3 glow=texture(uStreet,uv).rgb;
     float damp=smoothstep(.21,.92,texture(uNoise,vP.xz*.036).r+.26*ripple.x);
     col+=damp*pow(1.-V.y,2.)*(vec3(.23,.21,.37)+vec3(.91,.45,.12)*max(0.,glow.r-glow.b));
@@ -808,7 +814,7 @@ export class Renderer {
         g.uniformMatrix4fv(u.uM, false, q.m);
         if (!last || q.sway !== last.sway) g.uniform4fv(u.uSway, q.sway || this.noWave);
         if (!last || q.wave !== last.wave) g.uniform4fv(u.uWave, q.wave || this.noWave);
-        if (!last || !!q.tex !== !!last.tex) g.uniform1f(u.uHasTex, q.tex ? 1 : 0);
+        if (!last || q.tex !== last.tex) g.uniform1f(u.uHasTex, q.tex?.portal ? 2 : q.tex ? 1 : 0);
         if (q.tex && q.tex !== last?.tex) g.bindTexture(g.TEXTURE_2D, q.tex.t);
         if (!last || q.pick !== last.pick) g.uniform1f(u.uPick, q.pick || 0);
         if (!last || q.glow !== last.glow) g.uniform1f(u.uGlow, q.glow || 0);
@@ -820,7 +826,7 @@ export class Renderer {
         g.drawArrays(g.TRIANGLES, 0, q.g.n);
     }
     draw(S) {
-        this.size(); const g = this.g, { cam, pal } = S, w = this.w, h = this.h, near = S.walk ? .065 : .3, far = 4200, VP = M.mul(M.persp(cam.fov, w / h, near, far, cam.ox || 0, cam.oy || 0), M.look(cam.eye, V.add(cam.eye, cam.dir), cam.up || [0, 1, 0])); this.VP = VP;
+        this.size(); const g = this.g, { cam, pal } = S, w = this.w, h = this.h, near = S.clip || (S.walk ? .045 : .3), far = 4200, VP = M.mul(M.persp(cam.fov, w / h, near, far, cam.ox || 0, cam.oy || 0), M.look(cam.eye, V.add(cam.eye, cam.dir), cam.up || [0, 1, 0])); this.VP = VP;
         const ev=S.omen, effects=ev?.sky || this.noWave, pod=ev?.whales;
         const weather={uSkyEvent:effects,uAxis:ev?.axis || [0,1],uEventTime:ev?.age || 0};
         const breaker=[ev?.breaker || 0, ev?.range || 0];
@@ -828,7 +834,7 @@ export class Renderer {
         const N = { tex: this.noise }, C = { tex: this.cloud }, sky = { uCloud: C, uNoise: N, uStorm: {tex:this.storm.t}, uStormMix:stormMix, uTop: pal.top, uMid: pal.mid, uLow: pal.low, uHorF: pal.horF, uHorB: pal.horB, uMoonCol: pal.moon, uL: pal.L, uT: S.t, uNight: pal.night, uEye: cam.eye, uGiant:S.giant, uFogK: pal.fog };
         g.disable(g.BLEND); g.disable(g.CULL_FACE); g.enable(g.DEPTH_TEST); g.depthFunc(g.LEQUAL); g.depthMask(true); g.bindFramebuffer(g.FRAMEBUFFER, this.fb.F); g.viewport(0, 0, w, h); g.clearDepth(1); g.clear(g.DEPTH_BUFFER_BIT);
         // things
-        const p = this.use('solid', { ...sky, uWind: S.still ? 0 : S.t, uTex: { tex: this.white.t }, uWalk:S.walk?1:0, uStreet:{tex:S.street?.t || this.white.t}, uVP: VP, uShade: pal.shade, uSun: pal.sun, uInk: pal.ink, uAlpha: 1 });
+        const p = this.use('solid', { ...sky, uWind: S.still ? 0 : S.t, uTex: { tex: this.white.t }, uWalk:S.indoor?2:S.walk?1:0, uStreet:{tex:S.street?.t || this.white.t}, uVP: VP, uShade: pal.shade, uSun: pal.sun, uInk: pal.ink, uAlpha: 1 });
         const pl = this.lightPositions, pc = this.lightColors;
         pl.fill(0);
         pc.fill(0);
@@ -869,6 +875,17 @@ export class Renderer {
             uIVP:M.inv(VP), uShoot:S.shoot || 0, uMoonR:pal.moonR
         });
         this.full();
+        if(S.preview){
+            // GPU-only copy, at the current adaptive resolution. Do not run
+            // the ink, bloom or colour grade twice on the same image.
+            const dst=S.preview;
+            g.bindTexture(g.TEXTURE_2D,dst.t);
+            if(dst.w!==w||dst.h!==h){
+                g.copyTexImage2D(g.TEXTURE_2D,0,g.RGBA8,0,0,w,h,0);
+                dst.w=w;dst.h=h;
+            }else g.copyTexSubImage2D(g.TEXTURE_2D,0,0,0,0,0,w,h);
+            return;
+        }
         // light, ghosts, petals
         g.bindFramebuffer(g.FRAMEBUFFER, this.fb.FC); g.enable(g.BLEND); g.blendFuncSeparate(g.SRC_ALPHA, g.ONE, g.ZERO, g.ONE);
         if (soft.length) {
