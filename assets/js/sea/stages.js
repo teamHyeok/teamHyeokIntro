@@ -24,11 +24,14 @@ export function threshold(tier){
 }
 
 // Monthly activity can fall below the highest stage the harbor has reached.
-export function highlights({activeTier,uses,asOf}){
+export function highlights({activeTier,uses30,uses,asOf}){
     const stage=Number.isInteger(activeTier)&&stages[activeTier];
+    const traffic=n=>Number.isSafeInteger(n)&&n>=0&&n%10000===0?
+        (n?amount(n)+' 회 이상':'1만 회 미만'):'집계 대기';
     return {
-        monthly:stage?(stage.min?amount(stage.min)+'+':threshold(0)):'집계 대기',
-        usage:Number.isSafeInteger(uses)&&uses>=10000&&uses%10000===0?amount(uses)+' 회+':'집계 대기',
+        monthly:stage?(stage.min?amount(stage.min)+' 명 이상':'10 명 미만'):'집계 대기',
+        traffic:traffic(uses30),
+        usage:uses>0?traffic(uses):'집계 대기',
         date:typeof asOf==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(asOf)?asOf.replaceAll('-','. ')+' 기준':''
     };
 }

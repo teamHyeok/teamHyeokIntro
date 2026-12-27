@@ -19,7 +19,7 @@ import { directory, restorePanelFocus } from './directory.js?v=passage1';
 import { ports } from './port.js?v=20270309';
 import { controls, destinations, skyButtons, visit } from './helm.js?v=passage1';
 import { startMoonlight } from './atlas.js?v=passage1';
-import { highlights, threshold, stages } from './stages.js?v=10';
+import { highlights, threshold, stages } from './stages.js?v=harborStats1';
 import { harborFrame } from './harbor.js?v=port10';
 import { crossing, sternView } from './passage.js?v=1';
 import { encounters } from './omens.js?v=passage1';
@@ -155,13 +155,18 @@ function bindGuide(){
     $('.sea__bar').append(info);
     guide.querySelector('h2').textContent=tier+'단계 · '+name;
     function showFigures(settings){
-        const {monthly,usage,date}=highlights(settings);
-        guide.querySelector('.harbor-monthly').textContent=monthly;
-        guide.querySelector('.harbor-usage').textContent=usage;
+        const {monthly,traffic,usage,date}=highlights(settings);
+        for(const [key,text] of Object.entries({monthly,traffic,usage})){
+            const field=guide.querySelector('.harbor-'+key);
+            const cut=text.indexOf(' ');
+            if(/^\d/.test(text)&&cut>0)field.replaceChildren(text.slice(0,cut),el('small','',text.slice(cut)));
+            else field.textContent=text;
+        }
         guide.querySelector('time').textContent=date;
     }
-    const {activeTier,uses,asOf}=root.dataset;
-    if(activeTier!==undefined&&uses!==undefined)showFigures({activeTier:+activeTier,uses:+uses,asOf});
+    const {activeTier,uses30,uses,asOf}=root.dataset;
+    if(activeTier!==undefined&&uses30!==undefined&&uses!==undefined)
+        showFigures({activeTier:+activeTier,uses30:+uses30,uses:+uses,asOf});
     else ornament.then(showFigures);
     stages.forEach((stage,i)=>{
         const row=el('li'),button=el('button');
