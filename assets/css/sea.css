@@ -90,9 +90,25 @@
 /* 3e. what they say */
 .sea__says { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 1; }
 .sea__say { position: absolute; left: 0; top: 0; margin: 0; width: max-content; max-width: min(340px, calc(100vw - 40px)); padding: 11px 17px 12px; border-radius: 18px; background: #fff; color: #17132c; font-weight: 700; font-size: 18px; line-height: 1.4; letter-spacing: -.02em; word-break: keep-all; }
-.sea__say::after { content: ''; position: absolute; left: var(--tail, 50%); top: calc(100% - 1px); width: 15px; height: calc(var(--long, 14px) * .8); margin-left: -7px; background: inherit; clip-path: polygon(0 0, 100% 0, 38% 100%); }
+/* Both the bubble and its tail use the current text width, even when
+   rotating the phone or loading a different font mid-sentence. */
+.sea__say {
+    --lift:24px;
+    text-wrap:balance; text-align:center;
+    --bubble-x:clamp(var(--pad), var(--mouth-x) - 50%, 100vw - 100% - var(--pad));
+    translate:var(--bubble-x) max(var(--top) + 52px, var(--mouth-y) - 100% - var(--lift));
+}
+.sea__say::after {
+    content:''; position:absolute; top:calc(100% - 1px);
+    left:clamp(18px, var(--mouth-x) - var(--bubble-x), 100% - 18px);
+    width:15px; height:calc(var(--lift) * .8); margin-left:-7px;
+    background:inherit; clip-path:polygon(0 0, 100% 0, 38% 100%);
+}
 .sea__say.is-on { animation: sea-say .22s cubic-bezier(.2, 1.4, .4, 1); }
-.sea__say--root { background: #16060f; color: #fff; border-radius: 4px; font-family: var(--title); font-size: clamp(22px, 2.6vw, 34px); padding: 14px 22px 15px; }
+.sea__say--root { --lift:14px; background: #16060f; color: #fff; border-radius: 4px; font-family: var(--title); font-size: clamp(22px, 2.6vw, 34px); padding: 14px 22px 15px; }
+@media(max-height:480px) {
+    .sea__say--snobs { font-size:16px; padding:8px 14px; --lift:20px; }
+}
 @keyframes sea-say { from { opacity: 0; scale: .8; } }
 
 /* 3d. the notice board: public Instagram numbers */
@@ -138,12 +154,14 @@
     --pad: max(15px,env(safe-area-inset-left),env(safe-area-inset-right));
     --bottom: max(16px,env(safe-area-inset-bottom));
     --top: max(12px,env(safe-area-inset-top));
-    /* The offscreen letterbox bars must not let focusing a result scroll
-       the canvas away from the viewport when the sheet closes. */
+    /* Only the open sheet scrolls. Focusing its last button must never
+       scroll the canvas into the off-screen cinematic bars. */
     height: 100dvh; overflow: hidden; overflow: clip;
 }
 .sea button,.sea a { min-height:44px; min-width:44px; touch-action:manipulation; }
-.sea button:active,.sea a:active { filter: brightness(1.22); scale:.95; }
+/* Press the artwork without moving the hit area out from under a finger. */
+.sea button:active,.sea a:active { filter:brightness(1.22); }
+.sea :is(button,a):active > svg { scale:.92; }
 .sea svg { width:21px; height:21px; fill:none; stroke:currentColor; stroke-width:1.75; stroke-linejoin:round; stroke-linecap:round; flex:none; }
 .sea__bar { left:var(--pad); right:var(--pad); top:var(--top); pointer-events:none; gap:5px; }
 .sea__bar > *, .sea__tags button,.sea-route {
@@ -161,10 +179,11 @@
 .sea .sea-compass {
     width:min(36%,240px); position:absolute; left:50%; translate:-50% 0; top:0;
     justify-content:space-evenly; align-items:baseline; text-shadow:0 1px 4px #080722;
-    font-size:17px; letter-spacing:.06em; border:none; background:none; box-shadow:none;
+    font-size:17px; letter-spacing:.06em; border:none; box-shadow:none;
+    background:linear-gradient(90deg,transparent,#0d0f2b99 21% 79%,transparent);
     padding:2px 0; color:#fff;
 }
-.sea-compass small { font-size:11px; opacity:.85; }
+.sea-compass small { font-size:12px; }
 .sea-compass::after {
     content:''; position:absolute; top:26px; width:100%; height:7px;
     background:repeating-linear-gradient(90deg,#fff9 0 1px,transparent 1px 7px) var(--angle) 0;
@@ -198,9 +217,39 @@
     background:radial-gradient(circle at 50% 6px,#fff7d4 3px,#ffbd4f 3.5px 4.5px,transparent 5px);
     filter:drop-shadow(0 1px 2px #161329);
 }
+/* A tap on the helm reveals two thumb controls. Keep the wake visible
+   between them and pass touches in that gap through to the sea. */
+#helm-tools {
+    position:absolute; bottom:calc(100% + 12px); inset-inline:0;
+    display:flex; justify-content:space-between; pointer-events:none;
+}
+#helm-tools > div {
+    display:flex; padding:2px; border-radius:26px; background:var(--glass); border:var(--edge);
+    box-shadow:0 4px 16px #09071f42;
+}
+#helm-tools button {
+    height:44px; padding:0; border:none; border-radius:22px; background:none;
+    color:var(--gold); box-shadow:none; font-size:23px;
+}
+#helm-tools button:active { background:#ffdd9229; }
+#helm-tools [data-turn] { touch-action:none; -webkit-touch-callout:none; }
+#helm-tools .is-held { background:var(--gold); color:var(--ink); }
+#helm-tools [data-speed] { padding-inline:8px; font-size:15px; color:white; background:#ffffff12; }
+#helm-tools [data-zoom] { width:48px; }
+.sea-controls .sea-helm[aria-expanded=true] { border-color:var(--gold); background:#362541; }
 @keyframes helm-show { 35% {rotate:20deg} 65% {rotate:-20deg} }
-.sea .sea-marker { position:absolute; translate:-50% -50%; gap:3px; isolation:isolate; background:none; border:none; box-shadow:none; }
+.sea .sea-marker { position:absolute; top:0; left:0; translate:-50% -50%; gap:3px; isolation:isolate; background:none; border:none; box-shadow:none; }
 .sea-marker::before { content:''; background:var(--glass); border:var(--edge); position:absolute; inset:6px 0; border-radius:22px; z-index:-1; }
+.sea-marker svg:first-child { display:none; }
+.sea .sea-marker[data-guide] { left:50%; translate:-50% 0; top:calc(var(--top) + 52px); gap:6px; }
+.sea-marker[data-guide] svg:first-child { display:block; fill:var(--gold); stroke:none; width:17px; }
+.sea-marker[data-guide]::before { inset:2px 0; border-color:#ffdd9280; }
+@media (min-height:481px), (max-width:479px) {
+    .sea .sea-marker[data-guide]:has(+ .sea-route:not([hidden])) { top:calc(var(--top) + 100px); }
+}
+@media (min-width:560px) and (max-height:480px) {
+    .sea .sea-marker[data-guide] { left:var(--pad); translate:none; }
+}
 .sea-route {
     position:absolute; top:calc(var(--top) + 48px); left:50%; translate:-50% 0; padding-right:0;
     cursor:default; font-size:14px; pointer-events:none;
@@ -266,11 +315,14 @@
     .sea .sea-compass { width:32%; }
 }
 @media (max-width:350px) {
-    .sea .sea-sky,.sea-port svg:last-child { display:none; }
+    .sea-port svg:last-child { display:none; }
+    .sea__bar { gap:4px; }
+    .sea__bar .sea-dock { padding-inline:10px; }
     .sea-routes { grid-template-columns:1fr; }
 }
 @media (max-height:480px) {
-    .sea-controls { width:340px; left:auto; right:var(--pad); translate:none; }
+    .sea-controls { width:min(340px,100% - 2 * var(--pad)); left:auto; right:var(--pad); translate:none; }
+    #helm-tools { left:auto; right:0; width:calc(100vw - 2 * var(--pad)); }
     .sea-controls button:not(.sea-helm) { height:48px; padding:0 10px; font-size:15px; }
     .sea-controls .sea-helm { width:60px; height:60px; }
     .sea__panel[data-kind] { max-height:calc(100% - 20px) !important; right:var(--pad); }
@@ -281,8 +333,12 @@
     .sea__card .sea__pledge { margin-bottom:9px; line-height:1.4; }
     .sea__card:has(.sea__pledge:not([hidden])) { max-width:48%; }
     .sea__bar { gap:4px; }
+}
+@media (min-width:480px) and (max-height:480px) {
     .sea-route { top:var(--top); }
     .sea:has(.sea-route:not([hidden])).is-free .sea-compass { display:none; }
+    .sea-controls { width:calc(100% - 2 * var(--pad)); }
+    .sea-controls .sea-port { max-width:170px; margin-right:auto; }
 }
 
 /* Keep the close action reachable while browsing long sheets. */
@@ -304,14 +360,39 @@
 .sea-camera { position:absolute; inset:0; z-index:5; pointer-events:none; color:#fff; }
 .sea-camera-top,.sea-camera-bottom { position:absolute; left:var(--pad); right:var(--pad); display:flex; align-items:center; justify-content:space-between; }
 .sea-camera-top { top:var(--top); }
-.sea-camera-bottom { flex-direction:column; bottom:var(--bottom); gap:10px; }
-.sea-camera :is(button,span) { padding:0 15px; font-size:15px; font-weight:700; background:var(--glass); color:white; border:var(--edge); border-radius:24px; }
+.sea-camera-bottom { bottom:var(--bottom); flex-wrap:wrap; justify-content:center; gap:8px 12px; }
+.sea-camera button,.sea-camera [role=status] { padding:0 15px; font-size:15px; font-weight:700; background:var(--glass); color:white; border:var(--edge); border-radius:24px; }
 .sea-camera button { pointer-events:auto; cursor:pointer; }
-.sea-camera-lens,.sea-camera-capture { display:flex; gap:6px; align-items:center; }
-.sea-camera [aria-pressed=true] { border-color:var(--gold); color:var(--gold); }
+.sea-camera [data-time] { display:flex; align-items:center; gap:7px; }
+.sea :is(.sea-sky,[data-time]) svg { color:var(--gold); }
+.sea[data-sky=day] :is(.sea-sky,[data-time]) svg { color:#ffb899; }
+.sea-camera-lens,.sea-camera-capture { display:flex; gap:4px; align-items:center; }
+.sea-camera-lens { background:var(--glass); border:var(--edge); border-radius:26px; padding:2px; gap:0; }
+.sea-camera-lens button { background:none; border-color:transparent; padding:0 10px; }
+.sea-camera-lens [aria-pressed=true] { background:#ffdd9224; border-color:var(--gold); color:var(--gold); }
 .sea-camera-capture [data-save],.sea .sea-next { color:#18172c; background:var(--gold); font-size:16px; }
 .sea-camera-capture button:not([data-save]) { padding:0; font-size:20px; }
-.sea-camera span { padding:5px 10px; font-size:13px; }
+.sea-camera [role=status] { padding:5px 10px; font-size:13px; text-align:center; }
+/* Keep the stern in the clear, even on short landscape screens. */
+@media(min-width:480px) {
+    .sea-camera-bottom { justify-content:space-between; }
+    .sea-camera-capture { margin-left:auto; }
+    .sea-camera [role=status] { position:absolute; right:0; bottom:calc(100% + 6px); max-width:190px; }
+}
+@media(min-width:320px) and (max-width:479px) {
+    .sea-camera-bottom { display:grid; grid-template-columns:auto auto; }
+    .sea-camera [role=status],.sea-camera-lens[hidden]+.sea-camera-capture { grid-column:1/-1; justify-self:center; }
+}
+@media(max-width:479px) {
+    .sea-camera-bottom { column-gap:8px; }
+    .sea-camera-lens button { padding:0 5px; font-size:14px; }
+    .sea-camera-capture [data-save] { padding:0 8px; font-size:15px; }
+}
+@media(max-width:359px) {
+    .sea-camera-capture { gap:2px; }
+    .sea-camera-capture [data-save] span { display:none; }
+    .sea-camera-lens button { padding:0 2px; }
+}
 .sea__foot:has(.sea-next:not([hidden])) { flex-direction:row; justify-content:center; gap:6px; }
 .sea__foot:has(.sea-next:not([hidden])) button { border-radius:15px; padding:0 13px; font-size:15px; }
 @media(max-width:540px){
@@ -325,10 +406,19 @@
 }
 @media(max-height:480px) {
     .sea__foot:has(.sea-next:not([hidden])) { left:auto; right:var(--pad); }
-    .sea-camera-bottom { gap:5px; }
+}
+/* Short portrait windows cannot fit a scene action and both tour buttons
+   in one row. Keep the action beside the return and onward choices. */
+@media(max-height:480px) and (max-width:459px) {
+    .sea:not(.is-harbor) .sea__foot { left:auto; right:var(--pad); }
+    .sea__foot:has(.sea-next:not([hidden])) { flex-direction:column; align-items:stretch; gap:9px; }
+    .sea__card { max-width:calc(50% - var(--pad) - 6px); }
+    .sea__card h2 { font-size:clamp(22px,6.5vw,28px); }
+    .sea__card p { font-size:14px; line-height:1.4; }
+    .sea__card .sea-btn { padding-inline:13px; border-radius:15px; }
 }
 .sea.is-learning.is-free .sea-helm::before {
-    position:absolute; content:'‹  좌우로 돌리기  ›'; right:-5px; bottom:calc(100% + 9px);
+    position:absolute; content:'좌우로 끌거나 눌러 봐요'; right:-5px; bottom:calc(100% + 9px);
     background:#141328dd; color:#ffe6ae; font-size:13px; border-radius:13px;
     font-weight:600; padding:6px 9px; pointer-events:none; line-height:1.15;
 }
@@ -342,13 +432,34 @@
 /* The directory stays reachable even while a cold GPU compiles shaders. */
 .sea.is-ready .sea__boarding,.sea:not(.is-ready) .sea__intro { display:none; }
 .sea__boarding {
-    position:absolute; inset:0; z-index:4; display:flex; flex-direction:column;
-    align-items:center; justify-content:center; gap:20px; color:#ffdda1;
-    background:radial-gradient(ellipse at 50% 100%,#55395c,transparent 58%),#15182f;
+    position:absolute; inset:0; z-index:6; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; gap:14px; padding:12px;
+    isolation:isolate; color:#ffdda1; text-align:center;
+    /* Reuse the two images preloaded for the sea, even before WebGL paints. */
+    background:
+        radial-gradient(ellipse at 50% 43%,#170d2f77,transparent 55%),
+        linear-gradient(#080a204d,#18113799 55%,#120b27d9 83%,#0b0b1c),
+        url('../images/sea/cloudbreak.webp') 45% center / cover, #12142e;
 }
-.sea__boarding span { font:700 21px var(--title); letter-spacing:.05em; }
-.sea__boarding a { display:inline-flex; align-items:center; color:white; font-size:16px; text-underline-offset:5px; }
-
+.sea__boarding::before {
+    content:""; width:min(55vw,37vh,266px); aspect-ratio:1;
+    background:url('../images/sea/storm-petrel.webp') center / contain no-repeat;
+    mix-blend-mode:screen; filter:contrast(1.42);
+}
+.sea__boarding span {
+    display:flex; align-items:center; gap:14px; margin-top:6px;
+    font:700 clamp(16px,4.5vw,22px) var(--title); letter-spacing:.05em;
+    text-shadow:0 2px 6px #150e2f;
+}
+.sea__boarding span::before,.sea__boarding span::after {
+    content:""; height:1px; width:min(9vw,54px);
+    background:linear-gradient(to right,transparent,#ffdda19c);
+}
+.sea__boarding span::after { rotate:180deg; }
+.sea__boarding a {
+    display:inline-flex; align-items:center; color:#f0e9ff; font-size:15px;
+    text-decoration-color:#f0e9ff85; text-underline-offset:6px;
+}
 /* The horizon stays clear through the crossing. */
 .sea.is-life .sea__bar > :not(.sea__sound) { display:none; }
 .sea.is-life .sea__card .sea-btn {
@@ -492,7 +603,7 @@
     .sea .harbor-info b { display:none; }
     .sea .sea__bar .harbor-info { padding:0 8px 0 10px; gap:4px; font-size:13px; }
     .sea.is-free .sea-compass { position:relative; left:auto; translate:none; margin-inline:auto; width:auto; flex:1; max-width:220px; }
-    .sea.is-free .sea__bar .sea-shutter { margin-left:0; }
+    .sea.is-free:not(:has(.sea-route:not([hidden]))) .sea__bar .sea-shutter { margin-left:0; }
     .sea.is-harbor:not(.is-focus,.is-camera) .harbor-title { top:calc(var(--top) + 49px); }
 }
 @media(max-width:425px) {

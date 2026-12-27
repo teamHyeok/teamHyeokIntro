@@ -61,8 +61,40 @@
     stroke-linecap: round;
     stroke-linejoin: round;
 }
-.sea-directory iframe, .sea-directory p { grid-area: 2 / 1; }
-.sea-directory p { place-self: center; }
+.sea-directory iframe, .directory-notice { grid-area: 2 / 1; }
+.directory-notice {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 14px;
+    overflow: auto;
+    padding: 12px;
+    text-align: center;
+    isolation: isolate;
+    background:
+        linear-gradient(#15103280,#15102edd 60%,#0a0a18),
+        url('../images/sea/cloudbreak.webp') 50% center / cover, #15132d;
+}
+.directory-notice::before {
+    content: '';
+    width: min(40%, 24vh, 164px);
+    aspect-ratio: 1;
+    background: url('../images/sea/storm-petrel.webp') center / contain no-repeat;
+    mix-blend-mode: screen;
+    filter: contrast(1.35);
+}
+.directory-notice p { margin: 0; font-size: 16px; line-height: 1.5; word-break: keep-all; }
+.sea-directory .directory-retry {
+    flex: none;
+    width: auto;
+    padding: 0 22px;
+    background: #ffe8b6;
+    color: #131329;
+    font-weight: 700;
+    border-radius: 14px;
+}
+.sea-directory .directory-retry:is(:hover,:focus-visible) { background: #fff1d3; outline-color: #573962; }
 .sea-directory iframe { border: 0; width: 100%; height: 100%; }
 .sea-directory iframe[aria-busy] { visibility: hidden; }
 
@@ -150,7 +182,7 @@ html.in-directory { scroll-behavior: auto; overscroll-behavior: contain; }
     grid-template-rows:minmax(0,1fr);
 }
 .sea-directory:is(.is-log,.is-cabin)::backdrop { background:#040717d9; }
-.sea-directory:is(.is-log,.is-cabin) :is(p,iframe,header) { grid-area:1/1; }
+.sea-directory:is(.is-log,.is-cabin) :is(.directory-notice,iframe,header) { grid-area:1/1; }
 .sea-directory:is(.is-log,.is-cabin) header {
     z-index:1; align-self:start; pointer-events:none; padding:12px;
     background:none; border:none;
@@ -165,4 +197,62 @@ html.in-directory { scroll-behavior: auto; overscroll-behavior: contain; }
         height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
         border-radius:0;
     }
+}
+
+/* The frame has its own toolbar. Put the introduction and primary links
+   ahead of tall illustrations without dropping the original controls. */
+.in-service { overscroll-behavior: contain; }
+.in-service .top-bar { position: relative; }
+.in-service .top-bar__inner { padding-block: 2px; }
+.in-service .top-bar a { display: inline-flex; align-items: center; min-height: 44px; }
+.in-service .detail { padding-block: 14px 44px; }
+.in-service .detail__hero {
+    display: grid;
+    grid-template-columns: auto minmax(0,1fr);
+    gap: 10px 14px;
+    margin: 16px 0 32px;
+}
+.in-service .detail__icon { grid-row: 1/3; width: clamp(54px,18vw,88px); height: auto; aspect-ratio: 1; }
+.in-service .detail__heading { display: contents; }
+.in-service .detail__badges { gap: 5px; align-self: end; }
+.in-service .detail__title { font-size: clamp(1.5rem,7.8vw,2.4rem); align-self: start; }
+.in-service .detail__tagline,
+.in-service .detail__actions { grid-column: 1/-1; }
+.in-service .detail__tagline { font-size: 1rem; line-height: 1.6; }
+.in-service .detail__actions { margin-top: 4px; gap: 8px; }
+.in-service .detail__actions a { min-height: 44px; }
+
+.in-service header[class$="-topbar"] { padding-top: 10px; }
+.in-service .service-main > .container[class$="-hero"] { padding-top: 16px; grid-template-columns: minmax(0,1fr); }
+.in-service .container > [class*="-hero__copy"] { order: -2; min-width: 0; }
+.in-service .container > [class*="-hero__visual"] { min-width: 0; }
+.in-service .container [class$="-hero__title"] { font-size: clamp(1.75rem,9vw,2.75rem); margin-block: 14px; }
+.in-service .container [class$="-hero__lead"] { font-size: 1rem; line-height: 1.6; margin-block: 0; text-wrap: pretty; }
+.in-service .container [class$="-hero__actions"] { margin-top: 18px; gap: 10px; }
+.in-service .container [class$="-hero__actions"] a { min-height: 44px; }
+.in-service .sl-hero__visual { grid-template-columns: minmax(0,1fr); }
+.in-service .sl-card { padding-inline: clamp(10px,4vw,24px); }
+.in-service .sl-calc { padding-inline: 9px; gap: 9px; }
+.in-service .sl-calc__time { font-size: clamp(1.35rem,7vw,1.7rem); }
+@media (min-width: 660px) {
+    .in-service .service-main > .container[class$="-hero"] {
+        grid-template-columns: minmax(0,1.1fr) minmax(0,.9fr);
+        align-items: start;
+        gap: 24px;
+    }
+    .in-service .container [class$="-hero__title"] { font-size: 2rem; }
+}
+@media (max-height: 360px) {
+    /* The directory back button already opens the list. Keep headers
+       that also offer any other links or controls. */
+    .in-service header[class$="-topbar"]:has(.back-link):not(:has(a:not(.back-link),button,input)) { display: none; }
+    .in-service .bjj-hero,
+    .in-service .service-main > .container[class$="-hero"] { padding-top: 12px; }
+    .in-service .container [class$="-hero__title"] { font-size: 1.75rem; margin-block: 8px; }
+    .in-service .container [class$="-hero__lead"] { line-height: 1.5; }
+    .in-service .container [class$="-hero__actions"] { margin-top: 10px; }
+    .in-service .detail { padding-top: 6px; }
+    .in-service .detail__hero { margin-top: 6px; gap: 6px 14px; }
+    .in-service .detail__icon { width: 62px; }
+    .in-service .detail__title { font-size: 1.7rem; }
 }

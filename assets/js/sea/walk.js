@@ -1,8 +1,8 @@
 import { M, V } from './geom.js';
-import { passage, outsideDoor } from './walk-door.js?v=doors2';
+import { passage, outsideDoor } from './walk-door.js?v=passage1';
 import { activities, workshops, atExhibit } from './try-hall.js';
 import { townPlan, doorInView } from './walk-map.js?v=3';
-import { buildTown } from './walk-town.js?v=2';
+import { buildTown, rebuildTown } from './walk-town.js?v=passage1';
 
 const {sin,cos,atan2,hypot,PI}=Math;
 const delta=a=>atan2(sin(a),cos(a));
@@ -72,7 +72,7 @@ function chart(ui,plan,walkTo,reset){
 
 export async function walk({root,R,W,apps,still,sky,sound,open,leave,enabled,shopSlug}){
     const plan=townPlan(W.harbor.tier,apps);
-    const world=await buildTown(R,W,plan);
+    let world=await buildTown(R,W,plan);
     const ui=document.createElement('div');ui.className='walk-ui';
     ui.innerHTML=`
         <div class="walk-look" tabindex="-1"></div>
@@ -253,6 +253,7 @@ export async function walk({root,R,W,apps,still,sky,sound,open,leave,enabled,sho
         use('');
     }
     function tap(e){
+        if(R.retired)return;
         if(peek)return clean();
         if(seat)return;
         const id=R.pick(e.clientX,e.clientY,3);
@@ -410,7 +411,7 @@ export async function walk({root,R,W,apps,still,sky,sound,open,leave,enabled,sho
         return canvas;
     }
     function draw(base,shot){
-        if(map.open||(!shot&&hall.active))return;
+        if(R.retired||(!shot&&(map.open||hall.active)))return;
         palette=base;
         if(shot?.eye)return render(world,shot.eye,shot.yaw,shot.pitch);
         if(door.moving)return door.draw(render);
@@ -459,5 +460,17 @@ export async function walk({root,R,W,apps,still,sky,sound,open,leave,enabled,sho
         Object.assign(player,destination.door,{pitch:0});
         enterShop(destination,destination.entries.find(a=>a.slug===shopSlug));
     }else say(matchMedia('(pointer:coarse)').matches?'왼쪽 원으로 걷고, 화면을 끌어 둘러보세요':'WASD로 걷기  ·  드래그로 둘러보기  ·  E로 상호작용');
-    return {player,back,dispose,draw,step};
+    function rebuild(renderer,scene){
+        reset();
+        R=renderer;W=scene;
+        world=rebuildTown(R,W,plan);
+        door.rebuild(R,world);
+        // Repaint the background even when a dialog has paused walking.
+        draw(palette,{});
+    }
+    function setMotion(reduce){
+        still=reduce;door.setMotion(reduce);
+        if(reduce)crossing=bob=0;
+    }
+    return {player,back,dispose,draw,step,rebuild,setMotion};
 }

@@ -1,6 +1,64 @@
-import { M, Builder } from './geom.js';
+import { M, Builder, STRIDE } from './geom.js';
+
+function floorMesh(props){
+    // Bake contact shade into the vertices under the props. The rest of
+    // the floor still needs only two triangles and the same wood texture.
+    const y=2.16,v=z=>.55+(4.92+(z+5.5)*1.55)/32;
+    const boards=new Builder().col('#cdc9df').fuse(b=>{
+        b.grid((u,t)=>[4.64*(u-.5),y,-5.5+2.4*t],24,12,{
+            flip:-1,uv:(u,t)=>[.05+.9*u,v(-5.5+2.4*t)]
+        });
+        b.quad([-2.32,y,2.5],[2.32,y,2.5],[2.32,y,-3.1],[-2.32,y,-3.1],
+            [.05,v(-3.1),.95,v(2.5)]);
+    });
+    const a=boards.d;
+    function shade(i,m,w,d){
+        const x=(a[i]-m[12])/w,z=(a[i+2]-m[14]-.08)/d;
+        return Math.max(0,1-x*x-z*z)**2;
+    }
+    for(let i=0;i<a.length;i+=STRIDE){
+        const k=Math.max(shade(i,props.cat,.5,.43),shade(i,props.pc,1.1,.83),
+            shade(i,props.tv,.74,.58),shade(i,props.guitar,.36,.48));
+        a[i+8]*=1-.86*k;
+        a[i+9]*=1-.83*k;
+        a[i+10]*=1-.55*k;
+    }
+    return boards;
+}
 
 const pose = (x,y,z,angle=0,s=1) => M.mul(M.mul(M.t(x,y,z),M.ry(angle)),M.s(s,s,s));
+
+// Account for the fixed-height controls when framing the little deck.
+// Limit the downward tilt to leave room for the moon at the top.
+export function bowTilt(tall,compact,height){
+    const tilt=tall?.054:compact?-.05:.001;
+    if(!compact)return tilt;
+    const reserve=tall?94:75;
+    const margin=tall?.105:.17;
+    return tilt-Math.min(tall?.091:.05,Math.max(0,reserve/height-margin));
+}
+
+// Keep the stern above the controls while the eye rises faster than it
+// retreats. Leave room for the moon above the horizon at wide angles.
+export function followFrame(out,tall,viewportHeight){
+    const d=(tall?75:89)+out*out*192, height=(tall?25:33)+out*out*169;
+    const fov=tall?1.14+out*.23:1.05+out*.32;
+    const stern=Math.min(.808-out*.046,Math.max(.786,1-108/viewportHeight));
+    const down=Math.atan((stern*2-1)*Math.tan(fov/2))-Math.atan2(height,d-15);
+    return {d,height,fov,down};
+}
+
+// Sweep around the sail while passing the rigging. Delay the climb when
+// looking along the keel so the camera stays below the yard until clear.
+export function cameraPath(u,yaw,tall,compact){
+    if(u<=0)return {boom:0,lift:0,side:0};
+    if(u>=1)return {boom:1,lift:1,side:0};
+    const arm=u*u*(3-2*u);
+    const boom=compact?arm:arm*(.54+.46*arm);
+    const along=Math.cos(yaw)**2;
+    const side=Math.sin(Math.PI*u**.74)**2*(tall?12:10);
+    return {boom,lift:boom**(.86+along),side};
+}
 
 // Keep a single copy of the interactive meshes. Only their local poses
 // change between the compact bow and the complete ship.
@@ -32,9 +90,13 @@ export function fitDeck(W,R){
     };
     const b=new Builder();
     const wood='#703830', gold='#e5a753';
-    for(let i=-8;i<8;i++){
-        b.col(i%2?'#b36842':'#c47b4e').box(i*.29+.145,2,-1.5,.287,.16,8);
-    }
+    b.col('#492638').box(0,.02,-1.5,3.72,1.3,7.35);
+    b.col(wood).box(0,1.25,-1.5,4.35,.64,7.9);
+    b.col(gold).box(0,1.89,-1.5,4.59,.11,8);
+    // The crate feet and cat paws rest at 2.16. Leave the hull below
+    // the boards and use the same compass inlay as on the full ship.
+    const floor=W.floor, full=floor.g;
+    b.col(wood).box(0,1.95,-1.5,4.64,.18,8);
     for(const side of [-1,1]){
         const x=side*2.12;
         b.col(wood).box(x,2.12,-1.5,.18,.74,8);
@@ -51,8 +113,9 @@ export function fitDeck(W,R){
     const props={
         pc:pose(1.28,2.16,-4.45,-.25,.92), guitar:pose(-1.72,2.16,-4.48,.32,1.04),
         tv:pose(-1.01,2.16,-4.49,.24,.78), board:pose(0,2.67,-5.1,0,.72),
-        cat:pose(-.38,2.16,-4.17,.28,1.21)
+        cat:pose(-.22,2.16,-4.22,.05,1.26)
     };
+    const boards=R.mesh(floorMesh(props));
     const rig=W.parts.filter(p=>p.on===W.me).map(p=>[p,p.base,p.tex]);
     const deck={on:W.me,g:R.mesh(b),base:M.id(),pick:W.picks.indexOf('me')+1,key:'me'};
     W.parts.push(deck);
@@ -65,6 +128,11 @@ export function fitDeck(W,R){
         deck.hide=!bow;
         W.cat.m=bow?props.cat:cat;
         for(const [part,base,tex] of rig){
+            if(part===floor){
+                part.hide=view==='hidden';
+                part.g=bow?boards:full;
+                continue;
+            }
             if(tex&&part.key==='pc')part.tex=bow?screen.texture:tex;
             if(tex&&part.key==='board')part.tex=bow?board.texture:tex;
             const pos=props[part.key];

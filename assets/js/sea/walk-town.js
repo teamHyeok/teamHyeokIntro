@@ -199,7 +199,24 @@ function shopAtlas(shops){
     return {canvas:ctx.canvas,ready:Promise.all(icons)};
 }
 
+// The first landing yields between blocks. On WebGL recovery the whole
+// scene must be ready before the next input can hit-test the street.
 export async function buildTown(R,W,plan){
+    const build=blocks(R,W,plan);
+    for(;;){
+        const next=build.next();
+        if(next.done)return next.value;
+        await frame();
+        if(R.retired)throw Error('Renderer changed during landing');
+    }
+}
+export function rebuildTown(R,W,plan){
+    const build=blocks(R,W,plan);
+    let next;
+    do{next=build.next();}while(!next.done);
+    return next.value;
+}
+function* blocks(R,W,plan){
     let seed=723;
     const rng=()=>(seed=seed*16807%2147483647)/2147483647;
     const scene=createScene(R);
@@ -216,7 +233,7 @@ export async function buildTown(R,W,plan){
         for(const {x,z} of plan.arbors)add(b=>arbor(b.at(x,0,z),rng));
         const atlas=shopAtlas(plan.shops),sign=texture(atlas.canvas);
         atlas.ready.then(()=>{if(scene.active)sign.up();});
-        await frame();
+        yield;
         for(const {x,z,face,i} of plan.shops){
             const place=b=>b.at(x,0,z).ry(face<0?PI:0);
             add(b=>shop(place(b),i),{pick:i+1});
@@ -224,7 +241,7 @@ export async function buildTown(R,W,plan){
             const u=i%4/4,v=Math.floor(i/4)/5;
             add(b=>place(b).quad([-1.6,3.17,.18],[1.6,3.17,.18],[1.6,3.85,.18],[-1.6,3.85,.18],
                 [u+.001,v+.002,u+.249,v+.198]),{pick:i+1,tex:sign,glow:.77});
-            if(i%6===5)await frame();
+            if(i%6===5)yield;
         }
         for(const {x,z} of plan.lamps)add(b=>lantern(b,x,z));
         // Crossed soft billows along the quay keep each lantern luminous
@@ -247,9 +264,9 @@ export async function buildTown(R,W,plan){
             const hinge=M.t(x+face*(i%2?2.67:-2.67),3.8,z+.698*face);
             updates.push(t=>{sign.m=M.mul(hinge,M.rz(.132*sin(1.67*t+x)+.042*cos(3.7*t+z)));});
         }
-        await frame();
+        yield;
         updates.push(skyline(add,plan.tier));
-        await frame();
+        yield;
         updates.push(life(add,plan.tier));
         // Borrow the actual voyage meshes (including its current sail and
         // deck artwork). Copy their poses, never their underlying GL buffers.

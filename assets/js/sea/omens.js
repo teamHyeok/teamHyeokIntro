@@ -99,6 +99,31 @@ function swim(pod, wakes, axis, boat, t) {
     }
 }
 
+// Two small whales surface in succession alongside the whale course.
+// Use the course bearing, independent of where the visitor pans the lens.
+function escort(pod,wakes,boat,progress){
+    const next=boat.auto.points[0];
+    const h=Math.atan2(next.x-boat.x,boat.z-next.z);
+    const sx=Math.sin(h),cz=Math.cos(h);
+    for(let i=0;i<2;i++){
+        const u=(progress-.13-.24*i)/.51;
+        if(u<=0||u>=1)continue;
+        const {body,tail}=pod[i],scale=i ? .101 : .148;
+        const arc=4*u*(1-u);
+        const across=(i?-1:1)*(35-9*u),ahead=62+31*u+6*i;
+        const x=boat.x+across*cz+ahead*sx,z=boat.z+across*sx-ahead*cz;
+        const y=scale*(arc*115-78);
+        const angle=h+(i ? .32 : -.32);
+        const pose=M.mul(M.t(x,y,z),M.mul(M.ry(-angle),M.rx(.91-1.82*u)));
+        body.hide=tail.hide=false;
+        body.m=M.mul(pose,M.s(scale,scale,scale));
+        tail.m=M.mul(body.m,M.mul(M.t(0,9,74),M.rx(.32*Math.sin(u*9))));
+        const j=i*4;
+        wakes[j]=x;wakes[j+1]=z;wakes[j+2]=scale*67;
+        wakes[j+3]=smooth(.1,.32,u)*(1-smooth(.68,.94,u))*(1-.78*smooth(0,4,y));
+    }
+}
+
 export function encounters(W,R,forced=null) {
     const debug=Object.hasOwn(durations,forced);
     let kind='', age=0, hour='', last='', pod=null;
@@ -106,7 +131,7 @@ export function encounters(W,R,forced=null) {
     const axis=[0,1], sky=[0,0,0,0], wakes=new Float32Array(12);
     const event={
         axis,sky,wakes,age:0,bio:0,art:null,breaker:0,range:0,
-        step(dt,boat,cam,pal,hourKey,still,free){
+        step(dt,boat,cam,pal,hourKey,still,free,progress=0){
             sky.fill(0);
             event.bio=0;
             if(pod)wakes.fill(0);
@@ -117,6 +142,10 @@ export function encounters(W,R,forced=null) {
                 wait=hourKey==='night'?4:13;
             }
             hour=hourKey;
+            if(boat.auto?.key==='whale'&&boat.auto.total>125&&progress>0){
+                pod??=makePod(W);
+                escort(pod,wakes,boat,progress);
+            }
             if(!free)return;
             if(!kind){
                 wait-=dt;
@@ -180,7 +209,7 @@ export function encounters(W,R,forced=null) {
                 wait=35+Math.random()*46;
             }
         },
-        get whales(){return kind==='pod'&&wakes.some((k,i)=>i%4===3&&k>0);}
+        get whales(){return !!pod&&wakes.some((k,i)=>i%4===3&&k>0);}
     };
     return event;
 }

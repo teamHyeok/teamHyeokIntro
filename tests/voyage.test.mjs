@@ -33,6 +33,57 @@ test('every pair of destinations can be sailed or skipped on either layout',()=>
         }
     }
 });
+test('reduced motion stops a moving helm without changing the bearing or water position',()=>{
+    const sim=voyage(coast());
+    advance(sim,.5,1);
+    assert.ok(sim.boat.turn>0&&sim.boat.speed>0);
+    const stopped={...sim.boat,turn:0,speed:0,throttle:0};
+    sim.halt();
+    advance(sim,3);
+    assert.deepEqual(sim.boat,stopped);
+    sim.boat.throttle=1;
+    advance(sim,.5);
+    assert.ok(distance(stopped,sim.boat)>0);
+});
+
+test('reducing motion during a tour also stops the saved course, including after arrival',()=>{
+    for(const timing of ['at sea','visiting']){
+        const sim=voyage(coast());
+        sim.boat.throttle=2;
+        advance(sim,.7,-1);
+        const stopped={...sim.boat,turn:0,speed:0,throttle:0};
+        sim.sail('jelly');
+        advance(sim,.25);
+        if(timing==='at sea')sim.halt();
+        assert.equal(sim.skip(),'jelly');
+        if(timing==='visiting')sim.halt();
+        sim.sail('frog');
+        assert.equal(sim.skip(),'frog');
+        sim.depart();
+        advance(sim,1);
+        assert.deepEqual(sim.boat,stopped);
+    }
+});
+
+test('distance to a stop follows the current position, including on the frame of a turn',()=>{
+    for(const hz of [20,60]){
+        const sim=voyage(coast());
+        let bends=0;
+        for(const key of ['frog','whale','jelly','harbor']){
+            assert.ok(sim.sail(key));
+            const route=sim.boat.auto;
+            bends+=route.points.length-1;
+            for(let i=0;i<hz*15&&sim.boat.auto;i++){
+                if(sim.tick(1/hz))break;
+                const left=route.points.reduce((n,p,i)=>n+distance(route.points[i-1]||sim.boat,p),0);
+                assert.ok(Math.abs(route.remaining-Math.max(0,left-route.radius))<1e-8);
+            }
+            assert.equal(sim.boat.auto,null);
+        }
+        assert.ok(bends>0);
+    }
+});
+
 test('steering is continuous through a full turn, then holds the bearing',()=>{
     const sim=voyage(coast());
     advance(sim,7.25,1);

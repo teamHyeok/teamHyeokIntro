@@ -36,6 +36,14 @@ export function chart(W,wide=false){
 function approachPoint(target){
     return target.key==='harbor'?{x:0,z:target.z-target.reach}:target;
 }
+function remaining(start,points,radius){
+    let length=0;
+    for(const point of points){
+        length+=distance(start,point);
+        start=point;
+    }
+    return Math.max(0,length-radius);
+}
 function segmentDistance(a,b,c){
     const x=b.x-a.x,z=b.z-a.z;
     const t=clamp(((c.x-a.x)*x+(c.z-a.z)*z)/(x*x+z*z||1),0,1);
@@ -78,6 +86,13 @@ export function voyage(places,still=false){
     const reefs=Object.values(places).filter(o=>o.r);
     const flow=[0,0];
     let departure=null;
+    // A change to reduced motion must also stop the course we return to
+    // after a visit. Keep its bearing and the selected destination.
+    function halt(){
+        const stopped={throttle:0,speed:0,turn:0};
+        Object.assign(boat,stopped);
+        if(departure)Object.assign(departure,stopped);
+    }
     // Taking the helm commits to the boat's present position. Returning
     // from a visit instead resumes the course from before the whole trip.
     function stopRoute(){
@@ -98,9 +113,8 @@ export function voyage(places,still=false){
         if(!dest?.reach)return null;
         const points=path(boat,dest,reefs);
         if(!points.length)return null;
-        const length=points.reduce((d,p,i)=>d+distance(i?points[i-1]:boat,p),0);
         const radius=key==='harbor'?0:Math.min(dest.reach,distance(points.at(-2)||boat,dest));
-        const total=Math.max(0,length-radius);
+        const total=remaining(boat,points,radius);
         return {key,points,total,remaining:total,pace:clamp(total/4.6,26,280),radius};
     }
     function sail(key){
@@ -136,7 +150,7 @@ export function voyage(places,still=false){
         const aim=clamp(helm,-1,1)*1.08;
         boat.turn+=(aim-boat.turn)*(1-Math.exp(-dt*(aim?15:32)));
         if(!aim&&Math.abs(boat.turn)<.002)boat.turn=0;
-        boat.heading=wrap(boat.heading+dt*boat.turn);
+        if(boat.turn)boat.heading=wrap(boat.heading+dt*boat.turn);
         boat.speed+=(rates[boat.throttle]-boat.speed)*(1-Math.exp(-dt*(boat.throttle?3:8)));
         if(boat.speed<.001){boat.speed=0;return;}
         const dx=Math.sin(boat.heading),dz=-Math.cos(boat.heading);
@@ -167,6 +181,7 @@ export function voyage(places,still=false){
             if(left<=.4){
                 if(final)return finish(key);
                 points.shift();boat.speed=0;
+                route.remaining=remaining(boat,points,radius);
                 return;
             }
             // Turn in place before making way. The exact heading lock prevents
@@ -178,11 +193,10 @@ export function voyage(places,still=false){
                 const step=Math.min(boat.speed*dt,left);
                 Object.assign(boat,forward(boat,boat.heading,step));
             }
-            route.remaining=Math.max(0,left)+points.slice(1).reduce((s,n,i)=>s+distance(points[i],n),0);
-            if(!final)route.remaining=Math.max(0,route.remaining-radius);
+            route.remaining=remaining(boat,points,radius);
             return;
         }
         cruise(dt,helm);
     }
-    return {boat,flow,course,sail,skip,stopRoute,depart,tick,finish};
+    return {boat,flow,course,sail,skip,stopRoute,depart,halt,tick,finish};
 }

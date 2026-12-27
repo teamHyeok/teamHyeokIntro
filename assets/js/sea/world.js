@@ -8,15 +8,102 @@ import { Builder, M, V, hex, rrect, circle } from './geom.js';
 import { rigPetrel, planks } from './petrel.js?v=port10';
 import { memories, plots } from './memories.js?v=port10';
 import { buildHarbor } from './harbor.js?v=port10';
-import { buildCast } from './cast.js?v=20261229';
+import { buildCast } from './cast.js?v=20270308';
 
 const PI = Math.PI, TAU = PI * 2;
 export const FONT = "'Gmarket Sans','Pretendard',sans-serif";
-let seed = 21; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647, rr = (a, b) => a + rnd() * (b - a);
 const lerp = (a, b, t) => a + (b - a) * t, sst = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const glow = (h, k = 1) => hex(h).map(v => v * (1 + k));
 
-export function buildWorld(R, APPS, tier) {
+// All the local transforms are affine. Keep one world matrix per moving
+// part, including the rigging shared between the two views of the ship.
+export function positionParts(parts){
+    for(const p of parts){
+        if(!p.on){
+            if(p.base&&!p.boat&&!p.fin)p.m=p.base;
+            continue;
+        }
+        const a=p.on.m,b=p.base;
+        if(!p.m||p.m===a||p.m===b)p.m=M.id();
+        const m=p.m;
+        for(let j=0;j<16;j+=4){
+            const x=b[j],y=b[j+1],z=b[j+2];
+            m[j]=a[0]*x+a[4]*y+a[8]*z;
+            m[j+1]=a[1]*x+a[5]*y+a[9]*z;
+            m[j+2]=a[2]*x+a[6]*y+a[10]*z;
+        }
+        m[12]+=a[12];m[13]+=a[13];m[14]+=a[14];
+    }
+}
+
+export function driftJellies(parts,t,age,still,hidden){
+    for(const p of parts){
+        const [x,y,z,size]=p.j,lit=age-(still?0:y*.017);
+        p.hide=hidden;
+        p.glow=lit>0&&lit<2?Math.sin(lit*PI/2)*1.6:0;
+        // The bell and tentacles each start at identity and only stretch
+        // and translate in their shared local coordinate system.
+        const m=p.base,k=Math.sin(t*1.3+p.ph);
+        m[0]=m[10]=size*(1+k*.05);
+        m[5]=size*(1-k*.07);
+        m[12]=x;m[13]=y+Math.sin(t*.4+p.ph)*4+k*1.2;m[14]=z;
+    }
+}
+
+// The lookout shares the same perch transform on both decks. Keep the
+// scarf and paws still when the cat turns to look at the visitor.
+function lookout(me,add,perch) {
+    const orange='#f18a42',stripe='#b94a2a',cream='#fff1d9',ink='#21182c';
+    const part={on:me,pick:'cat',m:perch};
+    const body=add(part,b=>{
+        b.fuse(k=>{
+            k.col(orange).lathe(0,0,0,[[0,0],[.13,.008],[.146,.078],[.11,.19],[.089,.26],[0,.29]],16);
+            k.col(cream).ball(0,.142,.095,.083,.106,.047,12);
+            for(const s of [-1,1]){
+                k.col(orange).ball(s*.104,.076,0,.071,.076,.117,12)
+                    .ball(s*.063,.116,.1,.039,.09,.042,10);
+                k.col(cream).ball(s*.062,.036,.133,.048,.036,.061,10);
+            }
+        });
+        b.col('#c0213f').lathe(0,0,0,[[.12,.19],[.131,.218],[.114,.25]],16);
+        b.col('#ff4350').push().at(-.104,.209,.036).rz(-.36)
+            .slab([[-.104,.05],[-.07,0],[-.11,-.055],[0,-.025],[0,.024]],.03).pop();
+        b.col([1.65,1.17,.42]).ball(0,.187,.154,.031,.033,.026,10);
+    });
+    const head=add(part,b=>{
+        b.fuse(k=>{
+            k.col(orange).ball(0,.013,0,.173,.134,.14,20);
+            for(const s of [-1,1]){
+                k.push().at(s*.112,.096,-.012).rz(-s*.23);
+                k.col(orange).slab([[-.081,-.046],[.074,-.046],[.031*s,.118]],.073);
+                k.col('#ffad91').push().at(0,.013,.04).slab([[-.046,-.018],[.046,-.018],[.024*s,.064]],.008).pop().pop();
+                k.col(cream).ball(s*.036,-.028,.109,.061,.048,.043,12);
+                k.col(ink).ball(s*.071,.02,.127,.031,.036,.021,12);
+                k.col([1.7,1.73,1.83]).ball(s*.071-.007,.033,.146,.010,.011,.006,8);
+                k.col('#f99279').ball(s*.105,-.012,.108,.023,.009,.01,8);
+                for(const i of [-1,1])k.col(cream).tube([[s*.085,-.03,.12],[s*.182,-.032+i*.024,.112]],.003,4);
+            }
+            for(const s of [-1,0,1])k.col(stripe).push().at(s*.049,.116,.083)
+                .rx(-.79).rz(-s*.28).ball(0,0,0,.011,s?.034:.052,.01,8).pop();
+            k.col('#753544').ball(0,-.012,.15,.015,.011,.008,8);
+            for(const s of [-1,1])k.col(ink).tube([[0,-.018,.153],[s*.011,-.032,.154],[s*.025,-.028,.155]],.0028,4);
+        });
+    });
+    // Sweep the striped tail around a single smooth curve. Sway is
+    // strongest at the tip and dies out where it joins the body.
+    add({...part,sway:[.048,3,1.65,.32]},b=>b.grid((u,v)=>{
+        const a=u*PI,dx=.245*.75*Math.cos(a*.75),dy=.105*Math.sin(a)-.08*Math.cos(2*a);
+        const r=.037*Math.min(1,Math.sqrt((1-u)*11)),offset=r*Math.cos(v*TAU)/Math.hypot(dx,dy);
+        return [.1+.245*Math.sin(a*.75)-dy*offset,.07+.105*(1-Math.cos(a))-.04*Math.sin(2*a)+dx*offset,-.088+r*Math.sin(v*TAU)];
+    },24,9,{col:u=>hex(u>.79?cream:(u>.29&&u<.4||u>.56&&u<.66)?stripe:orange)}));
+    return {body,head,m:perch};
+}
+
+// Stop only between complete meshes. Starting the generator again would
+// also restart the harbour layout and upload the same buffers twice.
+export function* buildWorld(R, APPS, tier) {
+    let seed = 21;
+    const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647, rr = (a, b) => a + rnd() * (b - a);
     const parts = R.parts = [], picks = []; // picks[n] = key
     const id = key => { let i = picks.indexOf(key); if (i < 0) i = picks.push(key) - 1; return i + 1; };
     const addTo = group => (o, fn) => { const b = new Builder(); fn(b); const q = { g: R.mesh(b), m: M.id(), base: o.m || M.id(), on: o.on || null, tex: o.tex, pick: o.pick ? id(o.pick) : 0, sway: o.sway, wave: o.wave, glow: o.glow, cloth: o.cloth, alpha: o.alpha, keep: o.keep, key: o.pick }; group.push(q); return q; };
@@ -30,6 +117,7 @@ export function buildWorld(R, APPS, tier) {
         const w = u => W * (1 - Math.pow(Math.max(0, (u - .42) / .58), 2.3)) * lerp(.76, 1, sst(0, .28, u)), y = u => H * (1 + .38 * Math.pow(u, 3) + castle * (1 - sst(.16, .24, u)) + .1 * Math.pow(1 - u, 3)), z = (u, s) => L * (.5 - u) - bow * L * .32 * Math.pow(s, 1.5) * Math.pow(u, 7) + .05 * L * Math.pow(s, 2) * Math.pow(1 - u, 9);
         return { L, W, H, w, y, z, at: (u, s, side) => [side * w(u) * (1 - Math.pow(1 - s, 2.6)) * lerp(.9, 1.03, s), -D + (y(u) + D) * Math.pow(s, 1.25), z(u, s)] };
     };
+    let floor;
     const ship = (b, h, c, { deck = .9, rail = true } = {}) => {
         const n = 30, dy = u => h.y(u) - deck;
         [1, -1].forEach(sd => {
@@ -39,7 +127,7 @@ export function buildWorld(R, APPS, tier) {
         });
         const deckAt=(u,k)=>[(k*2-1)*h.w(u)*.94,dy(u),h.z(u,.96)];
         if(c.floor){
-            add({on:me,pick:'me',tex:c.floor}, board=>board.col('#ffffff').grid(deckAt,n,16,{
+            floor=add({on:me,pick:'me',tex:c.floor}, board=>board.col('#ffffff').grid(deckAt,n,16,{
                 uv:(u,k)=>{const [x,,z]=deckAt(u,k);return [.5+x/8,.55+z/32];}
             }));
         }else b.grid(deckAt,n,12,{col:(u,k)=>Math.floor(k*12)%2?c.deck:c.deck2});
@@ -62,6 +150,7 @@ export function buildWorld(R, APPS, tier) {
         g.lineWidth=12;g.stroke();g.closePath();g.clip();g.clearRect(0,0,w,h);
     });
     const petrel = rigPetrel({me,add,canvas,image,hull:H0});
+    yield;
     add({ on: me, pick: 'me' }, b => {
         ship(b, H0, { band: (u, s) => s > .93 ? hex(GOLD) : s > .8 ? hex('#2c2350') : s > .74 ? hex(GOLD) : s < .42 ? hex('#2a1b33') : hex(Math.floor(s * 26) % 2 ? WOOD : '#331730'), in: WOOD, rail: GOLD, floor: canvas(512,2048,planks), stern: '#52243a' });
         mast(b, 0, DY + .3, -8.6, 13, .19, DARK);
@@ -87,6 +176,7 @@ export function buildWorld(R, APPS, tier) {
     const nameTex = canvas(512, 128, (g, w, h) => { g.fillStyle = '#2c2350'; g.fillRect(0, 0, w, h); g.strokeStyle = '#e9b75c'; g.lineWidth = 10; g.strokeRect(8, 8, w - 16, h - 16); g.fillStyle = '#ffd98a'; g.font = `700 78px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('팀혁호', w / 2, h / 2 + 6); });
     add({ on: me, pick: 'me', tex: nameTex, glow: .7 }, b => b.col('#ffffff').quad([-1.5, 2.3, sz(2.3)], [1.5, 2.3, sz(2.3)], [1.5, 3.05, sz(3.05)], [-1.5, 3.05, sz(3.05)]));
 
+    yield;
     // the helm turns under your hands
     const wheel = add({ on: me, pick: 'wheel' }, b => { b.col('#8f5638').ring(0, 0, 0, .5, .045, 0, TAU, 32, 8).col(GOLD).ring(0, 0, .02, .5, .02, 0, TAU, 32, 6).col('#8f5638'); for (let i = 0; i < 8; i++) b.push().rz(i * PI / 4).cyl(0, .06, 0, .028, .62, .022, 7).col('#a96b45').cyl(0, .57, 0, .03, .17, .022, 7).col('#8f5638').pop(); b.push().rx(PI / 2).col(GOLD).cyl(0, -.07, 0, .12, .16, .09, 14).pop(); });
     add({ on: me, pick: 'wheel' }, b => { b.col('#5e382c').box(0, DY, 4.72, .3, .62, .26).box(0, DY, 4.72, .54, .12, .46); b.col(GOLD).box(0, DY + .62, 4.72, .36, .06, .3); });
@@ -103,6 +193,7 @@ export function buildWorld(R, APPS, tier) {
     });
     const pcScreen = add({ on: me, pick: 'pc', m: pcM, tex: screen, glow: .92 }, b => b.col('#ffffff').quad([-.385, .955, .145], [.385, .955, .145], [.385, 1.49, .145], [-.385, 1.49, .145]));
 
+    yield;
     /* ---------- three things of our own on deck: a guitar, a television, a notice board ---------- */
     const guitarM = M.mul(tall ? M.t(-1.95, DY, -.3) : M.t(-2.42, DY, -.1), M.ry(tall ? .2 : .3));
     add({ on: me, pick: 'guitar', m: guitarM }, b => {
@@ -134,12 +225,10 @@ export function buildWorld(R, APPS, tier) {
     });
 
     // the ship's cat
-    const cat = { m: M.id() }, ORANGE = '#f08a4b';
     const catM = M.mul(M.t(-1.62, DY + .82, 3.7), M.ry(.62)); add({ on: me }, b => { b.col('#80503a').lathe(-1.62, DY, 3.7, [[0, 0], [.3, 0], [.38, .42], [.31, .82], [0, .82]], 14); b.col(GOLD).lathe(-1.62, DY, 3.7, [[.35, .24], [.37, .3]], 14).lathe(-1.62, DY, 3.7, [[.365, .54], [.35, .6]], 14); });
-    const catB = add({ on: me, pick: 'cat', m: catM }, b => { b.fuse(k => { k.col(ORANGE).lathe(0, 0, 0, [[0, 0], [.15, .01], [.165, .1], [.13, .24], [.085, .33], [0, .36]], 18); k.col('#fff3e4').ball(0, .17, .07, .085, .13, .07, 12); [-1, 1].forEach(s => { k.col(ORANGE).ball(s * .1, .07, .04, .075, .085, .11, 12); k.col('#fff3e4').ball(s * .05, .025, .15, .035, .028, .05, 10); }); }); });
-    const catH = add({ on: me, pick: 'cat', m: M.mul(catM, M.t(0, .4, .02)) }, b => { b.fuse(k => { k.col(ORANGE).ball(0, .05, 0, .135, .115, .118, 18); k.col('#fff3e4').ball(0, .015, .075, .06, .045, .055, 12); }); [-1, 1].forEach(s => { b.col(ORANGE).push().at(s * .075, .125, 0).rz(-s * .28).cyl(0, 0, 0, .05, .1, .004, 4).pop(); b.col('#1b1622').ball(s * .055, .065, .1, .021, .026, .018, 10); b.col('#fff').ball(s * .048, .074, .117, .007, .007, .005, 6); }); b.col('#d9576a').ball(0, .035, .126, .011, .008, .008, 6); });
-    add({ on: me, pick: 'cat', m: catM, wave: [.06, 3, 2.4, 1] }, b => b.col(ORANGE).tube([[.1, .04, -.1], [.22, .05, -.13], [.29, .13, -.12], [.27, .24, -.12], [.31, .3, -.12]], t => .032 - t * .012, 8));
+    const cat = lookout(me,add,catM);
 
+    yield;
     /* ---------- the frog pirates (our own frog) ---------- */
     const frog = { m: M.id(), pos: [70, 0, -104], yaw: .16, size: [5.6, 44, 9] }, HF = hullOf({ L: 44, W: 5.8, H: 6.4, D: 2.4, castle: .55, bow: .55 });
     const frogFace = (g, x, y, s) => { // a one-eyed frog captain, bones behind
@@ -171,6 +260,7 @@ export function buildWorld(R, APPS, tier) {
     const frogFlag = canvas(512, 320, (g, w, h) => { g.fillStyle = '#17112a'; g.fillRect(0, 0, w, h); frogFace(g, w / 2, h * .55, .52); });
     add({ on: frog, pick: 'frog', tex: frogFlag, cloth: 1, wave: [1, 7, 4, 0], m: M.mul(M.t(0, 38.4, -1), M.ry(-.3)) }, b => b.col('#ffffff').cloth(4, 0, 0, 7.6, 4.8, 16, 6));
 
+    yield;
     /* ---------- the ship of the 유술가들 ---------- */
     const yusul = { m: M.id(), pos: [-134, 0, -172], yaw: -.16, size: [6.6, 52, 8] }, HY = hullOf({ L: 52, W: 6.6, H: 6.6, D: 2.6, castle: .35, bow: .5 });
     // the logo: a black belt with two red bars
@@ -188,8 +278,27 @@ export function buildWorld(R, APPS, tier) {
     add({ on: yusul, pick: 'yusulga', tex: yTex, cloth: 1 }, b => { b.col('#ffffff'); sail(b, 0, 25.4, -2.6, 19.4, 21.4, 13.6, 3, .34); });
     add({ on: yusul, pick: 'yusulga', tex: yPlain, cloth: 1 }, b => { b.col('#ffffff'); sail(b, 0, 36.8, -2.6, 12.4, 18.6, 10.6, 2.2, .34); sail(b, 0, 27.8, -17.6, 10.4, 15, 8.6, 2, .34); sail(b, 0, 18.4, -17.6, 15, 16.6, 9, 2.2, .34); sail(b, 0, 24.4, 12.4, 8.6, 12, 8, 1.6, .34); sail(b, 0, 15.8, 12.4, 12, 13, 6.4, 1.4, .34); });
 
+    yield;
     /* ================= the harbour ================= */
     const HZ = 255;
+    function headlands(b){
+        // Stagger the headlands behind the harbor skyline. Both slopes and
+        // both tips descend below the tide, even from the high camera.
+        const peak=(a,centre,span)=>Math.exp(-(((a-centre)/span)**2));
+        for(const far of [true,false]){
+            const ridge=(u,v)=>{
+                const a=2*u-1;
+                const peaks=far
+                    ? 103*peak(a,-.33,.25)+67*peak(a,.38,.26)+55*peak(a,.59,.09)
+                    : 48*peak(a,-.41,.32)+66*peak(a,.18,.22)+26*peak(a,.51,.16);
+                const fold=6*Math.sin(19*a+v)+3.5*Math.sin(41*a+3*v)+2*Math.sin(77*a);
+                const shore=(16+peaks+fold)*(1-a*a);
+                const height=shore*Math.pow(Math.sin(v*PI),1.35)-6;
+                return [a*(far?420:255),height,HZ+(far?296:198)+v*(far?195:145)+14*Math.sin(a*9)];
+            };
+            b.col(far?'#76809c':'#405271').grid(ridge,far?86:68,10);
+        }
+    }
     /* signs: a board for each product, drawn on one picture */
     const list = APPS.filter(a => a.slug !== 'yusulga').concat(APPS.filter(a => a.slug === 'yusulga')), COL = 4, CW = 512, CH = 256, SHEET = COL*8;
     const TINT = { yesulgadeul: ['#f4e3c4', '#2b2036'], 'kkangtong-phone': ['#e9e6dd', '#26242a'], hyeokmyeonggadeul: ['#d8342c', '#fff4e4'], sajupinggye: ['#5a3fa0', '#ffe7a3'], 'study-timer': ['#ffd45c', '#33230f'], 'sowa-filter': ['#ff8fa8', '#3a1020'], yusulga: ['#15161b', '#f7f4ee'], 'ppallae-mystery': ['#2f6f9e', '#eaf8ff'], 'please-sleep': ['#20264f', '#ffe9a8'], donelog: ['#ffe14d', '#3a2a08'], 'self-affirm': ['#4f9d62', '#f2fff0'], 'nyangnyang-tuner': ['#ff9a4d', '#3a1c08'], geuljaengideul: ['#f7f1e3', '#3b2b20'], jomooljomool: ['#ffb3d1', '#5a1838'], 'sojung-filter': ['#bfe3ff', '#1c2c55'], dare30: ['#ff6a4d', '#fff5ec'], 'aeiou-kr': ['#3d57d6', '#ffffff'], 'aeiou-jp': ['#ffffff', '#c1272d'], jiujitsu: ['#e8e3d8', '#1c3d7a'], 'black-white-chef': ['#1b1b1f', '#ffffff'] };
@@ -213,6 +322,7 @@ export function buildWorld(R, APPS, tier) {
     // comparison model. Only the live model belongs to the sailing scene.
     function createPort(tier){
         const pieces=[], signs={}, add=addTo(pieces);
+        add({pick:'harbor'},headlands);
         const spots=plots(list,order,HZ);
         const harbor=buildHarbor(add,tier,HZ,spots);
         // boards on two posts above each shop
@@ -235,11 +345,12 @@ export function buildWorld(R, APPS, tier) {
         boats.forEach((o,i)=>o.boat=moorings[i]);
         return {pieces,harbor,signs,spots,boats};
     }
+    yield;
     const port=createPort(tier);
     const {harbor,signs,spots,boats}=port;
     parts.push(...port.pieces);
 
-
+    yield;
     /* ================= the monsters ================= */
     const mons = {}, mon = (key, o) => (mons[key] = { key, m: M.id(), ...o });
     // 1. kraken: arms around a half-sunk head
@@ -253,6 +364,7 @@ export function buildWorld(R, APPS, tier) {
     const arm = (o, x, z, H, r, lean, curl, col, suck, phase, spd = .7) => add({ on: o, m: M.mul(M.t(x, 0, z), M.ry(phase)), sway: [H * .1, .045, spd, H] }, b => { const n = 44, pts = []; let px = 0, py = -6; for (let i = 0; i <= n; i++) { const t = i / n, th = lean * 2 * t - .22 * Math.sin(t * 4) + curl * Math.pow(Math.max(0, (t - .36) / .64), 1.7), ds = H * 1.55 / n * (1 - .62 * t); pts.push([px, py, 0]); px += Math.sin(th) * ds; py += Math.cos(th) * ds; } b.col(col).tube(pts, t => r * (1 - Math.pow(t, 1.3) * .93), 14); for (let i = 3; i < n - 2; i++) { const t = i / n, p = pts[i], d = V.norm(V.sub(pts[i + 1], pts[i - 1])), nn = [d[1], -d[0], 0], w = r * (1 - Math.pow(t, 1.3) * .93); [-1, 1].forEach(s => b.col(suck).ball(p[0] + nn[0] * w * .84, p[1] + nn[1] * w * .84, s * w * .42, w * .27, w * .27, w * .27, 7)); } });
     [[-46, 6, 62, 4.6, -.1, 5.2, .2], [42, 0, 70, 5, .05, 4.8, 2.9], [-30, 34, 40, 3.6, .2, 4.4, -.3], [30, 32, 46, 3.8, .15, 5.6, 3.3], [-70, -20, 52, 4, 0, 4.2, .6], [66, -14, 54, 4.2, 0, 5, 2.6], [0, -34, 84, 5.4, .1, 5, 1.2]].forEach(([x, z, H, r, l, c, p], i) => arm(kr, x, z, H, r, l, c, i % 2 ? '#b83a63' : '#a8325c', '#ffc2b4', p, .55 + i * .06));
 
+    yield;
     // 2. sea serpent: loops in and out of the water
     const sp = mon('serpent', { pos: [120, 0, -330], yaw: -.35 });
     const SP = Array.from({ length: 90 }, (_, i) => { const t = i / 89, x = 150 - t * 260, k = Math.sin(t * PI * 3.4 + .4); return t < .8 ? [x, k * 27 - 4 - t * 4, Math.sin(t * 6) * 22] : null; }).filter(Boolean), last = SP[SP.length - 1]; for (let i = 1; i <= 26; i++) { const t = i / 26; SP.push([last[0] - t * 26 - Math.sin(t * PI) * 13, last[1] + t * 74 + Math.sin(t * PI) * 6, last[2] + t * 22]); }
@@ -265,9 +377,11 @@ export function buildWorld(R, APPS, tier) {
         [-1, 1].forEach(s => { b.col('#fff0d0').tube([[s * 5, 7, -3], [s * 9, 15, -9], [s * 11, 24, -11], [s * 9, 31, -8]], t => 1.7 * (1 - t) + .1, 8); b.col('#ffd07a').push().at(s * 10, 1, -4).ry(s * .9).slab(s > 0 ? [[0, -5], [13, -8], [10, -1], [16, 3], [9, 5], [11, 12], [0, 6]] : [[0, 6], [-11, 12], [-9, 5], [-16, 3], [-10, -1], [-13, -8], [0, -5]], .6).pop(); b.col(glow('#ff5a4a', 1)).push().at(-1.4 + s * 6.6, 3.6, 8.4).ry(s * .9).rz(s * -.4).slab(circle(2.6, 14, 1.3), 1).pop(); b.col('#ffd07a').tube([[-4 + s * 4, -1, 20], [-4 + s * 13, 1, 26], [-4 + s * 20, -7, 30], [-4 + s * 24, -4, 34]], t => .7 * (1 - t) + .08, 6); }); for (let i = -2; i <= 2; i++) b.col('#fffaf0').push().at(-4 + i * 2.3, -3.6, 19.4 - Math.abs(i) * 1.7).rx(PI).cyl(0, 0, 0, .9, 3.4, 0, 6).pop(); b.pop();
     });
 
+    yield;
     // 3. life, the crowd and the root live in cast.js
-    const cast = buildCast({ add, mon });
+    const cast = yield* buildCast({ add, mon });
 
+    yield;
     // 4. a whale made of night sky
     const wh = mon('whale', { pos: [-335, 196, -400], yaw: 1.05 });
     const whB = (u, v) => { const a = v * TAU, t = u, r = 25 * Math.pow(Math.sin(PI * Math.pow(t, .62)), .86) + .5, fl = Math.cos(a) < 0 ? .86 : 1; return [Math.sin(a) * r * .94, Math.cos(a) * r * .78 * fl + 9 * t * t, -74 + t * 150]; };
@@ -284,6 +398,7 @@ export function buildWorld(R, APPS, tier) {
         b.col('#6a4aa6').tube([[0, 11, 0], [0, 19, 2], [0, 23, 9], [0, 21, 16], [0, 17.4, 18.4]], t => .62 - t * .32, 8); b.col(glow('#fff0a0', 1)).ball(0, 15.6, 18.8, 2.1, 2.1, 2.1, 14);
     });
 
+    yield;
     // 6. jellyfish drifting up like lanterns
     const je = mon('jelly', { pos: [48, 66, -290], yaw: 0 }), jl = [];
     [[0, 0, 0, 1], [-34, 18, -34, .7], [27, 25, -26, .6], [-60, -6, -70, .82], [64, 44, -80, .74], [8, 58, -60, .46]].forEach(([x, y, z, s], i) => jl.push(Object.assign(add({ on: je, pick: 'jelly', keep: .3 }, b => {
@@ -293,6 +408,7 @@ export function buildWorld(R, APPS, tier) {
     // 7. fins that circle
     const fins = [[-22, -70], [16, -84], [-48, -110], [52, -150], [-8, -160]].map(([x, z], i) => Object.assign(add({}, b => { b.col('#2c3468').slab([[-3, -2], [3.4, -2], [2.2, 1.6], [3, 5.4], [-.4, 3.2]], .5); }), { fin: [x, z, i] }));
 
+    yield;
     // Two drifts of paper lanterns. The lit mouth, folded paper and cap
     // share one ink contour. Each drift is submitted as a single mesh.
     const lanterns = [
@@ -317,6 +433,6 @@ export function buildWorld(R, APPS, tier) {
 
     const shot = add({}, b => b.col('#15101f').ball(0, 0, 0, 1, 1, 1, 14)); shot.boat = true;
 
-    return { memories:memories({parts,add,boats,HZ}), parts, picks, cast, me, lanterns, shot, wheel, pcM, pcScreen, screen, cat: { body: catB, head: catH, m: catM }, frog, yusul, boats, harbor, port, createPort, mons, jl, tail, fins, signs, spots, HZ, guitarM, tvM, boardM, drawBoard,
+    return { memories:memories({parts,add,boats,HZ}), parts, picks, cast, me, floor, lanterns, shot, wheel, pcM, pcScreen, screen, cat, frog, yusul, boats, harbor, port, createPort, mons, jl, tail, fins, signs, spots, HZ, guitarM, tvM, boardM, drawBoard,
         async pictures() { await Promise.all([petrel, ...list.map(async a => { icons[a.slug] = await image(a.icon); })]); sheets.forEach(({tex,draw})=>tex.redraw(draw)); const s = await image('assets/images/sea/list.webp'); if (s) screen.redraw((g, w, h) => { g.drawImage(s, 0, 0, w, h); }); const c = await image('assets/images/sea/insta/Dg8xft_zIFQ.webp'); if (c) tvTex.redraw((g, w, h) => { const k = w / c.width; g.drawImage(c, 0, -c.height * k * .16, w, c.height * k); g.fillStyle = 'rgba(12,14,36,.16)'; for (let y = 0; y < h; y += 8) g.fillRect(0, y, w, 3); g.fillStyle = '#fff'; g.font = `700 46px ${FONT}`; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillText('CH 1  stopfuss', 30, 66); }); } };
 }
