@@ -92,6 +92,8 @@ test('the Pages build publishes the selected stage on the first frame, including
     const cwd=mkdtempSync(join(tmpdir(),'harbor-'));
     t.after(()=>rmSync(cwd,{recursive:true,force:true}));
     const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+    assert.match(html, /월간 활성 고객<\/dt>[\s\S]*?최근 28~30일/);
+    assert.match(html, /누적 사용량<\/dt>[\s\S]*?봇·AI 포함/);
     writeFileSync(join(cwd,'index.html'),html);
     mkdirSync(join(cwd,'assets/data'),{recursive:true});
     const stamp=fileURLToPath(new URL('../scripts/stamp-harbor.mjs',import.meta.url));
