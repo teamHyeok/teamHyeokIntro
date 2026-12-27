@@ -1,4 +1,4 @@
-import { M, STRIDE } from './geom.js';
+import { M, V, STRIDE } from './geom.js';
 
 // Keep just XYZ, and only for this visit. Test on a tap, not on hover or
 // every frame. Transform the ray instead of transforming moving exhibits.
@@ -46,5 +46,5 @@ export function approach(exhibits,plan,eye,ray){
         if(!plan.free(a,b))break;
         x=a;z=b;walked=i;
     }
-    return {x,z,yaw:Math.atan2(ray[0],-ray[2]),pitch:Math.atan2(ray[1]*t,gap-walked)};
+    return {x,z,hit:V.add(eye,V.mul(ray,t)),yaw:Math.atan2(ray[0],-ray[2]),pitch:Math.atan2(ray[1]*t,gap-walked)};
 }

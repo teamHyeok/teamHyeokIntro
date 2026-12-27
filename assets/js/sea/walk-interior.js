@@ -1,5 +1,5 @@
 import { M, V } from './geom.js';
-import { approach, exhibit } from './room-look.js';
+import { approach, exhibit } from './room-look.js?v=play1';
 import { createScene, doorway } from './walk-scene.js';
 import { jamb } from './walk-shops.js?v=2';
 import { roomPlan } from './walk-map.js?v=2';

@@ -1,10 +1,10 @@
 /** sound.js — every noise of the voyage, made with WebAudio (no files). */
-let wash=null, ashore=false;
+let live=null, wash=null, ashore=false;
 const breakers=new Set();
 let ac = null, out = null, on = true, paused = false;
 const boot = () => {
     if (paused || document.hidden) return null;
-    if (!ac) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; ac = new C(); out = ac.createGain(); out.gain.value = on ? .5 : 0; const k = ac.createDynamicsCompressor(); out.connect(k); wash=ac.createGain(); wash.connect(k); k.connect(ac.destination); levels(); }
+    if (!ac) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; ac = new C(); out = ac.createGain(); out.gain.value = on ? .5 : 0; const k = ac.createDynamicsCompressor(); out.connect(k); live=ac.createGain(); live.connect(k); wash=ac.createGain(); wash.connect(k); k.connect(ac.destination); levels(); }
     if (ac.state === 'suspended') ac.resume().catch(() => {});
     return ac;
 };
@@ -18,6 +18,10 @@ const noise = (t, a, peak, d, type = 'bandpass', f = 1200, q = 1, f2) => {
 };
 const pluck = (f, t, v = .5, d = 1.6) => { [1, 2, 3, 4].forEach((k, i) => osc('triangle', f * k, t, .004, v / (k * k), d / k)); noise(t, .001, v * .3, .02, 'highpass', 2500); };
 const LIB = {
+    tap: t => noise(t,.002,.11,.065,'bandpass',1350,2,610),
+    ok: t => osc('sine',970,t,.005,.14,.20,1380),
+    pop: t => osc('sine',324,t,.006,.26,.09,750),
+    oops: t => osc('triangle',199,t,.004,.19,.135,110),
     latch: t => { noise(t,.005,.22,.093,'bandpass',1750,2.4,500);noise(t+.04,.01,.45,.16,'lowpass',480,.86,190);noise(t+.08,.1,.12,.29,'bandpass',740,9,1140); },
     step: t => { noise(t,.009,.19,.105,'lowpass',460,.6,100); noise(t+.018,.01,.031,.14,'bandpass',1700,.45,660); },
     plank: t => { noise(t,.005,.26,.19,'bandpass',230,2.4,135); noise(t+.012,.008,.065,.11,'lowpass',960); },
@@ -60,6 +64,7 @@ function chords() {
 function levels(){
     if(!ac)return;
     out.gain.setTargetAtTime(on && !ashore ? low : 0, ac.currentTime, on ? .18 : .012);
+    live.gain.setTargetAtTime(on ? .68 : 0, ac.currentTime, .012);
     wash.gain.setTargetAtTime(on ? (ashore ? .64 : low) : 0, ac.currentTime, on ? .15 : .012);
 }
 export const sound = {
@@ -85,6 +90,7 @@ export const sound = {
     },
     get on() { return on; },
     unlock: () => boot(),
+    voice() { return on && boot() ? {ctx:ac,bus:live} : null; },
     pause(hidden) {
         paused = hidden;
         if (!ac || ac.state === 'closed') return;
