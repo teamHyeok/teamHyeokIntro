@@ -11,14 +11,14 @@ import { M, V } from './geom.js';
 import { PALETTES } from './sky.js?v=20270218';
 import { buildWorld, driftJellies, positionParts } from './world.js?v=passage1';
 import { sound } from './sound.js?v=passage1';
-import { chart, voyage, bearing } from './navigation.js?v=20270221';
+import { chart, voyage, bearing } from './navigation.js?v=look2';
 import { wildlife } from './wildlife.js?v=20270211';
 import { fitDeck, cameraPath, followFrame, bowTilt } from './deck.js?v=20270313';
 import { cameraTools } from './photo.js?v=20270225';
 import { directory, restorePanelFocus } from './directory.js?v=quay1';
 import { ports } from './port.js?v=20270309';
-import { controls, destinations, skyButtons, visit } from './helm.js?v=passage1';
-import { startMoonlight } from './atlas.js?v=passage1';
+import { controls, destinations, skyButtons, visit } from './helm.js?v=look2';
+import { startMoonlight } from './atlas.js?v=look2';
 import { highlights, threshold, stages } from './stages.js?v=harborStats1';
 import { harborFrame } from './harbor.js?v=port10';
 import { crossing, sternView } from './passage.js?v=1';
@@ -418,6 +418,29 @@ function say(i){
     speakLine=line;speechSynthesis.speak(line);
 }
 function center(){refreshFrame();brake.reset();yaw=pitch=0;zoom=zoomGoal=1;}
+function pan(right,up){
+    yaw=near(yaw+right);
+    pitch=clamp(pitch+up,-.75,.95);
+    if(right&&!photo.view&&!boat.auto){
+        learnedSteering();
+        helm.cancelPulse();
+        nav.face(near(boat.heading+yaw));
+    }
+}
+function sailFrame(dt){
+    if(still&&boat.auto)return nav.skip();
+    const rudder=helm.steer(dt);
+    if(boat.auto)return nav.tick(dt,rudder);
+    const target=boat.targetHeading;
+    nav.tick(dt,rudder);
+    // Keep the horizon fixed as the bow catches up. A direct turn instead
+    // brings the camera back behind the wheel without pulling the boat back.
+    if(target!==null&&!rudder)yaw=near(target-boat.heading);
+    else if(yaw){
+        yaw-=clamp(yaw*(1-Math.exp(-dt*9)),-3*dt,3*dt);
+        if(Math.abs(yaw)<.0004)yaw=0;
+    }
+}
 function rememberView(){
     if(courseView)return;
     courseView={yaw,pitch,zoom,zoomGoal,wake};
@@ -535,14 +558,17 @@ function release(event){
         $(was==='harbor'?'.sea-port':'.sea-map').focus({preventScroll:true});
     }
 }
+function learnedSteering(){
+    if(root.classList.contains('is-learning'))root.classList.remove('is-learning');
+    if(!learnedSteering.used){
+        try { localStorage.setItem('sea.learned','1'); } catch {}
+        learnedSteering.used=true;
+    }
+}
 // Taking the wheel changes who steers. Keep the speed the visitor chose,
 // including a deliberate stop and the reduced-motion starting position.
 function takeOver(){
-    if(root.classList.contains('is-learning'))root.classList.remove('is-learning');
-    if(!takeOver.used){
-        try { localStorage.setItem('sea.learned','1'); } catch {}
-        takeOver.used=true;
-    }
+    learnedSteering();
     if(boat.auto||launch){
         // Never leave a manual camera parked halfway through the rigging.
         if(boat.auto&&zoomGoal>FOLLOW&&zoomGoal<DECK_LIMIT){
@@ -953,11 +979,10 @@ function bind(){
         }
         // Let the remaining finger frame a photo after a pinch. Retain
         // the pinch marker so lifting it can never count as a tap.
-        if(!photo.view&&(drag.pinch||state!=='free'))return;
+        if(!photo.view&&(drag.pinch||drag.multi||state!=='free'))return;
         const k=cam.fov/innerHeight*1.15;
         refreshFrame();
-        yaw=near(yaw+right*k);
-        pitch=clamp(pitch+up*k,-.75,.95);
+        pan(right*k,up*k);
     };
     canvas.onlostpointercapture=e=>{
         if(fingers.delete(e.pointerId)&&!fingers.size){
@@ -1097,12 +1122,11 @@ function step(dt){
         if(helm.panning){
             const x=helm.panTime('arrowright',cameraTime)-helm.panTime('arrowleft',cameraTime);
             const y=helm.panTime('arrowup',cameraTime)-helm.panTime('arrowdown',cameraTime);
-            yaw=near(yaw+x*1.1);
-            pitch=clamp(pitch+y*.8,-.75,.95);
+            pan(x*1.1,y*.8);
         }
         // Finish an interrupted voyage only on a live sailing frame.
         // A chart, photo or service window can still be covering it.
-        const id=dt?(still&&boat.auto?nav.skip():nav.tick(dt,helm.steer(dt))):null;
+        const id=dt?sailFrame(dt):null;
         if(dt&&!still)wake.step(boat,nav.flow,dt);
         if(id)arrive(id);
         launch=Math.max(0,launch-dt);
@@ -1282,7 +1306,7 @@ function animating(){
     if(photo.view)return false;
     if(!still)return true;
     if(crossingAt!==null)return true;
-    if(state==='free'&&(boat.auto||boat.throttle||boat.turn||boat.speed||helm.holdingTurn||helm.steer()))return true;
+    if(state==='free'&&(boat.auto||boat.throttle||boat.turn||boat.speed||yaw||boat.targetHeading!==null||helm.holdingTurn||helm.steer()))return true;
     return !!ball||elapsed-jellyLight<2||Object.keys(flash).length>0;
 }
 let slow=16.7,n=0,raf=0,resizeAfter=0;
@@ -1372,7 +1396,8 @@ export async function start(){
     });
     helm=controls(root,boat,{
         photo:takePhoto,camera:()=>photo.view,canShoot:()=>!walker&&!guide.open&&!R.retired&&panel.hidden,
-        name,touch,skip,release,takeOver,center,canZoom,stepZoom,sky:nextSky,
+        name,touch,skip,release,takeOver,canZoom,stepZoom,sky:nextSky,
+        center:()=>{nav.face(null);center();},
         enabled:()=>state==='free'&&!browser.active&&!guide.open&&!R.retired,
         audible:()=>sound.on,
         sound:()=>{

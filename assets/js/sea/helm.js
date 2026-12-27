@@ -1,4 +1,4 @@
-import { mapControls } from './atlas.js?v=passage1';
+import { mapControls } from './atlas.js?v=look2';
 import { M } from './geom.js';
 
 const lines={
@@ -99,7 +99,7 @@ export function controls(root,boat,actions){
             </div>
           </div>
         </div>
-        <span id="helm-help" hidden>키를 누르면 조작 버튼이 열려요. 좌우로 끌거나 A와 D 키로 조종하고, 두 손가락이나 더하기와 빼기 키로 확대하고 축소해요.</span>
+        <span id="helm-help" hidden>자유 항해 중 화면을 좌우로 끌거나 좌우 방향키를 누르면 배가 시선을 따라 돌아요. 키를 누르면 조작 버튼이 열려요. A와 D 키로 직접 조종하고, 두 손가락이나 더하기와 빼기 키로 확대하고 축소해요.</span>
         <span id="turn-help" hidden>짧게 누르면 조금 돌고, 길게 누르면 손을 뗄 때까지 돌아요.</span>
         <div class="sea-pulse" hidden></div>`;
     const helm=$('.sea-helm'),marker=$('.sea-marker'),nav=$('.sea-route'),dial=$('.sea-compass');
@@ -205,6 +205,8 @@ export function controls(root,boat,actions){
     function pulse(power,duration){
         turnPower=power;turnTime=duration;
     }
+    // A new pan supersedes the tail of a tap. Held controls still win.
+    function cancelPulse(){turnTime=0;}
     // Keep a quick tap cancellable until release. Once a hold becomes
     // deliberate, steer continuously with at least one tap's worth of turn.
     function steer(dt=0){
@@ -421,5 +423,5 @@ export function controls(root,boat,actions){
         landmark(R,view,name,world,status);
     }
     return {update,reset,releaseInput,suggest,dismissSuggestion,panTime,get panning(){return !!(keys.size||arrows.size);},
-        get holdingTurn(){return !!press;},steer,toggleTools};
+        get holdingTurn(){return !!press;},steer,cancelPulse,toggleTools};
 }

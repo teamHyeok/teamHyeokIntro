@@ -1,5 +1,5 @@
 /** Metres in the same x,z plane as the renderer. Bearings increase clockwise
- * from north (-z). Steering changes the hull's bearing, never the look angle. */
+ * from north (-z). The helm and the camera both steer in world bearings. */
 const TAU = 2*Math.PI;
 export const wrap = a => Math.atan2(Math.sin(a),Math.cos(a));
 export const bearing = (a,b) => Math.atan2(b.x-a.x,a.z-b.z);
@@ -82,14 +82,14 @@ function path(start,target,reefs){
     return route;
 }
 export function voyage(places,still=false){
-    const boat={x:0,z:0,heading:0,speed:0,throttle:still?0:1,turn:0,auto:null};
+    const boat={x:0,z:0,heading:0,targetHeading:null,speed:0,throttle:still?0:1,turn:0,auto:null};
     const reefs=Object.values(places).filter(o=>o.r);
     const flow=[0,0];
     let departure=null;
     // A change to reduced motion must also stop the course we return to
     // after a visit. Keep its bearing and the selected destination.
     function halt(){
-        const stopped={throttle:0,speed:0,turn:0};
+        const stopped={throttle:0,speed:0,turn:0,targetHeading:null};
         Object.assign(boat,stopped);
         if(departure)Object.assign(departure,stopped);
     }
@@ -121,6 +121,7 @@ export function voyage(places,still=false){
         const route=course(key);
         if(!route)return false;
         departure??={...boat};
+        boat.targetHeading=null;
         boat.auto=route;
         boat.speed=0;
         return true;
@@ -144,13 +145,35 @@ export function voyage(places,still=false){
         if(points.length>1)Object.assign(boat,points.at(-2));
         return finish(key);
     }
-    // Keep moving through the water even at the edge of the scene.
-    // Compress distance along the heading, never push the rudder sideways.
-    function cruise(dt,helm){
+    // A pan picks a fixed compass bearing. Ease into the turn, then slow
+    // down near the mark. Never coast past it or fight a hand on the wheel.
+    function face(heading){
+        if(boat.auto)return;
+        if(heading===null&&boat.targetHeading!==null)boat.turn=0;
+        boat.targetHeading=heading;
+    }
+    function steer(dt,helm){
+        if(helm)face(null);
+        if(boat.targetHeading!==null){
+            const error=wrap(boat.targetHeading-boat.heading);
+            const rate=clamp(error*6,-1.8,1.8);
+            if(boat.turn*error<0)boat.turn=0;
+            boat.turn+=(rate-boat.turn)*(1-Math.exp(-dt*20));
+            if(Math.abs(error)<=Math.max(.0004,Math.abs(boat.turn)*dt)){
+                boat.heading=boat.targetHeading;
+                face(null);
+            }else boat.heading=wrap(boat.heading+dt*boat.turn);
+            return;
+        }
         const aim=clamp(helm,-1,1)*1.08;
         boat.turn+=(aim-boat.turn)*(1-Math.exp(-dt*(aim?15:32)));
         if(!aim&&Math.abs(boat.turn)<.002)boat.turn=0;
         if(boat.turn)boat.heading=wrap(boat.heading+dt*boat.turn);
+    }
+    // Keep moving through the water even at the edge of the scene.
+    // Compress distance along the heading, never push the rudder sideways.
+    function cruise(dt,helm){
+        steer(dt,helm);
         boat.speed+=(rates[boat.throttle]-boat.speed)*(1-Math.exp(-dt*(boat.throttle?3:8)));
         if(boat.speed<.001){boat.speed=0;return;}
         const dx=Math.sin(boat.heading),dz=-Math.cos(boat.heading);
@@ -198,5 +221,5 @@ export function voyage(places,still=false){
         }
         cruise(dt,helm);
     }
-    return {boat,flow,course,sail,skip,stopRoute,depart,halt,tick,finish};
+    return {boat,flow,course,sail,skip,stopRoute,depart,halt,face,tick,finish};
 }
