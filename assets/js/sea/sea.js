@@ -237,7 +237,7 @@ async function land(){
     landButton.textContent='내리는 중…';
     helm.reset();hot=0;hideTip();
     try{
-        const {walk}=await import('./walk.js?v=play1');
+        const {walk}=await import('./walk.js?v=doors2');
         const active=()=>focus==='harbor'&&!comparison&&!guide.open&&panel.hidden&&!browser.active&&!writing;
         if(!active())return;
         const visit=await walk({root,R,W,apps:LIST,shopSlug,still,sky:nextSky,sound,open:openDirectory,leave:reboard,enabled:active});

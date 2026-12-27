@@ -1,7 +1,7 @@
 import { M, V } from './geom.js';
-import { passage, outsideDoor } from './walk-door.js?v=play1';
+import { passage, outsideDoor } from './walk-door.js?v=doors2';
 import { activities, workshops, atExhibit } from './try-hall.js';
-import { townPlan } from './walk-map.js?v=2';
+import { townPlan, doorInView } from './walk-map.js?v=3';
 import { buildTown } from './walk-town.js?v=2';
 
 const {sin,cos,atan2,hypot,PI}=Math;
@@ -9,6 +9,7 @@ const delta=a=>atan2(sin(a),cos(a));
 const distance=(a,b)=>hypot(a.x-b.x,a.z-b.z);
 const limit=(v,m)=>Math.max(-m,Math.min(m,v));
 const icons={
+    door:'M3 21h18M5 21V4h12v17M6 4l8-2v20l-8-1M11 12v1M18 12h5m-2-2 2 2-2 2',
     ship:'M12 2v12M12 4L5 12h7M15 6l4 6h-4M2 15h20l-4 5H6z',
     sun:'M12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.5 1.5m13 13L20 20M4 20l1.5-1.5m13-13L20 4M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0',
     map:'M2 5l7-2 6 2 7-2v16l-7 2-6-2-7 2zM9 3v16m6-14v16',
@@ -161,8 +162,24 @@ export async function walk({root,R,W,apps,still,sky,sound,open,leave,enabled,sho
         if(!path.length)return say('골목이나 길 위를 눌러 주세요');
         course={path,to,label,freeLook:false};
     }
-    function use(label,fn){
-        if(action.textContent!==label)action.textContent=label;
+    let suggestedDoor=null;
+    function use(label,fn,shopName=''){
+        if(shopName){
+            if(action.dataset.door!==shopName){
+                action.dataset.door=shopName;
+                action.setAttribute('aria-keyshortcuts','E');
+                action.innerHTML='<span class="walk-knob">'+icon('door')+'</span><span class="walk-door-copy"><small></small><strong></strong></span>';
+                action.querySelector('small').textContent=shopName+' ';
+                action.querySelector('strong').textContent=label;
+            }
+        }else{
+            suggestedDoor=null;
+            if(action.dataset.door){
+                delete action.dataset.door;
+                action.removeAttribute('aria-keyshortcuts');
+            }
+            if(action.textContent!==label)action.textContent=label;
+        }
         if(action.hidden!==!label)action.hidden=!label;
         actionFn=fn;
     }
@@ -219,14 +236,18 @@ export async function walk({root,R,W,apps,still,sky,sound,open,leave,enabled,sho
         if(course)return use((course.label?course.label+'  ·  ':'')+'걷기 멈추기',stop);
         if(door.room){
             if(Math.abs(player.x)<1.36&&player.z>1.34&&cos(player.yaw)<-.62)
-                return use('문 열고 나가기',()=>exitRoom());
+                return use('문 열고 나가기',()=>exitRoom(),'상점 골목');
             const game=activities[door.room.app.slug];
             return game?use(game.title,()=>play()):use(door.room.app.name+' 소개',info);
         }
         const bench=plan.benches.find(b=>distance(b,player)<2.55);
-        const s=plan.shops.find(s=>s.entries.length&&Math.abs(player.x-s.x)<2.98&&
-            (player.z-s.z)*s.face>0&&(player.z-s.z)*s.face<4.31&&cos(player.yaw)*s.face>.24);
-        if(s)return use(s.app.name+' 문 열기',()=>enterShop(s));
+        const s=doorInView(plan.shops,player,suggestedDoor);
+        // Leave the bench available when looking at it from the waterfront.
+        const facingBench=bench&&(bench.x-player.x)*sin(player.yaw)+(player.z-bench.z)*cos(player.yaw)>=.66*distance(player,bench);
+        if(s&&(!facingBench||Math.abs(player.z-s.z)<4.31)){
+            suggestedDoor=s;
+            return use('문 열기',()=>enterShop(s),s.app.name);
+        }
         if(bench)return use('벤치에 앉기',()=>sit(bench));
         if(player.z>10&&cos(player.yaw)<.46&&sin(player.yaw)<-.2)return use('배에 오르기',()=>leave(true));
         use('');

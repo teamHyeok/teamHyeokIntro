@@ -1,4 +1,4 @@
-import { buildRoom } from './walk-interior.js?v=play1';
+import { buildRoom } from './walk-interior.js?v=doors2';
 
 const {PI,sin,cos,atan2}=Math;
 const smooth=v=>{v=Math.min(1,Math.max(0,v));return v*v*(3-2*v);};

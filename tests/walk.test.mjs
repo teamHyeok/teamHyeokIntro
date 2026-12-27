@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Builder, M, STRIDE } from '../assets/js/sea/geom.js';
 import { stages } from '../assets/js/sea/stages.js';
-import { townPlan } from '../assets/js/sea/walk-map.js';
+import { townPlan, doorInView } from '../assets/js/sea/walk-map.js';
 import { shop, hangingSign } from '../assets/js/sea/walk-shops.js';
 import { life } from '../assets/js/sea/walk-life.js';
 import { garden } from '../assets/js/sea/walk-garden.js';
@@ -10,6 +10,32 @@ import { skyline } from '../assets/js/sea/walk-skyline.js';
 
 const pier={x:0,z:16};
 const apps=Array.from({length:47},(_,i)=>({slug:'work-'+i}));
+
+test('each door remains reachable from its shopfront and across a narrow street',()=>{
+    const {shops}=townPlan(4,apps);
+    for(const s of shops){
+        assert.equal(doorInView(shops,s.stop),s);
+        assert.equal(doorInView(shops,s.door),s);
+        const look={...s.door,z:s.z+s.face*4.75};
+        assert.equal(doorInView(shops,look),s);
+        assert.notEqual(doorInView(shops,{...look,yaw:look.yaw+Math.PI},s),s);
+        assert.notEqual(doorInView(shops,{...look,z:s.z-s.face},s),s);
+    }
+});
+
+test('turning slightly keeps the visible door while looking away clears it',()=>{
+    const {shops}=townPlan(4,apps);
+    const first=shops[0];
+    const approach={x:-4,z:4.55,yaw:-.31};
+    assert.equal(doorInView(shops,approach),first);
+    const edge={...first.door,z:6.55};
+    assert.equal(doorInView(shops,edge),null);
+    assert.equal(doorInView(shops,edge,first),first);
+    assert.equal(doorInView(shops,{...edge,z:7.2},first),null);
+    assert.equal(doorInView(shops,{...first.door,yaw:Math.PI},first),null);
+    assert.equal(doorInView(shops,{x:0,z:3.5,yaw:0}),null);
+    assert.equal(doorInView(shops,{x:0,z:3.5,yaw:-.97}),first);
+});
 
 test('every upgrade extends both shores, keeps old destinations and fits the entire catalogue',()=>{
     let previous;
