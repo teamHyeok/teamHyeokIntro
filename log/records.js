@@ -42,6 +42,19 @@ export function events({ snapshots, credits }) {
     return rows.sort((a, b) => b.date.localeCompare(a.date));
 }
 
+// The keepsake book starts at the first listing. Keep entries from the
+// same day in archive order and avoid a lone entry on the last page.
+export function bookPages(archive) {
+    const rows = events(archive).sort((a, b) => a.date.localeCompare(b.date));
+    const pages = [];
+    for (let i = 0; i < rows.length;) {
+        const length = rows.length - i === 5 ? 3 : 4;
+        pages.push(rows.slice(i, i + length));
+        i += length;
+    }
+    return pages;
+}
+
 // Stable, irregular anchor points so replaying a day doesn't move earlier lights.
 // Follow a broad swell with a seeded best-candidate distribution.
 // If a narrow phone is too dense, use offset rows instead of smaller targets.

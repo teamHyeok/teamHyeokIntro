@@ -1,4 +1,5 @@
-import { sky, room } from './art.js';
+import { illuminate } from './lamplight.js?v=lamp1';
+import { firstListings } from './order.js';
 import { catalogue, growth } from '../assets/js/sea/progress.js?v=2';
 
 const $ = selector => document.querySelector(selector);
@@ -46,61 +47,11 @@ for (const modal of [collection, letters]) {
     });
 }
 
-let w, h, scale, water, portrait, award=false, animation=0, last=0, elapsed=0;
-function decorate() {
-    if (!w || !h) return;
-    const targets = room($('#room'), w, h, scale, portrait, award);
-    for (const [id,[x,y,width,height]] of Object.entries(targets)) {
-        const ww=Math.max(44,width), hh=Math.max(44,height);
-        Object.assign($('#' + id).style, {
-            left: (x - ww / 2) + 'px', top: (y - hh / 2) + 'px',
-            width: ww + 'px', height: hh + 'px'
-        });
-    }
-}
-function animate(ms) {
-    if (ms-last>=47) {
-        elapsed += last ? Math.min(.10,(ms-last)/1000) : 0;
-        last=ms;
-        water(elapsed);
-    }
-    animation=requestAnimationFrame(animate);
-}
-function resume() {
-    cancelAnimationFrame(animation);
-    last=0;
-    if (water && !reduce.matches && !document.hidden && !collection.open && !letters.open)
-        animation=requestAnimationFrame(animate);
-}
-function fit() {
-    w=document.documentElement.clientWidth;
-    h=document.documentElement.clientHeight;
-    if(!w || !h) return;
-    scale=Math.min(2,window.devicePixelRatio||1,Math.sqrt(2600000/(w*h)));
-    for (const surface of document.querySelectorAll('canvas')) {
-        surface.width=Math.ceil(w*scale);
-        surface.height=Math.ceil(h*scale);
-    }
-    water=sky($('#sky'),w,h,scale);
-    water(elapsed);
-    decorate();
-    resume();
-}
-let resize=0;
-addEventListener('resize', () => {
-    cancelAnimationFrame(resize);
-    resize=requestAnimationFrame(fit);
-});
-document.addEventListener('visibilitychange',resume);
-reduce.addEventListener('change',resume);
-addEventListener('pageshow',resume);
-addEventListener('pagehide',()=>cancelAnimationFrame(animation));
-collection.onclose=letters.onclose=resume;
-drawer.onclick=()=>{ letters.showModal(); resume(); };
-frame.onclick=()=>{ collection.showModal(); resume(); show(index); };
-fit();
-document.fonts.load('750 20px Pretendard').then(decorate,()=>{});
-growth.then(value=>{ if (value.firstSale) { award=true; decorate(); } });
+const room = illuminate($('#light'), reduce, () => collection.open || letters.open);
+growth.then(value=>{ $('#coin').hidden=!value.firstSale; });
+collection.onclose=letters.onclose=room.resume;
+drawer.onclick=()=>{ letters.showModal(); room.resume(); };
+frame.onclick=()=>{ collection.showModal(); room.resume(); show(0); };
 
 // A souvenir represents a public project. The displayed date is the first
 // listing on the site, and an unavailable archive never produces a guessed date.
@@ -119,19 +70,18 @@ function show(n) {
         }
     }
     const {image,name,developers,date,soon}=projects[index];
+    $('#folio').textContent=String(index+1).padStart(2,'0')+'  /  '+String(projects.length).padStart(2,'0');
     $('.medallion').replaceChildren(image);
     $('#display h3').textContent=name;
     $('#stamp').textContent=[date && '홈 첫 등록 '+date.replaceAll('-','. '),soon && '출시 예정'].filter(Boolean).join(' · ');
     $('#author').textContent=developers.join(' · ');
-    if(image.tagName==='IMG') {
-        // The framed work is visible even while the collection is closed.
-        if(!image.src)image.src=image.dataset.src;
-        portrait=image;
-        if(image.complete) decorate();
-        else image.addEventListener('load',decorate,{once:true});
-    } else {
-        portrait=null;
-        decorate();
+    if(image.tagName==='IMG' && !image.src) image.src=image.dataset.src;
+    if(collection.open && !reduce.matches) {
+        const seal=$('.medallion');
+        seal.getAnimations().forEach(a=>a.cancel());
+        seal.animate([{transform:'rotateY(-55deg) translateZ(-18px)',opacity:.38},
+            {transform:'rotateY(7deg)',offset:.78},{transform:'rotateY(0deg)'}],
+            {duration:490,easing:'cubic-bezier(.16,.7,.21,1)'});
     }
     const badge=rack.children[index];
     for(const b of rack.children) b.setAttribute('aria-pressed',String(b===badge));
@@ -141,16 +91,13 @@ function show(n) {
 }
 async function gather() {
     const archive=await catalogue;
-    const dates=new Map();
-    for(const snapshot of archive?.snapshots || []) {
-        for(const slug of snapshot.apps) if(!dates.has(slug)) dates.set(slug,snapshot.date);
-    }
+    const dates=firstListings(archive);
     const active=archive?.snapshots?.at(-1);
-    const ids=active?.apps || [...latest.keys()];
+    const ids=active ? [...dates.keys()].filter(id=>active.apps.includes(id)) : [...latest.keys()];
     projects=ids.map(slug=>{
         const app=latest.get(slug);
         const details=archive?.products[slug];
-        const name=details?.name || app.name;
+        const name=details?.name || app?.name || slug;
         const image=document.createElement(app?.icon ? 'img' : 'span');
         if (app?.icon) {
             image.alt='';
@@ -160,12 +107,13 @@ async function gather() {
         return {
             image,name,date:dates.get(slug),
             soon:active ? active.soon.includes(slug) : app.status==='soon',
-            developers:details?.developers || app.developer || []
+            developers:details?.developers || app?.developer || []
         };
-    }).reverse();
+    });
     for(const [n,item] of projects.entries()) {
         const b=document.createElement('button');
         b.setAttribute('aria-label',item.name);
+        b.title=item.name;
         b.append(item.image.cloneNode());
         if(item.image.tagName!=='IMG') b.textContent=item.name.charAt(0);
         b.onclick=()=>show(n);
@@ -189,3 +137,23 @@ collection.addEventListener('keydown',e=>{
 // The parent reveals the room at load. Never make it wait for the artwork.
 if(document.readyState==='complete')gather();
 else addEventListener('load',gather,{once:true});
+
+let gesture;
+const display=$('#display');
+display.addEventListener('pointerdown',e=>{
+    if(!e.isPrimary)return;
+    gesture=[e.clientX,e.clientY,e.pointerId];
+    display.setPointerCapture(e.pointerId);
+});
+display.addEventListener('pointercancel',()=>gesture=null);
+display.addEventListener('pointerup',e=>{
+    if(gesture?.[2]!==e.pointerId)return;
+    const dx=e.clientX-gesture[0],dy=e.clientY-gesture[1];
+    gesture=null;
+    if(Math.abs(dx)>36 && Math.abs(dx)>Math.abs(dy)*1.5) show(index+(dx<0?1:-1));
+});
+collection.addEventListener('keydown',e=>{
+    if(e.key==='Home'||e.key==='End'){
+        e.preventDefault(); show(e.key==='Home'?0:projects.length-1);
+    }
+});

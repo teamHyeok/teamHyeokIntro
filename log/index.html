@@ -7,13 +7,15 @@
         <meta name="description" content="팀혁이 만든 앱과 웹을 홈페이지에 실린 날짜순으로 봅니다." />
         <title>항해일지 · 팀혁</title>
         <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
-        <link rel="stylesheet" href="journal.css?v=dusk1" />
+        <link rel="stylesheet" href="journal.css?v=quay1" />
+        <link rel="stylesheet" href="book.css?v=quay1" />
         <script defer src="../assets/data/apps.js"></script>
-        <script type="module" src="journal.js?v=dusk1"></script>
+        <script type="module" src="journal.js?v=quay1"></script>
     </head>
     <body>
         <p id="load" role="status">항해일지를 불러오는 중…</p>
         <main hidden aria-label="항해일지">
+            <canvas id="ocean" aria-hidden="true"></canvas>
             <canvas id="sea" aria-hidden="true"></canvas>
             <header>
                 <a class="brand" href="../" aria-label="팀혁 홈으로 돌아가기">
@@ -26,23 +28,21 @@
                 </button>
                 <div class="actions">
                     <button id="pair" aria-label="나란히 항해하기">나란히</button>
-                    <button id="info" aria-label="작품 기록 보기" aria-haspopup="dialog">기록</button>
+                    <button id="info" aria-label="작품 기록 보기" aria-haspopup="dialog">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>작품 기록
+                    </button>
                     <button id="sound" aria-label="물소리 켜기" aria-pressed="false"></button>
                 </div>
             </header>
             <section class="heading" id="counter" aria-label="불빛의 시간">
-                <div class="mark" aria-hidden="true">
-                    <svg viewBox="0 0 24 24">
-                        <path d="M12 0Q13 11 21 12Q13 13 12 24Q11 13 3 12Q11 11 12 0" />
-                    </svg>
-                </div>
+                <div class="mark" aria-hidden="true">항해일지</div>
                 <div id="summary" aria-live="polite" aria-atomic="true">
                     <div id="overview">
                         <h1 id="date"></h1>
                         <p id="total"></p>
                     </div>
                     <div id="chosen" hidden>
-                        <h1></h1>
+                        <div class="identity"><img alt="" hidden><h1></h1></div>
                         <small></small>
                         <button type="button" aria-label="선택 해제" title="선택 해제"></button>
                     </div>
@@ -78,20 +78,35 @@
                 </div>
             </div>
             <dialog id="entries" aria-labelledby="entry-title">
-                <div class="head">
-                    <div>
-                        <h2 id="entry-title">작품 기록</h2>
-                        <p>팀혁 홈페이지에 반영된 날짜 기준</p>
+                <div class="spread">
+                    <div class="verso">
+                        <div>
+                            <h2 id="entry-title">작품 기록</h2>
+                            <p>팀혁 홈에 실린 날부터</p>
+                        </div>
+                        <div class="frontispiece" aria-hidden="true"></div>
+                        <button id="visit">나란히 항해하기　›</button>
                     </div>
-                    <button id="done" aria-label="기록 닫기">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M5 19 19 5" /></svg>
-                    </button>
+                    <div class="recto">
+                        <div class="head">
+                            <span id="period"></span>
+                            <button id="done" aria-label="기록 닫기" autofocus>
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M5 19 19 5" /></svg>
+                            </button>
+                        </div>
+                        <div id="rows"></div>
+                        <nav aria-label="작품 기록 넘기기">
+                            <button id="leafPrev" aria-label="이전 쪽">
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg>
+                            </button>
+                            <output id="leafCount" aria-live="polite"></output>
+                            <button id="leafNext" aria-label="다음 쪽">
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
+                            </button>
+                        </nav>
+                    </div>
+                    <div class="sheet" aria-hidden="true"></div>
                 </div>
-                <div class="meta">
-                    바다의 불빛을 누르면 현재 이름과 참여자가 보입니다. 푸른 불빛은 출시 예정작입니다.
-                </div>
-                <div id="rows"></div>
-                <button id="visit">나란히 항해하기 ›</button>
             </dialog>
         </main>
     </body>

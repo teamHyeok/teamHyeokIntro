@@ -6,19 +6,25 @@
   <meta name="theme-color" content="#201326">
   <title>선장의 선실 · 팀혁</title>
   <link rel="icon" type="image/svg+xml" href="../favicon.svg">
-  <link rel="stylesheet" href="room.css">
+  <link rel="stylesheet" href="room.css?v=lamp1">
   <script defer src="../assets/data/apps.js"></script>
-  <script type="module" src="cabin.js?v=2"></script>
+  <script type="module" src="cabin.js?v=lamp1"></script>
 </head>
 <body>
   <main aria-label="선장의 선실">
-    <canvas id="sky" aria-hidden="true"></canvas>
-    <canvas id="room" aria-hidden="true"></canvas>
+    <div class="interior">
+      <picture>
+        <source media="(max-aspect-ratio: 9/10)" srcset="lantern-tall.webp">
+        <img src="lantern.webp" fetchpriority="high" alt="달빛이 비치는 항구를 바라보는 선실. 항해도 위에 가죽 일지와 편지 다발이 놓여 있다.">
+      </picture>
+      <canvas id="light" aria-hidden="true"></canvas>
+      <span id="coin" role="img" aria-label="첫 판매 기념 주화" title="첫 판매 기념 주화" hidden>1</span>
+    <button id="frame" class="item" aria-haspopup="dialog" aria-controls="collection"><span>작품 기념장</span></button>
+    <a id="journal" class="item" href="../log/"><span>항해일지</span></a>
+    <button id="drawer" class="item" aria-haspopup="dialog" aria-controls="letters"><span>편지함</span></button>
+    </div>
     <a class="home" href="../" aria-label="갑판으로 돌아가기" hidden>‹<span>　갑판으로</span></a>
     <h1>선장의 선실</h1>
-    <button id="frame" class="item" aria-haspopup="dialog" aria-controls="collection">작품 기념장</button>
-    <a id="journal" class="item" href="../log/">항해일지</a>
-    <button id="drawer" class="item" aria-haspopup="dialog" aria-controls="letters">편지함</button>
   </main>
   <dialog id="collection" aria-labelledby="collection-title">
     <header>
@@ -29,6 +35,7 @@
       <button class="arrow" id="previous" aria-label="이전 작품">‹</button>
       <div aria-live="polite" aria-atomic="true" id="display">
         <div class="medallion"></div>
+        <p id="folio"></p>
         <h3></h3>
         <p id="stamp"></p>
         <p id="author"></p>

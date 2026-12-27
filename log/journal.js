@@ -1,12 +1,12 @@
 import { landscape, paintShip, aura, grad, shape, shine, clamp } from './scene.js?v=dusk1';
 import { createTrails } from './trails.js?v=dusk1';
-import { events, layout } from './records.js?v=dusk1';
+import { bookPages, layout } from './records.js?v=quay1';
 const { sin, cos, min, max, PI: pi } = Math,
     tau = pi * 2;
 const $ = (s) => document.querySelector(s),
     make = (t) => document.createElement(t);
 const sea = $('#sea'),
-    c = sea.getContext('2d', { alpha: false }),
+    c = sea.getContext('2d'),
     reduce = matchMedia('(prefers-reduced-motion:reduce)'),
     dialog = $('#entries');
 const journal = $('#dates'),
@@ -14,6 +14,31 @@ const journal = $('#dates'),
 const framed = window.top !== window;
 document.body.classList.toggle('framed', framed);
 if (framed) $('.brand').hidden = true;
+let ocean, generation=0;
+const view=$('#ocean');
+function fallback() {
+    ocean=null;
+    view.style.visibility='hidden';
+    if (w && h) bg=landscape(w,h,d,mode);
+    invalidate();
+}
+async function mountOcean() {
+    const present=++generation;
+    try {
+        const {createOcean}=await import('./ocean.js?v=quay1');
+        const next=await createOcean(view,invalidate);
+        if (generation!==present || !next) return;
+        ocean=next;
+        ocean.resize(w,h);
+        bg=true;
+        invalidate();
+    } catch (err) {
+        if (generation===present) fallback();
+        console.warn('항해일지 기본 풍경으로 전환',err);
+    }
+}
+view.addEventListener('webglcontextlost',e=>{e.preventDefault(); generation++; fallback();});
+view.addEventListener('webglcontextrestored',mountOcean);
 let data,
     snaps,
     index,
@@ -156,6 +181,7 @@ function choose(i) {
     if (i < 0) return;
     const id = lamps[i].id,
         app = data.products[id];
+    icon($('#chosen img'), id);
     $('#chosen h1').textContent = app.name + (snaps[index].soon.includes(id) ? ' · 출시 예정' : '');
     $('#chosen small').textContent = ['첫 등록 ' + stamp(snaps[lamps[i].day].date), ...app.developers].join(
         ' · ',
@@ -297,6 +323,16 @@ function floatingLamp(p, i, ts) {
     }
     c.globalAlpha = opacity;
     // An oval, lacquered paper lantern and the narrow wooden float.
+    if(ocean){
+        c.globalAlpha *= focus ? .6 : .26;
+        aura(c,0,-3,focus?45:27,shade);
+        if(focus){
+            c.globalAlpha=opacity;
+            shine(c,0,-26+sin(ts*2)*1.75,5,'#fffbd7');
+        }
+        c.restore();
+        return;
+    }
     c.rotate(sin(ts * 0.95 + i) * 0.07);
     c.globalAlpha *= 0.58 + flicker * 0.22;
     aura(c, 0, -3, focus ? 42 : 31, shade);
@@ -333,35 +369,48 @@ function shipSize() {
     return min(w * (w < 640 ? 0.175 : 0.135), h * 0.176);
 }
 function lights(ts) {
-    paintShip(c, w * 0.137, h * 0.702, shipSize(), ts);
+    if(!ocean) paintShip(c, w * 0.137, h * 0.702, shipSize(), ts);
     lamps.forEach((l, i) => floatingLamp(l, i, ts));
 }
-function showRows() {
+let leaves, leaf = 0;
+function showRows(next = 0) {
+    leaves ??= bookPages(data);
+    if (!leaves[next]) return;
     const box = $('#rows');
-    if (box.childElementCount) return;
-    let day;
-    for (const item of events(data)) {
-        if (item.date !== day) {
-            day = item.date;
-            const title = make('h3');
-            title.textContent = stamp(day);
-            box.append(title);
-        }
+    const sheet = $('.sheet');
+    if (dialog.open && !reduce.matches && sheet.animate && next !== leaf) {
+        sheet.getAnimations().forEach(animation => animation.cancel());
+        const poses = [
+            { transform: 'rotateY(0)', opacity: 0 },
+            { transform: 'rotateY(-23deg)', opacity: 1, offset: .17 },
+            { transform: 'rotateY(-126deg)', opacity: 1, offset: .68 },
+            { transform: 'rotateY(-178deg)', opacity: 0 },
+        ];
+        sheet.animate(poses, { duration: 470, direction: next > leaf ? 'normal' : 'reverse', easing: 'ease-in-out' });
+    }
+    leaf = next;
+    const rows = leaves[leaf];
+    box.replaceChildren();
+    $('#leafPrev').disabled = leaf === 0;
+    $('#leafNext').disabled = leaf === leaves.length - 1;
+    $('#leafCount').textContent = (leaf + 1) + '  /  ' + leaves.length;
+    const years = [...new Set(rows.map(item => item.date.slice(0, 4)))];
+    $('#period').textContent = years.join(' – ');
+    for (const item of rows) {
         const jump = item.step !== undefined;
-        const row = make(jump ? 'button' : 'article'),
-            label = make('strong'),
-            group = make('span'),
-            small = make('small');
+        const row = make(jump ? 'button' : 'article');
+        const details = make('span'), label = make('strong'), when = make('time'), small = make('small');
         const entry = item.entry || data.products[item.id];
         const img = new Image();
         img.alt = '';
-        img.loading = 'lazy';
         icon(img, item.id);
-        label.textContent = item.kind;
-        group.textContent = (item.before && item.before !== entry.name ? item.before + ' → ' : '') + entry.name;
+        when.dateTime = item.date;
+        when.textContent = stamp(item.date) + '　' + item.kind;
+        label.textContent = (item.before && item.before !== entry.name ? item.before + ' → ' : '') + entry.name;
         small.textContent = entry.developers.join(' · ');
-        if (small.textContent) group.append(small);
-        row.append(label, img, group);
+        details.append(when, label);
+        if (small.textContent) details.append(small);
+        row.append(img, details);
         if (jump)
             row.onclick = () => {
                 dialog.close();
@@ -371,7 +420,29 @@ function showRows() {
             };
         box.append(row);
     }
+    box.scrollTop = 0;
 }
+$('#leafPrev').onclick = () => showRows(leaf - 1);
+$('#leafNext').onclick = () => showRows(leaf + 1);
+dialog.addEventListener('keydown', e => {
+    if (e.altKey || e.ctrlKey || e.metaKey || e.isComposing) return;
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    e.preventDefault();
+    showRows(leaf + (e.key === 'ArrowLeft' ? -1 : 1));
+    if (!dialog.contains(document.activeElement)) $('#done').focus({ preventScroll: true });
+});
+let swipe;
+dialog.addEventListener('touchstart', e => {
+    swipe = e.touches.length === 1 ? e.touches[0] : null;
+}, { passive: true });
+dialog.addEventListener('touchcancel', () => swipe = null);
+dialog.addEventListener('touchend', e => {
+    if (!swipe) return;
+    const dx = e.changedTouches[0].clientX - swipe.clientX;
+    const dy = e.changedTouches[0].clientY - swipe.clientY;
+    swipe = null;
+    if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.6) showRows(leaf + (dx < 0 ? 1 : -1));
+}, { passive: true });
 function fit() {
     w = document.documentElement.clientWidth;
     h = document.body.clientHeight;
@@ -380,7 +451,8 @@ function fit() {
     sea.width = Math.round(w * d);
     sea.height = Math.round(h * d);
     c.setTransform(d, 0, 0, d, 0, 0);
-    bg = landscape(w, h, d, mode);
+    if(ocean)ocean.resize(w,h);
+    bg = ocean ? true : landscape(w, h, d, mode);
     grid = layout(w, h, max(1, ...snaps.map((s) => s.apps.length)));
     position();
     invalidate();
@@ -409,6 +481,7 @@ $('#info').onclick = () => {
     showRows();
     dialog.showModal();
     dialog.scrollTop = 0;
+    $('#rows').scrollTop = 0;
     pause();
 };
 $('#done').onclick = () => dialog.close();
@@ -452,7 +525,18 @@ function frame(ms) {
     if (redraw || !reduce.matches || trails.animating) {
         redraw = false;
         const ts = reduce.matches ? 0 : t;
-        bg(c, ts);
+        if(ocean){
+            try {
+                ocean.draw({w,h,t:ts,still:reduce.matches,mode,lamps,sel,hover,
+                    progress:index/max(1,snaps.length-1),shipSize:shipSize()});
+                c.clearRect(0,0,w,h);
+                view.style.visibility='visible';
+            } catch(err) {
+                console.warn('기본 풍경으로 전환',err);
+                fallback();
+            }
+        }
+        if(!ocean)bg(c, ts);
         if (mode === 0) lights(ts);
         else trails.draw(c, w, h, ts, dt);
         ripples();
@@ -521,6 +605,7 @@ async function openJournal() {
     setDate(index);
     playing(false);
     bind();
+    mountOcean();
     $('#load').hidden = true;
 }
 openJournal().catch(() => {
