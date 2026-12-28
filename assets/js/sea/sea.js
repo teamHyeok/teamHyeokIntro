@@ -10,8 +10,8 @@ import { sternWake } from './wake.js?v=20270228';
 import { M, V } from './geom.js';
 import { PALETTES } from './sky.js?v=20270218';
 import { buildWorld, driftJellies, positionParts } from './world.js?v=salvo1';
-import { cannonDialogue, whirlpoolVoice } from './cannon.js?v=salvo1';
-import { sound } from './sound.js?v=passage1';
+import { cannonDialogue, encounterVoice, islanders } from './cannon.js?v=voices1';
+import { sound } from './sound.js?v=voices1';
 import { chart, voyage, bearing } from './navigation.js?v=look3';
 import { wildlife } from './wildlife.js?v=20270211';
 import { fitDeck, cameraPath, followFrame, bowTilt } from './deck.js?v=20270313';
@@ -49,7 +49,7 @@ const CHANNELS = {
     tv: { name: 'stopfuss', line: '호들갑 떨지 마. 영상 편집 연습 채널.', id: 'stopfuss.kr', posts: [['Dg8xft_zIFQ', '기타 치는 밤'], ['DgYfI-OTCbL', '멸치 칼국수로 알리오 올리오']] }
 };
 /* what they say when you look their way */
-const SAYS = { snobs: ['적당히 살아 그냥..', '지팔자 지가 꼬네 ~', '그냥 하라는대로만 살면 탄탄대론데 ..', '뭐가 그렇게 하고 싶은게 많아 ..'], root: ['복수하고 싶지?', '이리 와서 복수해.'] };
+const SAYS = { snobs: islanders.map(actor=>actor.text), root: ['복수하고 싶지?', '이리 와서 복수해.'] };
 const HITS = ['맞았는데 꿈쩍도 안 해요.', '이쪽을 봤어요.', '조금 물러났어요.', '화난 것 같아요.', '오늘은 봐준대요.'];
 
 /* ---------- state ---------- */
@@ -404,26 +404,21 @@ const hideCard = () => { card.hidden = true; card.classList.remove('is-on'); };
 
 const NAMES = { harbor: '서비스 항구', frog: '개구리 해적단', yusulga: '유술가들', pc: '컴퓨터', cat: '고양이', wheel: '키', snobs: '작은 섬', root: '소용돌이', guitar: '기타', tv: 'TV', board: '인스타 성과판' };
 const name=id=>NAMES[id]||MONS[id]?.[0];
-const dialogue=cannonDialogue(SAYS.snobs.length), undertow=whirlpoolVoice();
-let speakLine=null;
+const dialogue=cannonDialogue(), voices=encounterVoice();
+let speakLine=null, lastCue=null;
 function silence(){
-    undertow.stop();
+    voices.stop();
     if(speakLine)window.speechSynthesis?.cancel();
     speakLine=null;
 }
-function say(text,i,reply=false){
+// Preserve the whirlpool's local fallback if its recording is unavailable.
+function sayRoot(text){
     if(!sound.on||document.hidden)return;
-    const vortex=focus==='root';
-    const voices=window.speechSynthesis?.getVoices().filter(v=>v.lang.startsWith('ko')&&v.localService);
-    if(!voices?.length||!window.SpeechSynthesisUtterance){
-        if(reply&&!vortex)sound.play('oops');
-        return;
-    }
+    const voice=window.speechSynthesis?.getVoices().find(v=>v.lang.startsWith('ko')&&v.localService);
+    if(!voice||!window.SpeechSynthesisUtterance)return;
     const line=new SpeechSynthesisUtterance(text);
-    line.lang='ko-KR';line.voice=voices[vortex?0:i%voices.length];
-    line.pitch=vortex?.72:[1.04,.79,1.21,.94][i]+(reply?.35:0);
-    line.rate=vortex?.89:reply?1.32:1.08;
-    line.volume=reply?.87:.68;
+    line.lang='ko-KR';line.voice=voice;
+    line.pitch=.72;line.rate=.89;line.volume=.87;
     line.onend=line.onerror=()=>{if(speakLine===line)speakLine=null;};
     speakLine=line;speechSynthesis.speak(line);
 }
@@ -527,7 +522,7 @@ function clearScene(){
     continuation.hidden=true;whaleRide=false;jellyLight=-10;
     if(!panel.hidden)closePanel();
     focus=null;ball=null;W.shot.hide=true;
-    dialogue.reset();delete flash.root;delete flash.snobs;
+    dialogue.reset();lastCue=null;delete flash.root;delete flash.snobs;
     $('.sea__hint').classList.remove('is-on');
 }
 function release(event){
@@ -614,6 +609,7 @@ function sail(key,rest=null){
     yaw=pitch=0;
     zoom=zoomGoal=Math.min(1,courseView.zoomGoal);
     sound.play('bell');
+    if(SAYS[key])voices.warm(sound.voice(),key);
     if(still)skip();
 }
 function arrive(id){
@@ -645,8 +641,8 @@ function arrive(id){
         else openPanel(box=>box.append(el('h2','sea__name','인스타 성과판'),el('p','sea__line',boardFailed?'성과판을 불러오지 못했어요.':'공개된 숫자를 불러오는 중이에요.')),null,'board');
     }else if(MONS[id]){
         if(id==='giant')sound.shore(true);
-        else sound.play(({whale:'whale',jelly:'whale',snobs:'scoff',root:'abyss'})[id]||'roar');
-        if(id==='root')undertow.warm(sound.voice());
+        else if(id!=='snobs')sound.play(({whale:'whale',jelly:'whale',root:'abyss'})[id]||'roar');
+        if(SAYS[id])voices.warm(sound.voice(),id);
         let action=['대포 쏘기',()=>fire(id)];
         if(id==='giant')action=['정면으로 나아가기',()=>{
             if(crossingAt!==null)return;
@@ -697,13 +693,8 @@ function touch(id,event){
 function impact(key,target){
     sound.play('hit');
     flash[key]=1;
-    if(SAYS[key]){
-        silence();
-        const reply=dialogue.impact(key,target,elapsed);
-        if(key==='root'&&sound.on){
-            undertow.play(sound.voice(),reply.i,()=>say(reply.text,reply.i,true));
-        }else if(key==='snobs')say(reply.text,target,true);
-    }else if(!card.hidden)reaction.textContent=HITS[hits++%HITS.length];
+    if(SAYS[key])dialogue.impact(key,target,elapsed);
+    else if(!card.hidden)reaction.textContent=HITS[hits++%HITS.length];
 }
 function fire(key){
     if(ball||key!==focus||still&&flash[key])return;
@@ -729,11 +720,19 @@ function buildSays(){
 }
 function speak(){
     const line=dialogue.line(focus,elapsed,focusT,ball);
-    if(!line){
-        if(!balloon.hidden){
-            balloon.hidden=true;
-            if(focus==='root')silence();
+    // Match the actual turn, not balloon visibility. Panning the camera
+    // cannot restart a line, and repeated hits still have distinct replies.
+    const cue=line?.text?line:line?.key==='snobs'?islanders[line.i]:null;
+    if(cue!==lastCue){
+        lastCue=cue;
+        if(!cue||speakLine)silence();
+        if(cue&&sound.on){
+            const fallback=line.key==='root'?()=>sayRoot(line.text):line.text?()=>sound.play('oops'):null;
+            voices.play(sound.voice(),line,fallback);
         }
+    }
+    if(!line){
+        if(!balloon.hidden)balloon.hidden=true;
         return;
     }
     const {key,i}=line, text=line.text||SAYS[key][i];
@@ -751,7 +750,6 @@ function speak(){
         balloon.textContent=text;
         balloon.className='sea__say sea__say--'+key+' is-on'+(key==='snobs'&&line.text?' is-cry':'');
         balloon.hidden=false;
-        if(key==='snobs'&&!line.text){silence();say(text,i);}
     }
     if(x!==balloon.x){balloon.x=x;balloon.style.setProperty('--mouth-x',x+'px');}
     if(y!==balloon.y){balloon.y=y;balloon.style.setProperty('--mouth-y',y+'px');}
@@ -1444,7 +1442,7 @@ export async function start(){
         sound:()=>{
             sound.unlock();sound.set(!sound.on);
             if(!sound.on)silence();
-            else if(focus==='root')undertow.warm(sound.voice());
+            else if(SAYS[focus])voices.warm(sound.voice(),focus);
             try { localStorage.setItem('sea.sound',sound.on?'on':'off'); } catch {}
             return sound.on;
         }
