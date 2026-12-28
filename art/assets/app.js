@@ -8,6 +8,8 @@ const refresh = el => {
   chip.querySelector('small').textContent = s.small;
   return { el, s };
 };
+// 월별 쪽: 지난 날짜 앞에는 '지난번'을 붙인다
+for (const x of document.querySelectorAll('[data-was]')) x.textContent = x.dataset.was < now ? '지난번 ' : '';
 // '곧 마감'과 '곧 열림' 목록은 오늘 기준으로 다시 나눈다. 뽑아 둔 지 오래된 파일도 맞게 보인다.
 const groups = [...document.querySelectorAll('[data-only]')];
 const items = [...document.querySelectorAll('[data-f]')].map(refresh).filter(x => x.el.closest('[data-only]')).sort((a, b) => a.s.key - b.s.key);
