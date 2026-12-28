@@ -2,8 +2,7 @@
 const pi = Math.PI,
     tau = 2 * pi,
     { abs, min, max, cos, sin, sqrt, pow } = Math;
-const clamp = (x, a = 0, b = 1) => max(a, min(b, x)),
-    lerp = (a, b, u) => a + (b - a) * u;
+const clamp = (x, a = 0, b = 1) => max(a, min(b, x));
 function random(seed) {
     let s = seed >>> 0;
     return () => (s = (Math.imul(1664525, s) + 1013904223) >>> 0) / 4294967296;
@@ -52,12 +51,12 @@ function layer(w, h, d) {
     g.scale(d, d);
     return g;
 }
-function landscape(w, h, d, mode) {
+function landscape(w, h, d) {
     const g = layer(w, h, d),
         r = random(1202),
         unit = min(w, h * 1.7),
-        hor = h * (mode === 2 ? 0.39 : 0.476);
-    let moon = w * (mode === 2 ? 0.256 : 0.752),
+        hor = h * 0.476;
+    let moon = w * 0.752,
         my = hor * (w < h ? 0.744 : 0.725),
         R = clamp(unit * 0.051, min(27, hor * 0.145), 90);
     g.fillStyle = grad(g, 0, hor, '#060e22', '#15274b', '#4b4b80', '#ab6f98', '#fb9983', '#ffda97');
@@ -329,20 +328,20 @@ function landscape(w, h, d, mode) {
 }
 // Waterline origin. The sails, mast, hull and lanterns move in one frame.
 // The water follows only the horizontal projection of the boat.
-function paintShip(ctx, x, y, width, t, ghost = false) {
+function paintShip(ctx, x, y, width, t) {
     if (!(width > 0)) return;
     const c = ctx,
         sin = Math.sin,
         tau = 2 * Math.PI,
         scale = width / 200;
-    const brass = ghost ? '#acfff3' : '#efa54b',
-        gold = ghost ? '#e3fff9' : '#ffe6a0',
-        ink = ghost ? '#328e9b' : '#161832',
-        rope = ghost ? '#82dbd8' : '#46283c',
-        red = ghost ? '#74edda' : '#cb3644',
-        warm = ghost ? '#bdfff8' : '#ffbf68',
-        ivory = ghost ? '#eefffc' : '#fffade',
-        navy = ghost ? '#38abac' : '#242645';
+    const brass = '#efa54b',
+        gold = '#ffe6a0',
+        ink = '#161832',
+        rope = '#46283c',
+        red = '#cb3644',
+        warm = '#ffbf68',
+        ivory = '#fffade',
+        navy = '#242645';
     const wind = sin(t * 1.57) + 0.28 * sin(t * 2.9),
         roll = 0.018 * sin(t * 1.27),
         lift = 1.22 * sin(t * 1.7) + 0.38 * sin(t * 2.67);
@@ -373,9 +372,9 @@ function paintShip(ctx, x, y, width, t, ghost = false) {
     }
     function glow(px, py, r, alpha) {
         const g = c.createRadialGradient(px, py, 0, px, py, r);
-        g.addColorStop(0, ghost ? '#6efbf9' : '#ffd77f');
-        g.addColorStop(0.34, ghost ? '#78fffc77' : '#ff982677');
-        g.addColorStop(1, ghost ? '#42c8d100' : '#ff782400');
+        g.addColorStop(0, '#ffd77f');
+        g.addColorStop(0.34, '#ff982677');
+        g.addColorStop(1, '#ff782400');
         c.save();
         c.globalAlpha *= alpha;
         c.fillStyle = g;
@@ -405,7 +404,7 @@ function paintShip(ctx, x, y, width, t, ghost = false) {
         const k = i / 20,
             yy = 2 + i * 2.72,
             shift = 4 * sin(t * 2.2 + i * 3.56) + k * 6 * sin(i * 4.1 - t);
-        c.globalAlpha = opacity * (ghost ? 0.4 : 0.57) * (1 - k) ** 1.4;
+        c.globalAlpha = opacity * 0.57 * (1 - k) ** 1.4;
         c.fillStyle = i < 3 ? ink : i % 7 === 0 ? red : ivory;
         c.fillRect(shift - 55 + k * 24, yy, 33 + 19 * sin(i * 5.6 + t), 1.2);
         c.fillRect(shift + 9, yy, 26 + 16 * sin(i * 2.7 - t), 1.1);
@@ -413,10 +412,9 @@ function paintShip(ctx, x, y, width, t, ghost = false) {
         const spread = 5 + 8 * k + 5 * (1 + sin(t * 2 + i * 2.2));
         for (const side of [-85, 72]) c.fillRect(side + shift - spread * 0.5, yy + 0.5, spread, 1.9);
     }
-    c.globalAlpha = opacity * (ghost ? 0.58 : 1);
+    c.globalAlpha = opacity;
     c.translate(0, lift);
     c.rotate(roll);
-    if (ghost) glow(-7, -82, 99, 0.24);
     // Standing rigging and raked mast.
     line('M-91 -33Q-57 -98 -13 -181Q43 -110 95 -39M-54 -29L-11 -151L43 -20', rope, 1.25);
     line('M-6 -22L-13 -198', ink, 4.5);
@@ -433,12 +431,12 @@ function paintShip(ctx, x, y, width, t, ghost = false) {
     line(`M-16 -193Q-27 -197 -40 ${-188 - f * 0.4}`, gold, 1.1);
     disk(-13, -199, 3, gold);
     // The staysail catches warm light along its luff.
-    const jib = wash(2, -108, 65, -66, ghost ? '#80e8df' : '#c09a87', ivory, ghost ? '#94ecdd' : '#edc397');
+    const jib = wash(2, -108, 65, -66, '#c09a87', ivory, '#edc397');
     path(`M-6 -161Q${11 + wind * 3} -74 8 -39Q38 -53 77 -49Q${43 + wind * 3} -90 -6 -161Z`, jib, brass, 1.9);
     path(`M-6 -161Q${11 + wind * 3} -74 8 -39L14 -42Q${15 + wind * 3} -81 -6 -161Z`, red);
     line(
         `M3 -132Q${25 + wind * 2} -72 28 -51M16 -114Q${36 + wind} -77 48 -54M12 -46Q36 -57 71 -53`,
-        ghost ? '#219697' : '#c69769',
+        '#c69769',
         0.85,
     );
     path('M26 -84L29 -75 37 -73 30 -70 30 -62 26 -70 19 -72 26 -75Z', brass);
@@ -450,16 +448,16 @@ function paintShip(ctx, x, y, width, t, ghost = false) {
         -102,
         -8,
         -102,
-        ghost ? '#7ce9d6' : '#ecae80',
+        '#ecae80',
         ivory,
-        ghost ? '#96f4e5' : '#e7c197',
+        '#e7c197',
     );
     const billow = -58 + 2.45 * wind;
     path(`M-63 -140L-13 -164Q${-4 + wind * 2} -102 -9 -42L-79 -52Q${billow} -92 -63 -140Z`, cloth, brass, 1.7);
     path(`M-63 -140Q${billow} -92 -79 -52L-70 -51Q${billow + 6} -92 -59 -142Z`, red);
     line(
         `M-48 -145Q${-40 + wind * 2} -95 -54 -54M-33 -151Q${-25 + wind * 2} -96 -30 -50`,
-        ghost ? '#54beba' : '#d5b189',
+        '#d5b189',
         0.9,
     );
     line('M-60 -135L-16 -156M-70 -57L-13 -49', brass, 1.6);
@@ -492,7 +490,7 @@ function paintShip(ctx, x, y, width, t, ghost = false) {
     line('M-90 -59H-80M69 -58H79', gold, 1.2);
     path(
         'M-94 -35Q-5 -11 86 -36Q76 -10 50 -1Q-10 4 -64 -2Q-85 -9 -94 -35Z',
-        wash(0, -32, 0, 1, navy, ink, ghost ? '#378fa7' : '#49253a'),
+        wash(0, -32, 0, 1, navy, ink, '#49253a'),
         brass,
         1.7,
     );
@@ -511,4 +509,4 @@ function paintShip(ctx, x, y, width, t, ghost = false) {
     c.restore();
 }
 
-export { landscape, paintShip, aura, shine, dot, shape, grad, clamp, lerp };
+export { landscape, paintShip, aura, shine, shape, grad, clamp };

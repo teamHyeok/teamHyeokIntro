@@ -1,4 +1,4 @@
-import { bearing, wrap } from './navigation.js?v=look2';
+import { bearing, wrap } from './navigation.js?v=look3';
 
 // Distort long stretches of open water so the chart stays readable on a phone.
 const width=340,height=238;

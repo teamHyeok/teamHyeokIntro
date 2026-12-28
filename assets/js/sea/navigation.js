@@ -156,9 +156,9 @@ export function voyage(places,still=false){
         if(helm)face(null);
         if(boat.targetHeading!==null){
             const error=wrap(boat.targetHeading-boat.heading);
-            const rate=clamp(error*6,-1.8,1.8);
+            const rate=clamp(error*7.1,-2.1,2.1);
             if(boat.turn*error<0)boat.turn=0;
-            boat.turn+=(rate-boat.turn)*(1-Math.exp(-dt*20));
+            boat.turn+=(rate-boat.turn)*(1-Math.exp(-dt*24));
             if(Math.abs(error)<=Math.max(.0004,Math.abs(boat.turn)*dt)){
                 boat.heading=boat.targetHeading;
                 face(null);

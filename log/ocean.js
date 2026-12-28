@@ -204,8 +204,7 @@ export async function createOcean(canvas, invalidate) {
         mist.m = M.mul(M.t(.125*w*range/focal,0,-range),M.s(w*range/focal,502,1));
     }
 
-    function draw({w,h,t,still,mode,lamps,sel,hover,progress,shipSize}) {
-        const shown = mode === 0;
+    function draw({w,h,t,still,lamps,sel,hover,progress,shipSize}) {
         // Invert the perspective projection on y=0 so every real lantern sits
         // directly under its DOM button, in portrait as well as landscape.
         for (let i=0;i<max(floats.length,lamps.length);i++) {
@@ -215,7 +214,7 @@ export async function createOcean(canvas, invalidate) {
                 parts.push(floats[i]);
             }
             const q = floats[i];
-            q.hide = !shown || !p || p.b.hidden;
+            q.hide = !p || p.b.hidden;
             if(q.hide) continue;
             const grow = still ? 1 : min(1,max(0,(t-p.born)*2.7));
             if(!grow) { q.hide=true; continue; }
@@ -231,16 +230,12 @@ export async function createOcean(canvas, invalidate) {
         const k = altitude / (h*(.76-horizon));
         const x = -.363*w*k, z = -focal*k, s = shipSize*k/25;
         const yaw = 1.025-Math.atan(.363*w/focal)+sin(t*.29)*.032;
-        for(const q of ship) q.hide=!shown;
-        aft.hide = waist.hide = bow.hide = !shown;
-        if(shown) {
-            me.m = M.mul(M.t(x,.12*sin(t*1.31),z),
-                M.mul(M.ry(-yaw), M.mul(M.rz(sin(t*.92)*.024),M.s(s,s,s))));
-            positionParts(ship);
-            aft.m = onWater(x-12*s*sin(yaw),z+12*s*cos(yaw),s);
-            waist.m = onWater(x,z,s*1.57);
-            bow.m = onWater(x+10*s*sin(yaw),z-10*s*cos(yaw),s);
-        }
+        me.m = M.mul(M.t(x,.12*sin(t*1.31),z),
+            M.mul(M.ry(-yaw), M.mul(M.rz(sin(t*.92)*.024),M.s(s,s,s))));
+        positionParts(ship);
+        aft.m = onWater(x-12*s*sin(yaw),z+12*s*cos(yaw),s);
+        waist.m = onWater(x,z,s*1.57);
+        bow.m = onWater(x+10*s*sin(yaw),z-10*s*cos(yaw),s);
         beam.m = M.mul(left.m,M.ry(.48*sin(t*.31)));
         const portrait = min(1,max(0,1.98-1.65*w/h));
         pal.L = V.norm([(.252+.03*portrait)*w/focal,
@@ -252,7 +247,7 @@ export async function createOcean(canvas, invalidate) {
         R.draw({
             cam,pal,t,still,go:[0,0],giant:[6000,0,6000],warm:[w*k*3,left.m[14],96,.32],
             ...boats,
-            lights:shown ? [{p:[x+5*s,8*s,z+9*s],r:24*s,c:[2.1,1.18,.55]}] : [],
+            lights:[{p:[x+5*s,8*s,z+9*s],r:24*s,c:[2.1,1.18,.55]}],
             marine:[.13*progress,.14*progress,.25,t],spray:false,dots:0
         });
     }

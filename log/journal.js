@@ -1,5 +1,4 @@
-import { landscape, paintShip, aura, grad, shape, shine, clamp } from './scene.js?v=dusk1';
-import { createTrails } from './trails.js?v=dusk1';
+import { landscape, paintShip, aura, grad, shape, shine, clamp } from './scene.js?v=journal2';
 import { bookPages, layout } from './records.js?v=quay1';
 const { sin, cos, min, max, PI: pi } = Math,
     tau = pi * 2;
@@ -9,23 +8,23 @@ const sea = $('#sea'),
     c = sea.getContext('2d'),
     reduce = matchMedia('(prefers-reduced-motion:reduce)'),
     dialog = $('#entries');
-const journal = $('#dates'),
-    companion = $('#companion');
-const framed = window.top !== window;
-document.body.classList.toggle('framed', framed);
-if (framed) $('.brand').hidden = true;
+const journal = $('#dates');
+if (window.top !== window) {
+    document.body.classList.add('framed');
+    $('.brand').hidden = true;
+}
 let ocean, generation=0;
 const view=$('#ocean');
 function fallback() {
     ocean=null;
     view.style.visibility='hidden';
-    if (w && h) bg=landscape(w,h,d,mode);
+    if (w && h) bg=landscape(w,h,d);
     invalidate();
 }
 async function mountOcean() {
     const present=++generation;
     try {
-        const {createOcean}=await import('./ocean.js?v=quay1');
+        const {createOcean}=await import('./ocean.js?v=journal2');
         const next=await createOcean(view,invalidate);
         if (generation!==present || !next) return;
         ocean=next;
@@ -50,8 +49,7 @@ let data,
     sel = -1,
     delay = 0,
     hover = -1;
-let mode = 0,
-    w,
+let w,
     h,
     d,
     bg,
@@ -61,7 +59,6 @@ let mode = 0,
     swells = [],
     req = 0;
 const icons = new Map();
-const trails = createTrails({ sea, redraw: invalidate, water, reduce });
 const stamp = (s) => s.replaceAll('-', '. ');
 const btnIcon = (path) => '<svg aria-hidden="true" viewBox="0 0 24 24">' + path + '</svg>';
 let sound = null,
@@ -198,7 +195,7 @@ function position() {
     const count = Math.ceil(snaps[index].apps.length / capacity);
     if (sel >= 0) page = Math.floor(snaps[index].apps.indexOf(lamps[sel].id) / capacity);
     page = clamp(page, 0, Math.max(0, count - 1));
-    $('#moreLights').hidden = mode !== 0 || count <= 1;
+    $('#moreLights').hidden = count <= 1;
     $('#moreLights').textContent = page + 1 + ' / ' + count + ' ›';
     $('#moreLights').setAttribute('aria-label', '다음 불빛 보기, ' + count + '쪽 중 ' + (page + 1) + '쪽');
     for (let [j, p] of lamps.entries()) {
@@ -223,13 +220,6 @@ function position() {
             minHeight: size + 'px',
         });
     }
-    const sw = shipSize();
-    Object.assign(companion.style, {
-        left: w * 0.137 + 'px',
-        top: h * 0.711 + 'px',
-        width: sw + 'px',
-        height: sw * 1.12 + 'px',
-    });
 }
 $('#moreLights').onclick = () => {
     playing(false);
@@ -452,30 +442,11 @@ function fit() {
     sea.height = Math.round(h * d);
     c.setTransform(d, 0, 0, d, 0, 0);
     if(ocean)ocean.resize(w,h);
-    bg = ocean ? true : landscape(w, h, d, mode);
+    bg = ocean ? true : landscape(w, h, d);
     grid = layout(w, h, max(1, ...snaps.map((s) => s.apps.length)));
     position();
     invalidate();
 }
-function switchMode(i) {
-    if (play) playing(false);
-    choose(-1);
-    swells = [];
-    mode = i;
-    for (let id of ['lights', 'counter', 'timeBar', 'companion', 'pair', 'info']) $('#' + id).hidden = i !== 0;
-    for (let id of ['echo', 'trace', 'return']) $('#' + id).hidden = i === 0;
-    $('.brand').hidden = framed || i !== 0;
-    if (i === 2) trails.enter();
-    else trails.leave();
-    sea.style.cursor = i === 2 ? 'crosshair' : 'default';
-    tick = 0;
-    fit();
-    if (i === 2) $('#return').focus({ preventScroll: true });
-    else $('#pair').focus({ preventScroll: true });
-    water();
-}
-companion.onclick = $('#pair').onclick = () => switchMode(2);
-$('#return').onclick = () => switchMode(0);
 $('#info').onclick = () => {
     playing(false);
     showRows();
@@ -485,10 +456,6 @@ $('#info').onclick = () => {
     pause();
 };
 $('#done').onclick = () => dialog.close();
-$('#visit').onclick = () => {
-    dialog.close();
-    switchMode(2);
-};
 dialog.onclose = () => {
     tick = 0;
     invalidate();
@@ -522,12 +489,12 @@ function frame(ms) {
             }
         }
     }
-    if (redraw || !reduce.matches || trails.animating) {
+    if (redraw || !reduce.matches) {
         redraw = false;
         const ts = reduce.matches ? 0 : t;
         if(ocean){
             try {
-                ocean.draw({w,h,t:ts,still:reduce.matches,mode,lamps,sel,hover,
+                ocean.draw({w,h,t:ts,still:reduce.matches,lamps,sel,hover,
                     progress:index/max(1,snaps.length-1),shipSize:shipSize()});
                 c.clearRect(0,0,w,h);
                 view.style.visibility='visible';
@@ -537,11 +504,10 @@ function frame(ms) {
             }
         }
         if(!ocean)bg(c, ts);
-        if (mode === 0) lights(ts);
-        else trails.draw(c, w, h, ts, dt);
+        lights(ts);
         ripples();
     }
-    if (!req && (!reduce.matches || trails.animating || play || redraw)) req = requestAnimationFrame(frame);
+    if (!req && (!reduce.matches || play || redraw)) req = requestAnimationFrame(frame);
 }
 function bind() {
     let wait = 0;
@@ -560,10 +526,10 @@ function bind() {
     });
     reduce.addEventListener?.('change', invalidate);
     sea.addEventListener('click', () => {
-        if (!mode && sel >= 0) choose(-1);
+        if (sel >= 0) choose(-1);
     });
     sea.addEventListener('pointerdown', (event) => {
-        if (!mode && event.clientY > h * 0.47) wave(event.clientX, event.clientY);
+        if (event.clientY > h * 0.47) wave(event.clientX, event.clientY);
     });
     document.addEventListener('keydown', (e) => {
         if (
@@ -576,12 +542,11 @@ function bind() {
         )
             return;
         if (e.key === 'Escape') {
-            if (mode === 2) switchMode(0);
-            else if (sel >= 0) choose(-1);
-            else return;
+            if (sel < 0) return;
+            choose(-1);
             e.preventDefault();
             e.stopPropagation();
-        } else if (!mode && e.target !== journal && ['ArrowLeft', 'ArrowRight'].includes(e.key)) {
+        } else if (e.target !== journal && ['ArrowLeft', 'ArrowRight'].includes(e.key)) {
             e.preventDefault();
             seek(index + (e.key === 'ArrowLeft' ? -1 : 1));
         }
@@ -600,8 +565,7 @@ async function openJournal() {
     journal.max = index;
     snaps.forEach(() => $('#rail').append(make('i')));
     $('main').hidden = false;
-    if (new URLSearchParams(location.search).get('view') === 'pair') switchMode(2);
-    else fit();
+    fit();
     setDate(index);
     playing(false);
     bind();

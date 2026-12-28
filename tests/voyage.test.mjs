@@ -104,7 +104,7 @@ test('the bow eases toward the chosen view without overshooting, even across sou
             const before=boat.heading;
             sim.tick(1/hz);
             const step=wrap(boat.heading-before)*Math.sign(angle);
-            assert.ok(step>=0&&step<=1.8/hz+1e-8);
+            assert.ok(step>=0&&step<=2.1/hz+1e-8);
             assert.ok(wrap(target-boat.heading)*Math.sign(angle)>=0);
         }
         assert.equal(boat.turn,0);
@@ -113,6 +113,18 @@ test('the bow eases toward the chosen view without overshooting, even across sou
         const {x,z}=boat;
         advance(sim,1);
         assert.ok(Math.abs(wrap(Math.atan2(boat.x-x,z-boat.z)-target))<1e-8);
+    }
+});
+test('short pans and quarter turns align promptly without snapping to the view',()=>{
+    for(const hz of [15,30,60,120])for(const [degrees,seconds] of [[20,.56],[90,1.13]]){
+        const sim=voyage(coast());
+        const target=degrees*Math.PI/180;
+        sim.face(target);
+        sim.tick(1/hz);
+        assert.ok(sim.boat.heading>0&&sim.boat.heading<target);
+        for(let i=1;i<seconds*hz;i++)sim.tick(1/hz);
+        assert.equal(sim.boat.heading,target);
+        assert.equal(sim.boat.turn,0);
     }
 });
 test('changing the view while stopped turns in place and the wheel overrides the view',()=>{

@@ -100,21 +100,15 @@ svg {
 #lights {
     pointer-events: none;
 }
-.lamp,
-#companion {
+.lamp {
     position: absolute;
     transform: translate(-50%, -50%);
     border-radius: 50%;
 }
-#companion {
-    transform: translate(-50%, -86%);
-}
 header,
 .actions,
 .brand,
-#return,
 .strip,
-.more,
 .mark {
     display: flex;
     align-items: center;
@@ -140,13 +134,7 @@ header {
 .brand {
     gap: 7px;
 }
-#return {
-    gap: 5px;
-    margin-left: auto;
-}
-#return:not([hidden]) + .actions {
-    margin-left: 10px;
-}
+
 .actions {
     gap: clamp(4px, 1vw, 16px);
     margin-left: auto;
@@ -213,8 +201,7 @@ header {
     width: calc(100% + 16px);
     height: calc(100% + 8px);
 }
-#chosen h1,
-#echo b {
+#chosen h1 {
     font:
         500 clamp(23px, min(3.3vw, 5vh), 37px)/1.2 'AppleMyungjo',
         'Batang',
@@ -322,20 +309,6 @@ header {
     border-radius: 50%;
     box-shadow: 0 0 14px #ffc47f9c;
 }
-#echo {
-    top: 20%;
-}
-#guide {
-    margin-bottom: 10px;
-    font-size: 13px;
-    line-height: 1.5;
-    color: #ddddeb;
-}
-.more {
-    justify-content: center;
-    gap: 20px;
-    font-size: 15px;
-}
 .pill {
     padding: 0 21px;
     background: #ffe4b5;
@@ -387,8 +360,7 @@ header {
     body {
         --bottom: max(8px, env(safe-area-inset-bottom));
     }
-    .heading,
-    #echo {
+    .heading {
         top: calc(50px + 9vh);
     }
     .mark {
@@ -397,8 +369,7 @@ header {
     #date {
         font-size: 26px;
     }
-    #chosen h1,
-    #echo b {
+    #chosen h1 {
         font-size: 21px;
     }
     .heading p,
@@ -406,13 +377,9 @@ header {
         font-size: 13px;
         margin-top: 3px;
     }
-    #guide {
-        margin-bottom: 3px;
-    }
 }
 @media (max-height: 400px) {
-    .heading,
-    #echo {
+    .heading {
         top: max(81px, 25%);
         text-shadow: 0 2px 5px #16162cba;
     }
@@ -421,24 +388,14 @@ header {
         font-size: 12px;
     }
     #date,
-    #chosen h1,
-    #echo b {
+    #chosen h1 {
         font-size: 19px;
-    }
-    #guide {
-        display: none;
-    }
-    .more {
-        font-size: 14px;
     }
     #timeBar {
         width: min(65vw, 460px);
     }
     .heading {
         width: min(85vw, 450px);
-    }
-    #return {
-        font-size: 13px;
     }
     #moreLights {
         font-size: 12px;
@@ -467,7 +424,7 @@ main::after {
     z-index: 0;
     background: linear-gradient(#060923a8, #0b133532 22%, transparent 40% 72%, #040d29bd 100%);
 }
-header, .heading, .support, #lights, #companion, #moreLights { z-index: 1; }
+header, .heading, .support, #lights, #moreLights { z-index: 1; }
 header, .heading { text-shadow: 0 2px 6px #080d27d6, 0 0 18px #111239ac; }
 .actions { gap: clamp(7px, 1.4vw, 22px); }
 #info {
@@ -503,7 +460,6 @@ header, .heading { text-shadow: 0 2px 6px #080d27d6, 0 0 18px #111239ac; }
     #info { padding: 0 11px; gap: 5px; }
     #info svg { width: 16px; }
     .framed .actions { margin-inline: auto; }
-    .framed .actions:has(#pair[hidden]) { margin-right: 0; }
     body:has(#moreLights:not([hidden])) .actions { margin-right: 0; }
     body:has(#moreLights:not([hidden])) #info svg { display: none; }
 }
