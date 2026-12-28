@@ -3,13 +3,13 @@
  * Product texts and links come from assets/data/apps.js.
  */
 import { deckZoom, DECK_LIMIT, FOLLOW } from './zoom.js?v=20270128';
-import { sightline, waterContact } from './surface.js?v=20270127';
+import { sightline, waterContact, waveElevation } from './surface.js?v=swell1';
 import { skyBird, meteorPath } from './stars.js?v=20270217';
-import { Renderer } from './render.js?v=passage1';
+import { Renderer } from './render.js?v=swell1';
 import { sternWake } from './wake.js?v=20270228';
 import { M, V } from './geom.js';
 import { PALETTES } from './sky.js?v=20270218';
-import { buildWorld, driftJellies, positionParts } from './world.js?v=passage1';
+import { buildWorld, driftJellies, positionParts } from './world.js?v=swell1';
 import { sound } from './sound.js?v=passage1';
 import { chart, voyage, bearing } from './navigation.js?v=look3';
 import { wildlife } from './wildlife.js?v=20270211';
@@ -75,8 +75,8 @@ const cam={eye:[0,5,34],dir:[0,0,-1],up:[0,1,0],fov:1,ox:0,oy:0};
 const portrait = () => innerWidth < innerHeight * .85, wide = () => innerWidth >= 860, dirOf = (y, p) => [Math.sin(y) * Math.cos(p), Math.sin(p), -Math.cos(y) * Math.cos(p)];
 
 const mixPal = (a, b, k) => { const o = {}; for (const n in a) o[n] = Array.isArray(a[n]) ? a[n].map((v, i) => lerp(v, b[n][i], k)) : lerp(a[n], b[n], k); o.L = V.norm(o.L); return o; };
-const WV = [[.03, .105, .62, .62], [-.12, .13, .3, 1.02], [.27, .21, .13, 1.5], [-.35, .42, .075, 2.1], [.62, -.2, .05, 2.3]];
-const waveAt = (x, z) => { const k = Math.exp(-Math.hypot(x - cam.eye[0], z - cam.eye[2]) * .0032); let h = 0; for (const [a, b, c, w] of WV) h += c * Math.sin((x + nav.flow[0]) * a + (z + nav.flow[1]) * b + t * w); return h * pal.sea * k; };
+const waveAt = (x,z) => waveElevation(x+nav.flow[0],z+nav.flow[1],t,
+    pal.sea*Math.exp(-Math.hypot(x-cam.eye[0],z-cam.eye[2])*.0032));
 /** sits a hull on the water */
 const float = (x, z, a, L, w, amt = 1) => { const f = [Math.sin(-a), -Math.cos(-a)], r = [Math.cos(-a), Math.sin(-a)], q = L * .36, b = waveAt(x + f[0] * q, z + f[1] * q), s = waveAt(x - f[0] * q, z - f[1] * q), p = waveAt(x - r[0] * w, z - r[1] * w), o = waveAt(x + r[0] * w, z + r[1] * w); return M.mul(M.mul(M.t(x, (b + s) * .5 * amt, z), M.ry(a)), M.mul(M.rx(Math.atan2(b - s, q * 2) * amt), M.rz(Math.atan2(o - p, w * 2) * amt * .8))); };
 
@@ -1287,6 +1287,9 @@ function draw(){
         wake:harbor||view==='hidden'?null:wake,ripple:ripple?.wave,bird:showBird?bird:null,still,t,elapsed,cam,pal,go:nav.flow,
         vortex:harbor?[6000,6000,1,0]:W.cast.vortex,ships:s,shipSizes:z,
         lights,warm:[(preview??W.port).harbor.span*.49,W.HZ-30,62,n*.9],meteor,shoot:!still&&pal.night>.3?shoot:0,fade:0,fadeC:[1,1,1],dots:1,
+        hull:harbor?null:W.me,
+        bowSpeed:swell?swell.trail*1.8:clamp(boat.speed/3.8,0,1.8),
+        speed:!still&&!harbor&&!photo.view&&state==='free'?boat.speed:0,
         glides:W.glides,spray:swell?swell.trail>.15:view!=='hidden'&&boat.speed>1});
     updateOverlay();
 }

@@ -1,7 +1,24 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {M, V} from '../assets/js/sea/geom.js';
-import {sampleSurface, sightline, waterContact} from '../assets/js/sea/surface.js';
+import {sampleSurface, sightline, waterContact, swellBands, orbitalScale, waveElevation} from '../assets/js/sea/surface.js';
+
+test('hull samples invert the Gerstner mesh displacement under moving water',()=>{
+    const steepness=swellBands.reduce((s,[x,z,a])=>s+Math.hypot(x,z)*a*orbitalScale,0);
+    assert.ok(steepness>0&&steepness<1);
+    for(const strength of [0,.26,.9,1])for(let i=0;i<1000;i++){
+        const u=.184*i,v=-.3377*i,time=.1431*i;
+        let x=u,z=v,y=0;
+        for(const [kx,kz,a,omega] of swellBands){
+            const phase=kx*u+kz*v+omega*time;
+            const radius=orbitalScale*strength*a*Math.cos(phase)/Math.hypot(kx,kz);
+            x+=kx*radius;
+            z+=kz*radius;
+            y+=a*strength*Math.sin(phase);
+        }
+        assert.ok(Math.abs(waveElevation(x,z,time,strength)-y)<.005);
+    }
+});
 
 test('only an uncovered part of the sky can receive a star or moon gesture',()=>{
     const pixel=new Uint8Array([0,0,1,0,128,128,0,0,20,140,2,0]);
@@ -70,4 +87,20 @@ test('one clipped fingertip read yields both a nearby target and the exact backg
     assert.equal(reads,3);
     assert.equal(pick(21,22),0);
     assert.equal(reads,3);
+});
+
+test('the water shutter follows fast travel and leaves still or non-sailing views sharp',async()=>{
+    const {Renderer}=await import('../assets/js/sea/render.js');
+    const vp=M.persp(1,1,.3,4200);
+    const scene={pal:{night:1,L:[0,0,1]},cam:{eye:[0,0,0]},ships:[0,0,1,0],speed:15,hull:{}};
+    const fake={fb:{},white:{},noTrack:new Float32Array(3)};
+    const film=change=>Renderer.prototype.film.call(fake,{...scene,...change},vp,.3,4200);
+    for(const change of [{speed:3.8},{speed:7},{still:true},{hull:null}]){
+        assert.equal(film(change).uTravel,fake.noTrack);
+    }
+    assert.equal(film({hull:null}).uCinema,0);
+    assert.ok(film({}).uTravel[2]>0);
+    assert.ok(film({ships:[0,0,0,-1]}).uTravel[0]>0);
+    assert.ok(film({ships:[0,0,0,1]}).uTravel[0]<0);
+    assert.equal(film({}).uRays,0);
 });

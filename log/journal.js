@@ -24,7 +24,7 @@ function fallback() {
 async function mountOcean() {
     const present=++generation;
     try {
-        const {createOcean}=await import('./ocean.js?v=journal2');
+        const {createOcean}=await import('./ocean.js?v=swell1');
         const next=await createOcean(view,invalidate);
         if (generation!==present || !next) return;
         ocean=next;
