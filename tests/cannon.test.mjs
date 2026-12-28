@@ -1,11 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {cannonDialogue,whirlpoolVoice} from '../assets/js/sea/cannon.js';
+import {readFileSync} from 'node:fs';
+import {cannonDialogue,encounterVoice,islanders} from '../assets/js/sea/cannon.js';
 import {flinch} from '../assets/js/sea/flinch.js';
 import {M} from '../assets/js/sea/geom.js';
 
 test('a shot holds its target across a speaker change and the next turn goes to the neighbour',()=>{
-    const dialogue=cannonDialogue(4);
+    const dialogue=cannonDialogue();
     const line=(time,ball)=>dialogue.line('snobs',time,0,ball);
     const shot={target:dialogue.target(2.41,0)};
     assert.equal(shot.target,0);
@@ -26,7 +27,7 @@ test('a shot holds its target across a speaker change and the next turn goes to 
 });
 
 test('whirlpool replies alternate independently of island shots and end on exit',()=>{
-    const dialogue=cannonDialogue(4);
+    const dialogue=cannonDialogue();
     const line=now=>dialogue.line('root',now,0);
     assert.deepEqual(line(1),{key:'root',i:0});
     dialogue.impact('root',null,1.5);
@@ -66,22 +67,85 @@ test('all four islanders flail around fixed joints and return to idle, including
 
 test('a late audio response cannot start after an exit or interrupt the next line',async t=>{
     let done;
-    const starts=[],stops=[],voice=whirlpoolVoice();
+    const starts=[],stops=[],voice=encounterVoice();
     const ctx={
         decodeAudioData:async data=>data,
         createBufferSource:()=>({connect(){},start(){starts.push(this.buffer);},stop(){stops.push(this.buffer);}})
     };
     const delayed=new Promise(resolve=>{done=resolve;});
     t.mock.method(globalThis,'fetch',async url=>({ok:true,arrayBuffer:()=>url.pathname.endsWith('1.mp3')?delayed:'second'}));
-    const first=voice.play({ctx},0,assert.fail);
-    await voice.play({ctx},1,assert.fail);
+    const first=voice.play({ctx},{key:'root',i:0},assert.fail);
+    await voice.play({ctx},{key:'root',i:1},assert.fail);
     done('first');
     await first;
     assert.deepEqual(starts,['second']);
     voice.stop();
     assert.deepEqual(stops,['second']);
-    const another=voice.play({ctx},0,assert.fail);
+    const another=voice.play({ctx},{key:'root',i:0},assert.fail);
     voice.stop();
     await another;
     assert.deepEqual(starts,['second']);
+});
+
+test('every island turn lasts for its recording and rotates from the hit character',()=>{
+    const dialogue=cannonDialogue();
+    assert.equal(islanders.length,4);
+    const checkRotation=(first,time)=>{
+        for(let turn=0;turn<8;turn++){
+            const i=(first+turn)%4;
+            const end=time+islanders[i].seconds;
+            for(const now of [time+.01,end-.01]){
+                assert.equal(dialogue.line('snobs',now,5).i,i);
+                assert.equal(dialogue.target(now,5),i);
+            }
+            time=end;
+        }
+    };
+    checkRotation(0,5.1);
+    const reply=dialogue.impact('snobs',1,40);
+    assert.equal(dialogue.line('snobs',reply.until+.1,5),null);
+    checkRotation(2,reply.until+.28);
+});
+
+test('each islander uses distinct packaged speech and cry clips with no device voices',async t=>{
+    const requests=[],starts=[],voice=encounterVoice();
+    const ctx={
+        decodeAudioData:async data=>data,
+        createBufferSource:()=>({connect(){},start(){starts.push(this.buffer);},stop(){}})
+    };
+    t.mock.method(globalThis,'fetch',async url=>{
+        const file=url.pathname.split('/').at(-1);
+        requests.push(file);
+        assert.ok(readFileSync(url).length>1000);
+        return {ok:true,arrayBuffer:()=>file};
+    });
+    voice.warm(null,'snobs');
+    assert.deepEqual(requests,[]);
+    voice.warm({ctx},'snobs');
+    voice.warm({ctx},'snobs');
+    const dialogue=cannonDialogue(),expected=[];
+    for(let i=0;i<4;i++){
+        for(const line of [{key:'snobs',i},dialogue.impact('snobs',i,i*5)]){
+            expected.push('island-'+(i+1)+(line.text?'-cry':'-talk')+'.mp3');
+            await voice.play({ctx},line,assert.fail);
+        }
+    }
+    assert.deepEqual(requests,expected);
+    assert.deepEqual(starts,expected);
+});
+
+test('failed clips can load on the next turn and never use a fallback while muted',async t=>{
+    let loads=0,starts=0,misses=0;
+    const voice=encounterVoice(),line={key:'snobs',i:2,text:'으악!'};
+    const ctx={
+        decodeAudioData:async data=>data,
+        createBufferSource:()=>({connect(){},start(){starts++;},stop(){}})
+    };
+    t.mock.method(globalThis,'fetch',async()=>({ok:++loads>1,arrayBuffer:()=>1}));
+    const missed=()=>{misses++;};
+    await voice.play(null,line,missed);
+    assert.equal(loads,0);
+    await voice.play({ctx},line,missed);
+    await voice.play({ctx},line,missed);
+    assert.deepEqual({loads,misses,starts},{loads:2,misses:1,starts:1});
 });

@@ -3,7 +3,22 @@
 export const islandCry='으악!';
 export const rootReplies=['그래 .. 넌 나랑 똑같아','역시 내 아들이야.'];
 
-export function cannonDialogue(count){
+// Leave a short beat after each recording. The same clock drives the
+// speech bubble, the next speaker and the cannon's aim.
+export const islanders=[
+    {text:'적당히 살아 그냥..',seconds:2.4},
+    {text:'지팔자 지가 꼬네 ~',seconds:2.75},
+    {text:'그냥 하라는대로만 살면 탄탄대론데 ..',seconds:3.5},
+    {text:'뭐가 그렇게 하고 싶은게 많아 ..',seconds:3.05}
+].map((actor,i)=>({...actor,talk:'island-'+(i+1)+'-talk',cry:'island-'+(i+1)+'-cry'}));
+const rotation=islanders.reduce((sum,actor)=>sum+actor.seconds,0);
+const clips={
+    snobs:islanders.flatMap(actor=>[actor.talk,actor.cry]),
+    root:rootReplies.map((_,i)=>'root-'+(i+1))
+};
+
+export function cannonDialogue(){
+    const count=islanders.length;
     let answer=null, rootTurn=0;
     const struck=Array(count).fill(-Infinity);
     return {
@@ -23,11 +38,15 @@ export function cannonDialogue(count){
             return answer;
         },
         target(now,start){
-            if(answer?.key==='snobs'){
-                const turns=Math.floor(Math.max(0,now-answer.until-.28)/2.4);
-                return (answer.i+1+turns)%count;
+            const hit=answer?.key==='snobs';
+            const first=hit?(answer.i+1)%count:0;
+            let age=Math.max(0,now-(hit?answer.until+.28:start+.1))%rotation;
+            for(let n=0;n<count;n++){
+                const i=(first+n)%count;
+                if(age<islanders[i].seconds)return i;
+                age-=islanders[i].seconds;
             }
-            return Math.floor(Math.max(0,now-start-.1)/2.4)%count;
+            return first;
         },
         line(key,now,start,ball){
             if(key!=='snobs'&&key!=='root')return null;
@@ -41,16 +60,20 @@ export function cannonDialogue(count){
     };
 }
 
-// Decode only when the vortex is visited with audio enabled. A late load
-// must never speak over another hit or follow the visitor back on deck.
-export function whirlpoolVoice(){
-    const cache=[];
+// Fetch only the cast of the current destination. A late response must
+// never speak over another hit or follow the visitor back on deck.
+export function encounterVoice(){
+    const cache=new Map();
     let pending=0,playing=null;
-    function load(ctx,i){
-        return cache[i]??=fetch(new URL('../../audio/sea/root-'+(i+1)+'.mp3',import.meta.url))
-            .then(r=>{if(!r.ok)throw Error('Voice unavailable');return r.arrayBuffer();})
-            .then(data=>ctx.decodeAudioData(data))
-            .catch(()=>cache[i]=null);
+    function load(ctx,clip){
+        if(!cache.has(clip)){
+            const request=fetch(new URL('../../audio/sea/'+clip+'.mp3',import.meta.url))
+                .then(r=>{if(!r.ok)throw Error('Voice unavailable');return r.arrayBuffer();})
+                .then(data=>ctx.decodeAudioData(data))
+                .catch(()=>{cache.delete(clip);return null;});
+            cache.set(clip,request);
+        }
+        return cache.get(clip);
     }
     function stop(){
         pending++;
@@ -59,16 +82,17 @@ export function whirlpoolVoice(){
     }
     return {
         stop,
-        warm(output){
-            if(output)rootReplies.forEach((_,i)=>load(output.ctx,i));
+        warm(output,key){
+            if(output)clips[key]?.forEach(clip=>load(output.ctx,clip));
         },
-        async play(output,i,fallback){
+        async play(output,line,fallback){
             stop();
-            if(!output)return fallback();
+            if(!output)return;
             const token=pending,{ctx,bus}=output;
-            const buffer=await load(ctx,i);
+            const clip=line.key==='root'?clips.root[line.i]:islanders[line.i][line.text?'cry':'talk'];
+            const buffer=await load(ctx,clip);
             if(token!==pending)return;
-            if(!buffer)return fallback();
+            if(!buffer)return fallback?.();
             const node=ctx.createBufferSource();
             node.buffer=buffer;
             node.connect(bus);
