@@ -1,7 +1,7 @@
 /** The journal is a reverse angle on the same ship and sea as the voyage. */
 import { Builder, M, V } from '../assets/js/sea/geom.js';
-import { Renderer } from '../assets/js/sea/render.js?v=quay1';
-import { buildWorld, positionParts } from '../assets/js/sea/world.js?v=quay1';
+import { Renderer } from '../assets/js/sea/render.js?v=swell1';
+import { buildWorld, positionParts } from '../assets/js/sea/world.js?v=swell1';
 import { PALETTES } from '../assets/js/sea/sky.js';
 
 const { sin, cos, min, max } = Math;

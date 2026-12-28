@@ -5,10 +5,11 @@
  * 2. every frame: sky → sea → cel-shaded things (colour + ink ids) → glowing things
  * 3. ink lines, soft film glow, colour grade
  */
-import { sampleSurface } from './surface.js?v=20270127';
+import { sampleSurface, swellBands, orbitalScale } from './surface.js?v=swell1';
 import { WAKE_SIZE } from './wake.js?v=20270228';
 import { STRIDE, M, V } from './geom.js';
 
+import { radiance, illumination, secondary, shafts, develop } from './atmosphere.js?v=swell1';
 import { starField, STAR_VS, STAR_FS } from './stars.js?v=20270217';
 
 /* ---------- shared GLSL ---------- */
@@ -114,7 +115,7 @@ const FS = `#version 300 es
 precision highp float;
 in vec3 vP; in vec3 vN; in vec2 vU; in vec3 vC; flat in float vE;
 layout(location=0) out vec4 o0; layout(location=1) out vec4 o1;
-${COMMON}${FOG}
+${COMMON}${FOG}${illumination}
 uniform sampler2D uStreet; uniform float uWalk;
 uniform sampler2D uTex; uniform float uHasTex, uPick, uGlow, uFlash, uKeep, uAlpha, uCloth; uniform vec3 uShade, uSun, uInk; uniform vec4 uPL[5]; uniform vec3 uPC[5];
 vec2 octW(vec2 v){ return (1.-abs(v.yx))*vec2(v.x>=0.?1.:-1.,v.y>=0.?1.:-1.); }
@@ -157,6 +158,13 @@ void main(){
     col=base*(vec3(.79,.76,.91)+vec3(.22,.21,.12)*band);
     col+=vec3(.045,.048,.1)*band+vec3(.12,.068,.02)*smoothstep(.87,.99,sheen);
     if(uCloth>2.5) col+=vec3(.21,.036,.014)*band;
+  }
+  if(uOutdoors>.5){
+    vec3 env=probe(reflect(-V,N));
+    vec3 fill=sqrt(env)*(.068+.14*pow(1.-abs(dot(N,V)),3.));
+    col+=fill*(.34+base*.56);
+    float shade=penumbra(vP+N*.046);
+    col*=1.-shade*mix(vec3(.17,.14,.09),vec3(.38,.33,.21),lit);
   }
   // a hard slice of moonlight along the edge that faces the moon
   float rim=pow(1.-max(dot(N,V),0.),2.2)*smoothstep(-.35,.5,dot(-V,uL)); col+=uMoonCol*smoothstep(.34,.4,rim)*.42*(.35+base);
@@ -346,9 +354,27 @@ void main(){
 
 const WAVE = `
 uniform vec2 uGo; uniform float uSea;
-vec3 wave(vec2 p){ // height, slopes
-  vec3 r=vec3(0.); vec4 w[5]; w[0]=vec4(.03,.105,.62,.62); w[1]=vec4(-.12,.13,.3,1.02); w[2]=vec4(.27,.21,.13,1.5); w[3]=vec4(-.35,.42,.075,2.1); w[4]=vec4(.62,-.2,.05,2.3);
-  for(int i=0;i<5;i++){ float a=dot(p,w[i].xy)+uT*w[i].w; r.x+=w[i].z*sin(a); r.yz+=w[i].z*cos(a)*w[i].xy; } return r*uSea;
+const int BANDS=${swellBands.length};
+const vec4 swell[BANDS]=vec4[BANDS](${swellBands.map(w=>'vec4('+w.join(',')+')').join(',')});
+const float orbit=${orbitalScale};
+// Droplets invert the horizontal motion before querying a fixed position.
+vec3 wave(vec2 p){
+  float k=uSea*exp(-length(p-uGo-uEye.xz)*.0032);
+  vec2 uv=p;
+  for(int iter=0;iter<2;iter++){
+    vec2 xz=vec2(0.);
+    for(int i=0;i<BANDS;i++){
+      vec4 w=swell[i];
+      xz+=normalize(w.xy)*(w.z*cos(dot(uv,w.xy)+uT*w.w));
+    }
+    uv=p-k*orbit*xz;
+  }
+  float h=0.;
+  for(int i=0;i<BANDS;i++){
+    vec4 w=swell[i];
+    h+=w.z*sin(dot(uv,w.xy)+uT*w.w);
+  }
+  return vec3(h*uSea,0.,0.);
 }`;
 const SEAV = `#version 300 es
 layout(location=0) in vec2 aP; uniform mat4 uVP; uniform vec3 uEye; uniform float uT; uniform vec4 uVort; ${WAVE}
@@ -357,12 +383,26 @@ uniform vec4 uShip[3];
 uniform vec2 uBreaker;
 void main(){
   vec2 p=aP+uEye.xz;
-  float d=length(aP), k=exp(-d*.0032);
-  vW=wave(p+uGo);
+  float d=length(aP), k=uSea*exp(-d*.0032);
   float vr=clamp(1.-length(p-uVort.xy)/uVort.z,0.,1.);
   k*=1.-smoothstep(0.,.2,vr);
-  vP=vec3(p.x,vW.x*k-uVort.w*pow(vr,1.7),p.y);
-  vW*=k;
+  // Orbital displacement sharpens ridges and opens up the troughs. Convert
+  // parametric slopes to world slopes with the horizontal Jacobian.
+  vec2 shift=vec2(0.), slope=vec2(0.);
+  float y=0.;
+  vec3 J=vec3(1.,0.,1.);
+  for(int i=0;i<BANDS;i++){
+    vec4 w=swell[i];
+    float phase=dot(p+uGo,w.xy)+uT*w.w;
+    float lift=k*w.z*sin(phase), run=k*w.z*cos(phase);
+    vec2 dir=normalize(w.xy);
+    y+=lift; shift+=orbit*run*dir;
+    slope+=run*w.xy;
+    J-=orbit*lift*dir.xxy*w.xyy;
+  }
+  p+=shift;
+  vW=vec3(y,(slope*J.zx-slope.yx*J.y)/max(.25,J.x*J.z-J.y*J.y));
+  vP=vec3(p.x,y-uVort.w*pow(vr,1.7),p.y);
   if(uBreaker.x>0.){
     vec2 rel=p-uShip[0].xy, forward=-uShip[0].wz;
     float across=dot(rel,vec2(-forward.y,forward.x));
@@ -375,25 +415,57 @@ void main(){
 }`;
 const SEAF = `#version 300 es
 precision highp float; in vec3 vP; in vec3 vW; layout(location=0) out vec4 o0; layout(location=1) out vec4 o1;
-${COMMON}${FOG}${WEATHER}
+${COMMON}${FOG}${WEATHER}${illumination}
+uniform sampler2D uMirrorMap;
+uniform vec2 uPixel;
+uniform mat4 uVP;
 uniform vec2 uBreaker;
 uniform float uBio,uPodActive;
 uniform vec4 uPod[3];
 uniform vec2 uGo; uniform vec3 uSeaA, uSeaB, uSeaC; uniform vec4 uShip[3]; uniform vec4 uShipS[3]; uniform float uMoonR; uniform vec4 uWarm, uVort, uRipple;
-uniform sampler2D uTrail; uniform vec3 uWake;
+uniform sampler2D uTrail, uCapillary; uniform vec3 uWake;
 void main(){
   vec2 q=vP.xz+uGo; vec3 D=vP-uEye; float dist=length(D); vec3 V=-D/dist; float near=exp(-dist*.02), midd=exp(-dist*.006);
-  vec2 e=vec2(.004,0.); vec2 a=q*.021+vec2(uT*.006,uT*.011), b=q*.063+vec2(-uT*.013,uT*.009);
-  float A=texture(uNoise,a).r, B=texture(uNoise,b).a; vec2 g=vec2(texture(uNoise,a+e.xy).r-A,texture(uNoise,a+e.yx).r-A)*13.*midd+vec2(texture(uNoise,b+e.xy).a-B,texture(uNoise,b+e.yx).a-B)*9.*near;
-  vec3 N=normalize(vec3(-vW.y*1.6-g.x*.32,1.,-vW.z*1.6-g.y*.32));
+  vec2 a=q*.021+vec2(uT*.006,uT*.011), b=q*.063+vec2(-uT*.013,uT*.009);
+  float A=texture(uNoise,a).r, B=texture(uNoise,b).a;
+  // Two wind directions, each mapped back into world space. The normal
+  // map's mip chain averages distant capillaries instead of sparkling.
+  mat2 wind=mat2(.8,.6,-.6,.8);
+  vec2 swellN=texture(uCapillary,a*vec2(.76,1.25)).rg*2.-1.;
+  vec2 chopN=texture(uCapillary,wind*b+vec2(A,B)*.045).rg*2.-1.;
+  vec2 g=swellN*midd*.74+transpose(wind)*chopN*near*.46;
+  vec3 N=normalize(vec3(-vW.y*1.42+g.x*.32,1.,-vW.z*1.42+g.y*.32));
   float fr=pow(1.-max(dot(N,V),0.),4.); fr=mix(fr,floor(fr*6.+.5)/6.,.55); fr=.06+.94*fr;
   vec3 R=reflect(-V,N); R.y=abs(R.y)+.015; R=normalize(R); vec3 sky=cloudbreak(R,skyGrad(R),1.8); vec4 cl=cloudAt(R,2.); sky=mix(sky,cl.rgb,cl.a*.75);
   if(uSkyEvent.x>0.)sky+=aurora(R)*uSkyEvent.x*.87;
   float up=vW.x+A*.7-.35; vec3 body=mix(uSeaA,uSeaB,smoothstep(-.25,-.1,up)*.6+smoothstep(.18,.3,up)*.4); body=mix(body,uSeaC,smoothstep(.5,.62,up)*.55*near);
   vec3 c=mix(body,sky,clamp(fr,0.,.92));
+  float blocked=0.;
+  if(uOutdoors>.5){
+    // Mirrored geometry and its exact waterline share the main projection.
+    // Distort it in screen space using the camera-relative wave slopes.
+    vec2 pixel=gl_FragCoord.xy*uPixel;
+    vec2 slope=(uVP*vec4(N.x,0.,N.z,0.)).xy;
+    vec2 deviation=vec2(slope.x*.065,(N.x+N.z)*.074+vW.x*.004);
+    vec4 mirror=texture(uMirrorMap,clamp(pixel+deviation,.001,.999));
+    vec3 env=probe(R);
+    c=mix(c,sqrt(env),.115*fr);
+    blocked=penumbra(vP);
+    float weight=(.24+.56*fr)*(1.-smoothstep(500.,1660.,dist));
+    c=c*(1.-mirror.a*weight)+mirror.rgb*weight;
+    blocked=max(blocked*.76,mirror.a*.63);
+  }
   // the moon road, cut into hard flakes
   // Chord distances approximate small angles without two inverse cosines.
   vec2 hx=normalize(D.xz+1.e-5), lx=normalize(uL.xz);
+  // Thin backlit crests transmit more light than deep troughs. Approximate
+  // the optical path across the crest and absorb red faster than blue.
+  float thin=smoothstep(.05,.82,vW.x+.29*(A-.5));
+  float forwardScatter=pow(max(0.,dot(hx,lx)),3.);
+  float rim=smoothstep(-.02,.2,dot(vW.yz,lx)-dot(g,lx)*.12);
+  float path=(1.-thin)*1.4+.48+.46*max(0.,dot(N,V));
+  vec3 transmission=uMoonCol*exp(-vec3(2.6,.4,.55)*path);
+  c+=transmission*thin*midd*(.11+.48*forwardScatter)*(.38+.62*rim);
   float width=.13+.1*near;
   float col=exp(-dot(hx-lx,hx-lx)/(width*width));
   float fl=texture(uNoise,q*vec2(.05,.12)+vec2(0.,uT*.02)).a*.6
@@ -403,7 +475,8 @@ void main(){
   float ripple=fl*.57+chips*.43+vW.z*.18;
   float road=col*(.26+.74*smoothstep(.46,.65,ripple+.06*col-.08*near));
   float gl=(1.-smoothstep(.6,1.5,length(R-uL)/uMoonR))*midd;
-  float spark=max(road,gl*.8);
+  float spark=max(road,gl*.8)*(1.-blocked);
+  c*=1.-blocked*vec3(.29,.22,.14);
   float glint=smoothstep(.67,.82,ripple)*midd;
   vec3 gold=mix(uMoonCol,vec3(1.,.58,.34),.32*(1.-smoothstep(1.,1.2,uNight)));
   c=mix(c,gold,spark*.8);
@@ -441,7 +514,12 @@ void main(){
   }
   // foam: thin drawn lines on the crests, thick lace behind the ships
   float w1=texture(uNoise,q*.034+g*.02).g, w2=texture(uNoise,q*.11-g*.02).g; float crest=smoothstep(.34,.75,vW.x+A*.35-.1);
-  float lace=smoothstep(.1,.055,w1)*crest*midd+smoothstep(.085,.05,w2)*smoothstep(.55,.9,vW.x+A*.3)*near;
+  float lace=(1.-smoothstep(.055,.1,w1))*crest*midd+(1.-smoothstep(.05,.085,w2))*smoothstep(.55,.9,vW.x+A*.3)*near;
+  // Break only on the steep, windward face. The fine bubbles are nested
+  // inside the longer strands so the whitecaps don't form a uniform grid.
+  float curlEdge=thin*smoothstep(.06,.24,length(vW.yz))*(.35+.65*A);
+  float cells=1.-smoothstep(.08,.28,w1+.08*(B-.5));
+  lace+=curlEdge*midd*cells*(.35+.9*smoothstep(.29,.69,chips));
   float wake=0., trail=0., gild=0., shadow=0., churn=0.;
   for(int i=0;i<3;i++){
     // A landscape photo hides the hull, its shadow and its lanterns together.
@@ -460,8 +538,14 @@ void main(){
       shadow=(1.-smoothstep(.6,1.25,abs(waterX)/(L.x+.095*z)))*smoothstep(-4.,2.,aft)*exp(-max(0.,aft)*.045);
       float window=1.-smoothstep(1.,3.,abs(waterX));
       gild=(window*.7+.6*(1.-smoothstep(.1,1.2,abs(abs(waterX)-2.5))))*smoothstep(.33,.6,chips+.8*vW.z)*shadow;
-      float line=abs(x-arm-1.8*n+.32*sin(z*1.6+uT*3.4));
-      trail=fade*(1.-smoothstep(.05,.45+z*.03,line));
+      // The pressure ridge spreads fastest at the bow, then peels into a
+      // pair of curling, interrupted crests as it moves away from the beam.
+      float bend=1.65*(1.-exp(-max(0.,z)*.19))*exp(-max(0.,z)*.043);
+      float rudderWave=sin(.87*z-uT*3.85+1.8*n+sign(s.x));
+      float line=x-arm-bend-1.85*n-.46*rudderWave;
+      trail=fade*(1.-smoothstep(.05,.47+z*.027,abs(line)));
+      trail+=fade*(1.-smoothstep(.04,.53,abs(line-1.45-.035*z)))*smoothstep(.2,.87,rudderWave)*.82;
+      v*=.51;
       float swell=sin(.97*z-.53*x-uT*4.+n*4.);
       churn=(1.-smoothstep(.48,1.,x/(L.x+.15*z)))*smoothstep(-2.,5.,aft)*exp(-max(0.,aft)*.035);
       trail+=churn*smoothstep(.3,.95,swell)*(.35+chips);
@@ -495,10 +579,11 @@ void main(){
       float track=textureLod(uTrail,uv+.5,0.).r;
       float flakes=smoothstep(.39,.68,ripple+.11*(B-.5));
       float flecks=1.-smoothstep(.07,.28,web);
-      float broken=track*(.23+.7*flakes);
+      float bubbles=smoothstep(.14,.28,track)*(1.-smoothstep(.025,.15,w2))*cells;
+      float broken=track*(.23+.7*flakes)+bubbles*.17;
       churn=max(churn,broken);
       trail=max(trail,broken*(.48+.45*flecks));
-      wake=max(wake,track*flecks*(.46+.54*flakes));
+      wake=max(wake,track*flecks*(.46+.54*flakes)+bubbles*.4);
       float glimmer=track*smoothstep(.64,.81,chips)*flecks;
       c+=glimmer*mix(vec3(1.,.95,.82),vec3(.47,1.,.97),min(1.,uNight));
     }
@@ -639,13 +724,30 @@ precision highp float; in vec2 v; flat in vec4 vB; out vec4 o; uniform sampler2D
 void main(){ vec2 q=v*1.25; float n=texture(uNoise,v*.21+vB.w).r+.5*texture(uNoise,v*.55+vB.w*3.).a-.72; float r=dot(q,q)+n*.8; if(r>1.) discard; vec2 m=q+(vec2(texture(uNoise,v*.3+vB.w+.1).a,texture(uNoise,v*.3-vB.w).a)-.5)*.35; m/=max(1.,length(m)); float z=sqrt(max(0.,1.-min(r,1.)));
   vec3 N=normalize(mix(vec3(m,z),vec3(vB.xy,.45),.6)); gl_FragDepth=clamp(.5+vB.z-z*.02,0.,1.); o=vec4(N.xy*.5+.5,0.,1.); }`;
 const NOISEF = `#version 300 es
-precision highp float; in vec2 v; out vec4 o;
+precision highp float; in vec2 v;
+layout(location=0) out vec4 o;
+layout(location=1) out vec4 capillary;
 float h(vec2 p,float n){ p=mod(p,n); p=fract(p*vec2(.1031,.1030)+.11); p+=dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x*17.); }
 vec2 h2(vec2 p,float n){ return vec2(h(p,n),h(p+37.,n+0.)); }
 float vn(vec2 p,float n){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i,n),h(i+vec2(1,0),n),f.x),mix(h(i+vec2(0,1),n),h(i+1.,n),f.x),f.y); }
 float fb(vec2 p,float n){ float s=0.,a=.5; for(int i=0;i<5;i++){ s+=a*vn(p*n,n); n*=2.; a*=.5; } return s; }
 float wo(vec2 p,float n){ p*=n; vec2 i=floor(p),f=fract(p); float a=9.,b=9.; for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){ vec2 g=vec2(x,y); float d=length(g+h2(i+g,n)-f); if(d<a){b=a;a=d;}else if(d<b)b=d; } return b-a; }
-void main(){ vec2 w=vec2(fb(v+.2,6.),fb(v+.7,6.))*.09; o=vec4(fb(v,5.),wo(v+w,11.),vn(v*64.,64.),fb(v+.37,13.)); }`;
+// Periodic cubic value-noise derivatives. Bake once alongside the existing
+// noise tile, replacing four texture reads per water pixel per frame.
+vec2 slope(vec2 p,float n){
+  vec2 i=floor(p*n),f=fract(p*n);
+  vec2 t=f*f*(3.-2.*f);
+  float a=h(i,n),b=h(i+vec2(1,0),n),c=h(i+vec2(0,1),n),d=h(i+1.,n);
+  return 6.*f*(1.-f)*vec2(mix(b-a,d-c,t.y),mix(c-a,d-b,t.x));
+}
+void main(){
+  vec2 w=vec2(fb(v+.2,6.),fb(v+.7,6.))*.09;
+  o=vec4(fb(v,5.),wo(v+w,11.),vn(v*64.,64.),fb(v+.37,13.));
+  vec2 uv=v+w*.23;
+  vec2 s=slope(uv,13.)+.72*slope(uv+.19,31.)+.48*slope(uv+.42,67.)+.31*slope(uv,139.);
+  vec3 n=normalize(vec3(-s*vec2(.47,.82),1.));
+  capillary=vec4(n*.5+.5,1.);
+}`;
 
 /* glowing motes and petals */
 const DOTV = `#version 300 es
@@ -666,9 +768,11 @@ uniform vec2 uBreaker;
 uniform vec4 uSpout;
 uniform vec3 uEye;
 uniform float uT, uPx;
-out float vFade, vRoll;
+uniform float uBowSpeed;
+out float vFade, vRoll, vStretch;
 ${WAVE}
 void main(){
+  vStretch=1.55;
   if(uBreaker.x>0.||uSpout.w>0.){
     // One extra pass over the spray seeds when a crest or whale breaches.
     float age=fract(aA.y+uT*(.91+.45*aA.z));
@@ -696,30 +800,38 @@ void main(){
   }
   float side=aA.x<.5?-1.:1.;
   float stern=step(.64,aA.z);
-  float speed=mix(2.6,5.4,aA.w);
-  float age=fract(aA.y+uT*(.84+.63*aA.x)), t=age*speed*.204;
-  float emit=mix(-11.+aA.z*17.,10.+(aA.z-.64)*9.,stern);
-  float beam=mix(1.42+.23*(emit+11.),2.72,stern);
-  float flare=mix(2.48,.85,stern)*(1.2+.62*sin(2.1*uT+side+emit*.27));
-  float x=beam+flare*t+(aA.x-.5)*.65, z=emit+t*8.5;
+  // Keep each seed's phase fixed even while changing throttle.
+  float drive=clamp(uBowSpeed,0.,1.8);
+  float speed=mix(3.1,8.3,aA.w)*(.72+.28*drive)*(1.-stern*.33);
+  float age=fract(aA.y+uT*(.84+.63*aA.x)), t=age*(2./9.81)*speed;
+  float emit=mix(-12.5+aA.z*9.,10.+(aA.z-.64)*9.,stern);
+  float beam=mix(1.42+.28*(emit+12.),2.72,stern);
+  float flare=mix(3.45,1.7,stern)*(1.2+.58*sin(2.1*(uT-t)+side+emit*.27));
+  float x=beam+flare*t*(.89+.11*drive)+(aA.x-.5)*.65, z=emit+t*(2.4+1.65*drive);
   vec2 q=mat2(uHull.z,-uHull.w,uHull.w,uHull.z)*vec2(x*side,z)+uHull.xy;
-  vec3 surf=wave(q+uGo);
-  vec3 pos=vec3(q.x,surf.x*.91+.18+t*(speed-4.9*t),q.y);
+  float surf=wave(q+uGo).x*exp(-distance(q,uEye.xz)*.0032);
+  vec3 pos=vec3(q.x,surf+.18+t*(speed-4.905*t),q.y);
   vec4 clip=uVP*vec4(pos,1.);
   gl_Position=clip;
-  gl_PointSize=clamp(uPx*(.022+.06*fract(aA.y*59.))*(1.15-.53*age)/max(.2,clip.w),1.,21.);
-  vFade=smoothstep(.0,.09,age)*(1.-smoothstep(.42,1.,age))*(1.-smoothstep(65.,152.,distance(pos,uEye)));
-  vRoll=side*(.2+aA.w*1.2);
+  float vertical=speed-9.81*t;
+  vStretch=1.15+.15*abs(vertical);
+  float size=(.021+.059*fract(aA.y*59.))*(1.25-.55*age)*(.73+.27*drive);
+  gl_PointSize=clamp(1.+uPx*size/max(.2,clip.w),1.,15.);
+  float mist=smoothstep(.03,.14,age)*(1.-smoothstep(.5,1.,age));
+  vFade=mist*(1.-smoothstep(65.,152.,distance(pos,uEye)))*min(1.,drive);
+  vRoll=-side*atan(flare,vertical);
 }`;
 const SPRAYF = `#version 300 es
 precision highp float;
-in float vFade,vRoll;
+uniform vec3 uMoonCol;
+in float vFade,vRoll,vStretch;
 out vec4 o;
 void main(){
   vec2 p=gl_PointCoord*2.-1.;float c=cos(vRoll),s=sin(vRoll);
   p=mat2(c,-s,s,c)*p;
-  float r=length(p*vec2(1.6,1.));
-  o=vec4(mix(vec3(1.),vec3(.32,.91,1.),smoothstep(.35,.88,r)),vFade*(1.-smoothstep(.4,1.,r)));
+  float r=length(p*vec2(vStretch,1.));
+  vec3 tint=mix(uMoonCol,vec3(.46,.91,1.),smoothstep(-.5,.85,p.y));
+  o=vec4(tint+vec3(.25)*(1.-smoothstep(.05,.55,r)),vFade*(1.-smoothstep(.35,1.,r)));
 }`;
 
 // Reuse the mote seeds for droplets. Sample the same trajectory as the
@@ -811,6 +923,7 @@ float rain(vec2 p,float scale,float speed){
   float x=abs(q.x-.1-.8*k);
   return smoothstep(.65,.96,k)*(1.-smoothstep(.003,.063,x))*(1.-smoothstep(.0,.23,abs(q.y-.26-.35*h)));
 }
+${develop}
 vec3 L=vec3(.299,.587,.114);
 void main(){
   vec3 m=texture(uC,v).rgb, a=texture(uC,v+uPx*vec2(-1,-1)).rgb,b=texture(uC,v+uPx*vec2(1,-1)).rgb,c=texture(uC,v+uPx*vec2(-1,1)).rgb,d=texture(uC,v+uPx*vec2(1,1)).rgb;
@@ -820,6 +933,7 @@ void main(){
     vec2 dr=vec2(-((la+lb)-(lc+ld)),(la+lc)-(lb+ld)); float rd=max((la+lb+lc+ld)*.03,.008); dr=clamp(dr/(min(abs(dr.x),abs(dr.y))+rd),-6.,6.)*uPx;
     vec3 A=.5*(texture(uC,v+dr*(-.1667)).rgb+texture(uC,v+dr*.1667).rgb), Bb=A*.5+.25*(texture(uC,v-dr*.5).rgb+texture(uC,v+dr*.5).rgb); float lB=dot(Bb,L); x=(lB<mn||lB>mx)?A:Bb;
   }
+  x=expose(x,v);
   vec3 bl=texture(uB0,v).rgb*.5+texture(uB1,v).rgb*.6+texture(uB2,v).rgb*.75; x=1.-(1.-clamp(x,0.,1.))*(1.-clamp(bl*.62,0.,1.));
   float l=dot(x,L); x=mix(vec3(l),x,1.1); x=mix(x,x*x*(3.-2.*x),.34); x+=uTopG*.03*(1.-l);
   if(uRain>0.){
@@ -906,6 +1020,9 @@ export class Renderer {
         const sh = (t, s) => { const o = g.createShader(t); g.shaderSource(o, s); g.compileShader(o); return o; };
         const prog = (vs, fs) => { const p = g.createProgram(), a = sh(g.VERTEX_SHADER, vs), b = sh(g.FRAGMENT_SHADER, fs); g.attachShader(p, a); g.attachShader(p, b); g.linkProgram(p); return { p, a, b, u: {} }; };
         this.P = { stars: prog(STAR_VS, STAR_FS), solid: prog(VS, FS), sky: prog(TRI, SKY), sea: prog(SEAV, SEAF), puff: prog(PUFFV, PUFFF), noise: prog(TRI, NOISEF), dot: prog(DOTV, DOTF), spray: prog(SPRAYV, SPRAYF), glide: prog(GLIDEV, GLIDEF), ink: prog(TRI, INKF), down: prog(TRI, DOWNF), blur: prog(TRI, BLURF), end: prog(TRI, ENDF) };
+        this.P.dome=prog(TRI,'#version 300 es\nprecision highp float;\n'+COMMON+radiance);
+        this.P.secondary=prog(VS,secondary);
+        this.P.shafts=prog(TRI,shafts);
         if(parallel)this.ready=this.waitForPrograms(parallel).then(()=>this.setup(dots));
         else this.setup(dots);
     }
@@ -958,6 +1075,7 @@ export class Renderer {
         this.u(this.P.down,'uFirst');
         for (const name of ['uM', 'uSway', 'uWave', 'uHasTex', 'uPick', 'uGlow', 'uFlash', 'uKeep', 'uAlpha', 'uCloth']) {
             this.u(this.P.solid, name);
+            this.u(this.P.secondary, name);
         }
     }
     u(p, n) { return n in p.u ? p.u[n] : (p.u[n] = this.g.getUniformLocation(p.p, n)); }
@@ -991,7 +1109,16 @@ export class Renderer {
     }
     full() { this.g.bindVertexArray(this.empty); this.g.drawArrays(this.g.TRIANGLES, 0, 3); }
     makeNoise() {
-        const g = this.g, n = 512; this.noise = this.tex(n, n, 0, { mip: true, wrap: true }); const f = this.target([this.noise]); g.viewport(0, 0, n, n); g.disable(g.DEPTH_TEST); this.use('noise'); this.full(); g.deleteFramebuffer(f); g.bindTexture(g.TEXTURE_2D, this.noise); g.generateMipmap(g.TEXTURE_2D);
+        const g=this.g, n=512;
+        this.noise=this.tex(n,n,0,{mip:true,wrap:true});
+        this.capillary=this.tex(n,n,0,{mip:true,wrap:true});
+        const tiles=[this.noise,this.capillary], f=this.target(tiles);
+        g.viewport(0,0,n,n); g.disable(g.DEPTH_TEST);
+        this.use('noise'); this.full(); g.deleteFramebuffer(f);
+        for(const tile of tiles){
+            g.bindTexture(g.TEXTURE_2D,tile);
+            g.generateMipmap(g.TEXTURE_2D);
+        }
     }
     makeClouds() {
         const g = this.g, W = this.small ? 2048 : 4096, H = this.small ? 640 : 1280; let s = 5; const R = () => (s = s * 16807 % 2147483647) / 2147483647, rr = (a, b) => a + R() * (b - a), out = [];
@@ -1164,8 +1291,8 @@ export class Renderer {
     }
     // Maintain draw order and pick IDs. Reuse uniforms only within one pass,
     // since animated parts may have changed since the previous frame.
-    drawPart(q, last) {
-        const g = this.g, u = this.P.solid.u;
+    drawPart(q, last, u = this.P.solid.u) {
+        const g = this.g;
         g.uniformMatrix4fv(u.uM, false, q.m);
         if (!last || q.sway !== last.sway) g.uniform4fv(u.uSway, q.sway || this.noWave);
         if (!last || q.wave !== last.wave) g.uniform4fv(u.uWave, q.wave || this.noWave);
@@ -1180,6 +1307,99 @@ export class Renderer {
         g.bindVertexArray(q.g.vao);
         if(q.g.type)g.drawElements(g.TRIANGLES,q.g.n,q.g.type,0);
         else g.drawArrays(g.TRIANGLES,0,q.g.n);
+    }
+    // Lazy, reusable, offscreen targets. Nothing here shares the ID/depth
+    // pair used by picking, and no colour buffer needs CPU readback.
+    layer(name,w,h,depth=false){
+        let f=this.fb[name];
+        if(!f){
+            const color=this.tex(w,h,0,{wrap:name==='dome'?'x':false});
+            const z=depth?this.tex(w,h,'depth',{linear:false}):null;
+            f=this.fb[name]={color,z,w,h,frame:this.target([color],z)};
+        }else if(f.w!==w||f.h!==h){
+            this.storage(f.color,w,h);
+            if(f.z)this.storage(f.z,w,h,true);
+            f.w=w; f.h=h;
+        }
+        this.g.bindFramebuffer(this.g.FRAMEBUFFER,f.frame);
+        this.g.viewport(0,0,w,h);
+        return f;
+    }
+    sunlight(S,sky,vp,marine){
+        const g=this.g, {pal,cam,hull}=S;
+        const white=this.white.t;
+        const light={uOutdoors:0,uShadowStep:[0,0],uDome:{tex:white},uShadeMap:{tex:white}};
+        if(!hull)return light;
+        light.uOutdoors=1;
+        // Refresh on a new sun angle / palette or after a small interval.
+        // Use encoded HDR skylight even on integrated mobile GPUs.
+        const old=this.probe;
+        if(!old||Math.abs(old.t-S.t)>.18||Math.abs(old.n-pal.night)>.012||
+            V.dot(old.L,pal.L)<.99998||old.storm!==this.storm){
+            this.layer('dome',512,128);
+            g.disable(g.DEPTH_TEST);
+            this.use('dome',{...sky,uMoonR:pal.moonR,uMarine:marine});
+            this.full();
+            this.probe={t:S.t,n:pal.night,L:pal.L,storm:this.storm};
+        }
+        light.uDome.tex=this.fb.dome.color;
+        g.enable(g.DEPTH_TEST);g.depthFunc(g.LEQUAL);g.depthMask(true);
+        g.clearColor(0,0,0,0);g.clearDepth(1);
+        const cheap=this.small||this.scale<.8;
+        const pass=(matrix,mirror)=>{
+            g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT);
+            const p=this.use('secondary',{uTex:{tex:white},uVP:matrix,uT:S.t,
+                uWind:S.still?0:S.t,uMirror:mirror?1:0,uShade:pal.shade,uSun:pal.sun,uL:pal.L,uHorF:pal.horF});
+            clipPlanes(matrix,this.planes);
+            let last=null;
+            for(const q of this.parts){
+                if(q.hide||q.alpha)continue;
+                if(mirror){
+                    if(!q.reflect && q.key!=='frog' && q.key!=='yusulga' && q.key!=='giant' &&
+                        q.key!=='snobs' && !(q.on===hull&&q.key==='me'))continue;
+                }else if(q.on!==hull)continue;
+                if(outside(this.planes,q))continue;
+                this.drawPart(q,last,p.u);
+                last=q;
+            }
+        };
+        const centre=[S.ships[0],4,S.ships[1]];
+        if(S.shipSizes[0]>0&&V.len(V.sub(cam.eye,centre))<205){
+            const size=cheap?320:512;
+            const depth=this.layer('shade',size,size,true);
+            const view=M.look(V.add(centre,V.mul(pal.L,51)),centre);
+            light.uShadowVP=M.mul(M.ortho(21,1,101),view);
+            light.uShadowStep=[1/size,1/size];
+            light.uShadeMap.tex=depth.z;
+            pass(light.uShadowVP,false);
+        }
+        const scale=Math.min(.48,(cheap?400:720)/Math.max(this.w,this.h));
+        this.layer('mirror',Math.max(2,Math.round(this.w*scale)),Math.max(2,Math.round(this.h*scale)),true);
+        pass(M.mul(vp,M.s(1,-1,1)),true);
+        return light;
+    }
+    film(S,vp,near,far){
+        const {pal}=S;
+        const film={uCinema:S.hull?1:0,uHour:pal.night,uZ:[near,far],
+            uDepth:{tex:this.fb.dep},uIds:{tex:this.fb.id},uShafts:{tex:this.white.t},
+            uRays:0,uTint:pal.moon,uTravel:this.noTrack};
+        if(!S.hull)return film;
+        const sun=M.pt(vp,V.add(S.cam.eye,V.mul(pal.L,2000)));
+        const edge=Math.max(Math.abs(sun[0]),Math.abs(sun[1]));
+        if(sun[3]>0&&edge<1.14){
+            const f=this.layer('shafts',Math.max(2,this.w>>2),Math.max(2,this.h>>2));
+            this.use('shafts',{uSource:[sun[0]*.5+.5,sun[1]*.5+.5],uAspect:[this.w/this.h,1],
+                uScene:{tex:this.fb.col},uDepth:{tex:this.fb.dep}});
+            this.full();
+            film.uShafts.tex=f.color;
+            film.uRays=Math.min(1,(1.14-edge)*5)*(.39-.16*Math.max(0,pal.night-1)*5);
+        }
+        if(!S.still&&S.speed>7){
+            const shutter=Math.min(1.8,(S.speed-7)*.118);
+            const x=-S.ships[3]*shutter,z=-S.ships[2]*shutter;
+            film.uTravel=[vp[0]*x+vp[8]*z,vp[1]*x+vp[9]*z,vp[3]*x+vp[11]*z];
+        }
+        return film;
     }
     bloom(w,h){
         const g=this.g,{down,blur}=this.P;
@@ -1231,9 +1451,11 @@ export class Renderer {
             this.painted=track.painted;
         }
         const N = { tex: this.noise }, C = { tex: this.cloud }, sky = { uCloud: C, uNoise: N, uStorm: {tex:this.storm.t}, uStormMix:stormMix, uTop: pal.top, uMid: pal.mid, uLow: pal.low, uHorF: pal.horF, uHorB: pal.horB, uMoonCol: pal.moon, uL: pal.L, uT: S.t, uNight: pal.night, uEye: cam.eye, uGiant:S.giant, uFogK: pal.fog };
-        g.disable(g.BLEND); g.disable(g.CULL_FACE); g.enable(g.DEPTH_TEST); g.depthFunc(g.LEQUAL); g.depthMask(true); g.bindFramebuffer(g.FRAMEBUFFER, this.fb.F); g.viewport(0, 0, w, h); g.clearDepth(1); g.clear(g.DEPTH_BUFFER_BIT);
+        g.disable(g.BLEND); g.disable(g.CULL_FACE);
+        const lighting=this.sunlight(S,sky,VP,marine);
+        g.enable(g.DEPTH_TEST); g.depthFunc(g.LEQUAL); g.depthMask(true); g.bindFramebuffer(g.FRAMEBUFFER, this.fb.F); g.viewport(0, 0, w, h); g.clearDepth(1); g.clear(g.DEPTH_BUFFER_BIT);
         // things
-        const p = this.use('solid', { ...sky, uWind: S.still ? 0 : S.t, uTex: { tex: this.white.t }, uWalk:S.indoor?2:S.walk?1:0, uStreet:{tex:S.street?.t || this.white.t}, uVP: VP, uShade: pal.shade, uSun: pal.sun, uInk: pal.ink, uAlpha: 1 });
+        const p = this.use('solid', { ...sky, uWind: S.still ? 0 : S.t, uTex: { tex: this.white.t }, uWalk:S.indoor?2:S.walk?1:0, uStreet:{tex:S.street?.t || this.white.t}, ...lighting, uVP: VP, uShade: pal.shade, uSun: pal.sun, uInk: pal.ink, uAlpha: 1 });
         const pl = this.lightPositions, pc = this.lightColors;
         pl.fill(0);
         pc.fill(0);
@@ -1263,7 +1485,9 @@ export class Renderer {
         if(S.port)sky.uL=V.norm(S.walk?[-.46,.29,.86]:[-.36,.17,.92]);
         // sea, then the sky behind everything
         const sp = this.use('sea', {
-            ...sky, ...weather, uBio:ev?.bio || 0, uBreaker:breaker, uPodActive:pod?1:0,
+            ...sky, ...weather, ...lighting, uCapillary:{tex:this.capillary},
+            uPixel:[1/w,1/h], uMirrorMap:{tex:this.fb.mirror?.color||this.white.t},
+            uBio:ev?.bio || 0, uBreaker:breaker, uPodActive:pod?1:0,
             uVP:VP, uGo:S.go, uSea:pal.sea, uSeaA:pal.seaA, uSeaB:pal.seaB, uSeaC:pal.seaC,
             uRipple:S.ripple||this.noWave, uWake:track?.offset||this.noTrack, uTrail:{tex:this.trail},
             uMoonR:pal.moonR, uWarm:S.warm, uVort:S.vortex || [0,0,1,0]
@@ -1311,7 +1535,7 @@ export class Renderer {
         const spray=S.spray!==false && Math.hypot(cam.eye[0]-S.ships[0],cam.eye[2]-S.ships[1]) < 156;
         if (!S.still && (spray||breaker[0]>0||pod)) {
             const drops=this.use('spray', {uVP:VP,uEye:cam.eye,uT:S.t,uPx:h/Math.tan(cam.fov/2),
-                uGo:S.go,uSea:pal.sea,uHull:S.ships.slice(0,4),uBreaker:[0,0],uSpout:this.noWave});
+                uGo:S.go,uSea:pal.sea,uHull:S.ships.slice(0,4),uBowSpeed:S.bowSpeed??0,uMoonCol:pal.moon,uBreaker:[0,0],uSpout:this.noWave});
             g.bindVertexArray(this.dotVao);
             if(spray)g.drawArrays(g.POINTS,0,this.dotN);
             if(breaker[0]>0){
@@ -1329,6 +1553,7 @@ export class Renderer {
         // ink, glow, grade
         g.bindFramebuffer(g.FRAMEBUFFER, this.fb.FI); this.use('ink', { uC: { tex: this.fb.col }, uI: { tex: this.fb.id }, uD: { tex: this.fb.dep }, uNoise: N, uPx: [1 / w, 1 / h], uInk: pal.ink, uLine: S.walk?Math.max(.48,h/1450):Math.max(.8, h / 900), uZ: [near, far] }); this.full();
         this.bloom(w,h);
-        g.bindFramebuffer(g.FRAMEBUFFER, null); g.viewport(0, 0, this.c.width, this.c.height); this.use('end', { uRain:effects[2], uC: { tex: this.fb.ink }, uB0: { tex: this.bl[0].a }, uB1: { tex: this.bl[1].a }, uB2: { tex: this.bl[2].a }, uPx: [1 / w, 1 / h], uT: S.t, uTopG: pal.mid, uFade: S.fade || 0, uFadeC: S.fadeC || [1, 1, 1] }); this.full();
+        const finish=this.film(S,VP,near,far);
+        g.bindFramebuffer(g.FRAMEBUFFER, null); g.viewport(0, 0, this.c.width, this.c.height); this.use('end', { ...finish, uRain:effects[2], uC: { tex: this.fb.ink }, uB0: { tex: this.bl[0].a }, uB1: { tex: this.bl[1].a }, uB2: { tex: this.bl[2].a }, uPx: [1 / w, 1 / h], uT: S.t, uTopG: pal.mid, uFade: S.fade || 0, uFadeC: S.fadeC || [1, 1, 1] }); this.full();
     }
 }

@@ -8,6 +8,7 @@ import { Builder, M, V, hex, rrect, circle } from './geom.js';
 import { rigPetrel, planks } from './petrel.js?v=port10';
 import { memories, plots } from './memories.js?v=port10';
 import { buildHarbor } from './harbor.js?v=port10';
+import { seaStacks } from './sea-stacks.js?v=swell1';
 import { buildCast } from './cast.js?v=20270308';
 
 const PI = Math.PI, TAU = PI * 2;
@@ -411,6 +412,7 @@ export function* buildWorld(R, APPS, tier, miniature = false) {
     const fins = [[-22, -70], [16, -84], [-48, -110], [52, -150], [-8, -160]].map(([x, z], i) => Object.assign(add({}, b => { b.col('#2c3468').slab([[-3, -2], [3.4, -2], [2.2, 1.6], [3, 5.4], [-.4, 3.2]], .5); }), { fin: [x, z, i] }));
 
     yield;
+    yield* seaStacks(add);
     // Two drifts of paper lanterns. The lit mouth, folded paper and cap
     // share one ink contour. Each drift is submitted as a single mesh.
     const lanterns = [

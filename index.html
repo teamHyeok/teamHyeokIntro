@@ -49,7 +49,7 @@
                 document.documentElement.classList.add('sea-on');
                 var voyage = document.createElement('link');
                 voyage.rel = 'modulepreload';
-                voyage.href = 'assets/js/sea/sea.js?v=look3';
+                voyage.href = 'assets/js/sea/sea.js?v=swell1';
                 document.head.appendChild(voyage);
                 ['storm-petrel', 'cloudbreak'].forEach(function (art) {
                     var hint = document.createElement('link');
@@ -631,7 +631,7 @@
         // the voyage and the list page never run at the same time
         if (window.thSea) {
             document.querySelector('.page-frame').inert = true;
-            import('./assets/js/sea/sea.js?v=look3').then(function (m) { return m.start(); }).catch(function (e) {
+            import('./assets/js/sea/sea.js?v=swell1').then(function (m) { return m.start(); }).catch(function (e) {
                 console.error(e); location.hash = 'list';
             });
         } else {
