@@ -9,7 +9,7 @@ import { rigPetrel, planks } from './petrel.js?v=port10';
 import { memories, plots } from './memories.js?v=port10';
 import { buildHarbor } from './harbor.js?v=port10';
 import { seaStacks } from './sea-stacks.js?v=swell1';
-import { buildCast } from './cast.js?v=20270308';
+import { buildCast } from './cast.js?v=salvo1';
 
 const PI = Math.PI, TAU = PI * 2;
 export const FONT = "'Gmarket Sans','Pretendard',sans-serif";
