@@ -28,7 +28,7 @@ dialog[open] { animation: open .3s ease-out; }
 header { position: relative; text-align: center; padding: 19px 50px; }
 h2 { margin: 0; font-size: 17px; letter-spacing: .08em; color: #ffdb95; }
 .close { position: absolute; top: 8px; right: 8px; border-radius: 50%; font-size: 24px; }
-.paper [hidden] { display: none; }
+.paper [hidden], .item[hidden] { display: none; }
 .paper { text-align: center; padding: 0 14px 16px; }
 .paper svg { width: min(220px,80%); filter: drop-shadow(0 12px 12px #1b081581); margin-bottom: 20px; }
 .paper a, .paper button { display: block; width: min(240px,100%); padding: 12px 8px; margin: 0 auto; border-radius: 28px; font-weight: 700; }

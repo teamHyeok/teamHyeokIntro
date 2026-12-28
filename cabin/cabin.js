@@ -52,6 +52,8 @@ growth.then(value=>{ $('#coin').hidden=!value.firstSale; });
 collection.onclose=letters.onclose=room.resume;
 drawer.onclick=()=>{ letters.showModal(); room.resume(); };
 frame.onclick=()=>{ collection.showModal(); room.resume(); show(0); };
+// The parent can reveal the room before this module finishes loading.
+frame.hidden=drawer.hidden=false;
 
 // A souvenir represents a public project. The displayed date is the first
 // listing on the site, and an unavailable archive never produces a guessed date.
