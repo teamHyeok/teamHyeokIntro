@@ -17,7 +17,7 @@ import { reef, lightship } from './signal.js?v=tides1';
 import { beacon } from './beacon.js?v=tides1';
 import { islandAim, reloading } from './island-aim.js?v=tides1';
 import { cannonDialogue, encounterVoice, islanders, islandFinale } from './cannon.js?v=tides1';
-import { sound } from './sound.js?v=tides1';
+import { sound } from './sound.js?v=glow1';
 import { chart, voyage, bearing } from './navigation.js?v=look3';
 import { wildlife } from './wildlife.js?v=20270211';
 import { fitDeck, cameraPath, followFrame, bowTilt } from './deck.js?v=20270313';
@@ -307,7 +307,7 @@ function locateShoal(){
 }
 function reboard(direct){
     locateShoal();
-    walker.dispose();walker=null;refreshFrame();
+    walker.dispose();walker=null;harborSky?.clear();refreshFrame();
     root.classList.remove('is-walking');
     if(direct)release();
     else landButton.focus({preventScroll:true});
@@ -320,14 +320,14 @@ async function land(){
     landButton.textContent='내리는 중…';
     helm.reset();hot=0;hideTip();
     try{
-        const {walk}=await import('./walk.js?v=quiet1');
+        const {walk}=await import('./walk.js?v=glow1');
         const renderer=R;
         // Validate this request while it loads. After boarding the quay,
         // walk.rebuild can change renderers without ending the visit.
         const active=harborReady;
         const current=()=>ticket===landing&&renderer===R&&active();
         if(!current())return;
-        const visit=await walk({root,R,W,apps:LIST,shopSlug,still,sky:nextSky,sound,open:openDirectory,leave:reboard,enabled:active,current,
+        const visit=await walk({root,R,W,apps:LIST,shopSlug,still,sky:nextSky,sound,open:openDirectory,leave:reboard,enabled:active,current,outdoorSky:()=>harborSky,
             onBeaconSail(){
                 if(!walker||!beacon.beam||!active())return;
                 reboard(false);
@@ -335,6 +335,7 @@ async function land(){
             }});
         if(!visit||!current()){visit?.dispose();return;}
         walker=visit;shopSlug=null;
+        harborSky?.clear();
         root.classList.add('is-walking');
         walker.step(0);walker.draw(PALETTES[hourKey]);
     }catch(error){
@@ -599,7 +600,16 @@ function clearScene(){
     dialogue.reset();lastCue=null;delete flash.root;delete flash.snobs;
     $('.sea__hint').classList.remove('is-on');
 }
-let festival=null,pendingShow=null,showAttempt=0;
+let festival=null,pendingShow=null,showAttempt=0,harborSky=null;
+const loadFireworks=()=>import('./firework-light.js?v=glow1'+(showAttempt?'&retry='+showAttempt:''));
+function prepareHarborSky(){
+    if(harborSky){harborSky.reset();return;}
+    if(still)return;
+    // Optional scenery must not hold up entering the harbour or its shops.
+    loadFireworks().then(({harborFireworks})=>{
+        harborSky??=harborFireworks(()=>sound.play('distantFirework'));
+    }).catch(()=>{showAttempt++;});
+}
 function harborReady(){
     return focus==='harbor'&&!festival&&!R.retired&&!photo.view&&!comparison&&!guide.open&&panel.hidden&&!browser.active&&!writing;
 }
@@ -610,7 +620,7 @@ async function celebrate(){
     const suffix=showAttempt?'&retry='+showAttempt:'';
     try{
         const [{nightShow},{skyShow},{plates}]=await Promise.all([
-            import('./festival.js?v=quiet1'+suffix),import('./firework-light.js?v=tides1'+suffix),
+            import('./festival.js?v=quiet1'+suffix),loadFireworks(),
             import('./pass-art.js?v=quiet1'+suffix)
         ]);
         if(!current()||drag)return;
@@ -631,7 +641,7 @@ async function celebrate(){
 function release(event){
     if(festival){
         const current=festival;festival=null;
-        current.close();refreshFrame();
+        current.close();harborSky?.reset(true);refreshFrame();
         if(event?.type==='popstate')remember();
         return;
     }
@@ -876,6 +886,7 @@ function arrive(id){
     if(tour!==null)journey.arrive(id);
     if(id==='harbor'){
         sound.play('gull');
+        prepareHarborSky();
         root.classList.add('is-harbor');
         labelHarbor();
         harborCamera();
@@ -1219,6 +1230,7 @@ function syncMotion(){
     if(photo.view||still===motion.matches)return;
     still=motion.matches;
     walker?.setMotion(still);
+    if(focus==='harbor')prepareHarborSky();
     refreshFrame();
     fish?.clear();fishTap=null;fishUntil=-1;
     if(!still)return;
@@ -1491,6 +1503,7 @@ const set = (o, m) => { o.m = m; };
 function step(dt){
     if(festival)return;
     if(walker)return walker.step(dt);
+    if(!still&&harborSky&&!landing&&!pendingShow&&harborReady())harborSky.step(dt);
     const cameraTime=dt;
     if(crossingAt!==null){
         swell=crossing(elapsed-crossingAt,still);
@@ -1732,7 +1745,10 @@ function draw(){
     const partingLight=freeSky&&!still&&quietWake?quietWake.frame(t):null;
     if(!partingLight)quietWake=null;
     const shoaling=freeSky?fish?.frame(R,t+(still?.98:0),nav.flow,waveAt):null;
-    R.draw({shoaling,partingLight,signature:freeSky?signature.frame(cam,canvas.width/canvas.height,t,still,pal.night,pal.L,canvas.clientHeight):null,
+    const aspect=canvas.width/canvas.height;
+    const skyLight=freeSky?signature.frame(cam,aspect,t,still,pal.night,pal.L,canvas.clientHeight):
+        harbor&&!still&&panel.hidden&&!comparison?harborSky?.frame(cam,aspect,pal.night,W.HZ-cam.eye[2]):null;
+    R.draw({shoaling,partingLight,signature:skyLight,
         port:harbor?(preview??W.port):null,omen,giant:harbor?[6000,0,6000]:W.mons.giant.pos,
         marine:harbor?null:voyageLight.marine,
         wake:harbor||view==='hidden'?null:wake,ripple:ripple?.wave,bird:showBird?bird:null,moonlight,still,t,elapsed,cam,pal,go:nav.flow,

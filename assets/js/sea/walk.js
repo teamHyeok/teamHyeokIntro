@@ -86,7 +86,7 @@ function chart(ui,plan,walkTo,reset,visitPlace){
     };
 }
 
-export async function walk({root,R,W,apps,still,sky,sound,open,leave,enabled,current,shopSlug,onBeaconSail}){
+export async function walk({root,R,W,apps,still,sky,sound,open,leave,enabled,current,shopSlug,outdoorSky,onBeaconSail}){
     const plan=townPlan(W.harbor.tier,apps);
     let world=await buildTown(R,W,plan);
     if(current&&!current()){world.dispose();return null;}
@@ -127,6 +127,7 @@ export async function walk({root,R,W,apps,still,sky,sound,open,leave,enabled,cur
         reset();stop();bob=0;
         ui.classList.remove('walk-crossing');
         ui.classList.toggle('walk-inside',!!room);
+        if(room)outdoorSky()?.clear();
         $('.walk-about').hidden=!room;
         // On narrow screens bring the piano into view beside the canvas.
         if(room?.app.slug==='yesulgadeul'&&innerWidth/innerHeight<.72){
@@ -438,6 +439,7 @@ export async function walk({root,R,W,apps,still,sky,sound,open,leave,enabled,cur
             crossing=Math.max(0,crossing-dt/2.15);
             if(Math.floor(crossing*4.4)!==Math.floor(old*4.4))sound.play('plank');
         }
+        if(!still&&!crossing&&!door.room&&enabled())outdoorSky()?.step(dt);
         const x=side+key('KeyD')-key('KeyA'),z=forward+key('KeyW')-key('KeyS')+key('ArrowUp')-key('ArrowDown');
         const spin=key('ArrowRight')-key('ArrowLeft');
         const len=hypot(x,z);
@@ -526,7 +528,9 @@ export async function walk({root,R,W,apps,still,sky,sound,open,leave,enabled,cur
                 pal.shade=[.64,.55,.73];pal.sun=[1,.91,.86];
             }
             scene.animate(t,eye,course?.path[0]);
-            R.draw({walk:true,indoor,preview,clip,port:scene,street:scene.street,cam,still,pal,t,go:[0,0],giant:[6000,0,6000],
+            const skyLight=!still&&!crossing&&!indoor&&!door.moving&&!shot&&enabled()
+                ?outdoorSky()?.frame(cam,R.c.width/R.c.height,pal.night):null;
+            R.draw({walk:true,indoor,preview,clip,signature:skyLight,port:scene,street:scene.street,cam,still,pal,t,go:[0,0],giant:[6000,0,6000],
                 vortex:[6000,6000,1,0],lights:scene.lights,warm:[0,12,30,.87],ships,shipSizes,spray:false,dots:0});
         }
     }

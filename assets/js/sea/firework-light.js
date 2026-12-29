@@ -1,6 +1,7 @@
 /** Real-time harbour display. The pen path of a collected stamp is
  * sampled once, then its individual stars expand, hang and drift apart.
  * The other shells disperse in three dimensions with drag and gravity. */
+import { V } from './geom.js';
 import { moonTrails } from './moon-trails.js?v=tides1';
 
 const {sin,cos,exp,PI}=Math;
@@ -24,50 +25,22 @@ function outline(art){
 
 export function shellCentre(cam,aspect,x,y,d){
     const k=2*Math.tan(cam.fov*.5);
-    // Camera looks south (+Z). Right on screen is west in this bay.
-    const u=(.5-x)*k*aspect,v=(.5-y)*k;
-    return [cam.eye[0]+d*u,cam.eye[1]+d*(cam.dir[1]+v*cam.dir[2]),
-        cam.eye[2]+d*(cam.dir[2]-v*cam.dir[1])];
+    const right=V.norm(V.cross(cam.dir,[0,1,0])),up=V.cross(right,cam.dir);
+    const ray=V.add(cam.dir,V.add(V.mul(right,(x-.5)*k*aspect),V.mul(up,(.5-y)*k)));
+    return V.add(cam.eye,V.mul(ray,d));
 }
 
-export function skyShow(earned,active,boom,shape=outline(active.art)){
-    const ink=moonTrails(13200);
-    const hero=palette[active.id],colors=earned.map(id=>palette[id]??gold);
+// The interactive show and the quieter outdoor bursts share the same
+// ballistics and instanced particles, without sharing their clocks.
+function shellBrush(capacity,shape){
+    const ink=moonTrails(capacity);
     let seed=6809;
     const random=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
-    const hue=i=>colors[i%colors.length];
     const spray=Array.from({length:184},(_,i)=>{
         const w=random()*2-1,d=Math.sqrt(1-w*w),a=i*2.39996;
         return {x:d*cos(a),y:d*sin(a),z:w,size:.44+random()*.74,life:1.42+random()*.97,
             phase:random()*tau};
     });
-    const bursts=[];
-    function pop(at,x,y,size,color,seal=false,willow=false){
-        bursts.push({at,x,y,size,color,seal,willow,heard:false});
-    }
-    let tapAt=-Infinity,tap=0;
-    function begin(){
-        tapAt=-Infinity;tap=0;
-        bursts.length=0;
-        pop(.82,.26,.334,.135,hue(1));
-        pop(1.28,.71,.31,.138,gold);
-        pop(2.36,.49,.286,.227,hero,true);
-        pop(4.93,.27,.294,.166,hue(2),false,true);
-        pop(5.46,.76,.262,.184,hue(3),false,true);
-        for(let i=0;i<5;i++)pop(7.26+i*.16,.14+i*.18,.361-.039*sin(i*.785),.091,hue(i));
-        pop(8.92,.5,.247,.202,gold,false,true);
-        pop(9.53,.5,.284,.195,hero,true);
-    }
-    begin();
-    function launch(at,x,y,still){
-        if(!still&&at-tapAt<.4)return;
-        tapAt=at;
-        const clamp=(v,a,b)=>Math.min(b,Math.max(v,a));
-        if(still)bursts.length=0;
-        pop(at+(still?-.83:.56),clamp(x,.11,.89),clamp(y,.126,.436),.167,
-            tap++%2?hero:gold,true);
-        bursts[bursts.length-1].tapped=true;
-    }
     const p=flat(),last=flat(),a=flat(),b=flat();
     function reflection(c,eye,r,color,power,t){
         // Project the virtual image onto the water, and break that
@@ -94,7 +67,7 @@ export function skyShow(earned,active,boom,shape=outline(active.art)){
         if(age<0){
             function rocket(s,q){
                 const u=sat(1+s/.64);
-                q[0]=c[0]*(.54+.46*u)+r*.026*sin(14*s);
+                q[0]=c[0]+(shell.drift??(-.46*c[0]))*(1-u)+r*.026*sin(14*s);
                 q[1]=c[1]*u*(1.55-.55*u);
                 q[2]=c[2]+r*.44*(u-1);
             }
@@ -105,7 +78,7 @@ export function skyShow(earned,active,boom,shape=outline(active.art)){
         const fade=sat((duration-age)*1.31),core=exp(-age*4.21);
         ink.dot(c,r*.87,color,core*1.4+fade*.063);
         if(!still)ink.star(c,r*.38,pearl,core*1.7);
-        reflection(c,eye,r,color,fade*(.65+.55*core),t);
+        if(eye)reflection(c,eye,r,color,fade*(.65+.55*core),t);
         if(seal){
             const u=1-exp(-age*4.46),drift=Math.max(0,age-1.32);
             for(let i=0;i<shape.length;i++){
@@ -150,6 +123,40 @@ export function skyShow(earned,active,boom,shape=outline(active.art)){
             }
         }
     }
+    return {ink,paint};
+}
+
+export function skyShow(earned,active,boom,shape=outline(active.art)){
+    const {ink,paint}=shellBrush(13200,shape);
+    const hero=palette[active.id],colors=earned.map(id=>palette[id]??gold);
+    const hue=i=>colors[i%colors.length];
+    const bursts=[];
+    function pop(at,x,y,size,color,seal=false,willow=false){
+        bursts.push({at,x,y,size,color,seal,willow,heard:false});
+    }
+    let tapAt=-Infinity,tap=0;
+    function begin(){
+        tapAt=-Infinity;tap=0;
+        bursts.length=0;
+        pop(.82,.26,.334,.135,hue(1));
+        pop(1.28,.71,.31,.138,gold);
+        pop(2.36,.49,.286,.227,hero,true);
+        pop(4.93,.27,.294,.166,hue(2),false,true);
+        pop(5.46,.76,.262,.184,hue(3),false,true);
+        for(let i=0;i<5;i++)pop(7.26+i*.16,.14+i*.18,.361-.039*sin(i*.785),.091,hue(i));
+        pop(8.92,.5,.247,.202,gold,false,true);
+        pop(9.53,.5,.284,.195,hero,true);
+    }
+    begin();
+    function launch(at,x,y,still){
+        if(!still&&at-tapAt<.4)return;
+        tapAt=at;
+        const clamp=(v,a,b)=>Math.min(b,Math.max(v,a));
+        if(still)bursts.length=0;
+        pop(at+(still?-.83:.56),clamp(x,.11,.89),clamp(y,.126,.436),.167,
+            tap++%2?hero:gold,true);
+        bursts[bursts.length-1].tapped=true;
+    }
     function frame(now,cam,aspect,d,still){
         ink.reset();
         let brilliance=0;
@@ -172,4 +179,75 @@ export function skyShow(earned,active,boom,shape=outline(active.art)){
         return {ink,brilliance:Math.min(.25,brilliance)};
     }
     return {frame,begin,launch,get done(){return !bursts.length;}};
+}
+
+// No dialog or camera cut. Count only time spent looking around outside.
+// An absent waterfront distance means the visitor is on foot.
+export function harborFireworks(boom,random=Math.random){
+    const tints=[[1,.31,.54],[.22,1,.86],[.61,.47,1],[1,.53,.23]];
+    let brush,clock,next,first,side,shadow;
+    const bursts=[];
+    const layer={draw(R,vp,cam){brush.ink.draw(R,vp,cam,shadow);}};
+    const interval=()=>17+random()*11;
+    // A landing changes world coordinates. Drop old particles, but keep
+    // the interval so stepping through doors cannot retrigger a volley.
+    function clear(){bursts.length=0;}
+    function reset(afterShow=false){
+        clear();
+        clock=0;
+        first=!afterShow;
+        side=random()<.5?-1:1;
+        next=first?2.45+.55*random():interval();
+    }
+    reset();
+    function step(dt){
+        clock+=dt;
+        if(bursts.length&&clock>bursts.at(-1).at+3.16)clear();
+    }
+    function frame(cam,aspect,night,waterfront){
+        if(clock>next+4.7)next=clock+interval();
+        if(clock>=next){
+            const walking=waterfront==null;
+            // Wait for a view of the sky instead of firing into a shop floor.
+            if(walking&&cam.dir[1]<-.09){next=clock;return null;}
+            const distance=walking?82:waterfront*1.32+18;
+            const heightAtUnit=2*Math.tan(cam.fov*.5);
+            const pair=first||random()<.36;
+            const accent=tints[Math.floor(random()*tints.length)];
+            // Leave a gap for the moon on the right of the panorama.
+            // In a landscape view the alley roofs sit much higher.
+            const x=(.19+.064*random())*Math.min(1,(walking?1.12:1.65)/aspect);
+            const skyline=walking?(aspect>=1 ? .12 : .218):(aspect<.8 ? .23 : .195);
+            const y=skyline+.025*random();
+            function launch(delay,offset,height,size,color,willow){
+                // Fix the launch site at the start of the volley. Panning,
+                // zooming and walking then move the roofs past the sparks.
+                if(!walking&&offset>0)offset=Math.min(offset,.17/(aspect*heightAtUnit));
+                const c=shellCentre(cam,aspect,.5+offset,height,distance);
+                const r=distance*heightAtUnit*size*Math.min(aspect,.62);
+                bursts.push({at:next+delay+.64,c,r,size,color,willow,drift:r*offset,heard:false});
+            }
+            launch(0,side*x,y,.178,first||random()<.45?gold:accent,!pair&&random()<.38);
+            if(pair)launch(.64+.26*random(),-side*x,y+.023,.145,first?accent:gold,false);
+            first=false;
+            side=-side;
+            next=clock+interval();
+        }
+        if(!bursts.length)return null;
+        // At most one willow or two small shells. Allocate only on first use.
+        brush??=shellBrush(2600);
+        brush.ink.reset();
+        shadow=.19*(1-sat(night));
+        for(const shell of bursts){
+            const age=clock-shell.at;
+            if(age<-.64||age>3.16)continue;
+            if(!shell.heard&&age>=.16){
+                shell.heard=true;
+                if(age<.39)boom();
+            }
+            brush.paint(shell,age,shell.c,shell.r,waterfront==null?null:cam.eye,clock,false);
+        }
+        return layer;
+    }
+    return {step,frame,reset,clear};
 }
