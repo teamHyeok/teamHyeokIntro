@@ -214,6 +214,18 @@
     width:min(420px,100% - 2 * var(--pad)); left:50%; translate:-50% 0;
 }
 .sea:not(.is-free) .sea-controls,.sea:not(.is-free) .sea-marker,.sea:not(.is-free) .sea-route { display:none; }
+/* Fade the whole driving interface together, including the separate letter
+   and journal links. Keep the controls in tab order while the sea owns taps. */
+.sea.is-free :is(.sea__bar,.sea-journal-tools,.cheer-invite,.sea-controls,.sea-marker,.sea__tip) {
+    transition:opacity .16s ease-out, transform .2s ease-out;
+}
+.sea.is-free .sea__tip { transition-property:opacity; }
+.sea.is-free.is-helm-idle :is(.sea__bar,.sea-journal-tools,.cheer-invite,.sea-controls,.sea-marker,.sea__tip) {
+    opacity:0; pointer-events:none; transition-duration:.65s;
+}
+.sea.is-free.is-helm-idle :is(.sea__bar,.sea-journal-tools,.cheer-invite,.sea-controls,.sea-marker) * { pointer-events:none; }
+.sea.is-free.is-helm-idle :is(.sea__bar,.sea-journal-tools,.cheer-invite) { transform:translateY(-6px); }
+.sea.is-free.is-helm-idle .sea-controls { transform:translateY(6px); }
 .sea-controls button { height:56px; border-radius:18px; font-size:16px; }
 .sea-controls .sea-port {
     flex:1; color:var(--ink); background:linear-gradient(#ffeab7,var(--gold));

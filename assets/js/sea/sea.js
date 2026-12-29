@@ -24,7 +24,7 @@ import { fitDeck, cameraPath, followFrame, bowFrame } from './deck.js?v=helm1';
 import { cameraTools } from './photo.js?v=quiet1';
 import { directory, restorePanelFocus } from './directory.js?v=quay1';
 import { ports } from './port.js?v=20270309';
-import { controls, destinations, skyButtons, visit } from './helm.js?v=helm1';
+import { controls, destinations, skyButtons, visit } from './helm.js?v=hud1';
 import { startMoonlight } from './atlas.js?v=quiet1';
 import { moonStops, moonJourney, moonlightEffects, frogView, whaleView, jellyView, frameJellies, bellAt, jellyBird } from './moonlight.js?v=tides1';
 import { highlights, threshold, stages } from './stages.js?v=harborStats1';
@@ -1305,7 +1305,9 @@ function bind(){
         canvas.setPointerCapture(e.pointerId);
         fingers.set(e.pointerId,{x,y});
         if(fingers.size===1){
-            drag={moved:0};
+            // A tap on the clear view only restores the controls. Keep the
+            // pointer captured so the very same gesture can still pan or zoom.
+            drag={moved:0,woke:helm.wake()};
             pulse.hidden=false;pulse.style.left=x+'px';pulse.style.top=y+'px';
             pulse.animate([{opacity:1,scale:'.6'},{opacity:0,scale:'1.4'}],{duration:still?0:320});
         }else{
@@ -1315,6 +1317,11 @@ function bind(){
         }
         hideTip();root.classList.add('is-drag');
     };
+    // A browser may synthesize a click on the newly revealed button under
+    // the finger. Cancel that default only on a wake-up touch, not the drag.
+    canvas.addEventListener('touchstart',e=>{
+        if(drag?.woke&&e.cancelable)e.preventDefault();
+    },{passive:false});
     canvas.onpointermove=e=>{
         const p=fingers.get(e.pointerId);
         if(!drag||!p){
@@ -1375,7 +1382,7 @@ function bind(){
         fingers.delete(e.pointerId);
         if(fingers.size||!drag)return;
         const d=drag;drag=null;root.classList.remove('is-drag');
-        if(e.type==='pointercancel'||d.pinch||d.multi||d.moved+Math.hypot(e.clientX-p.x,e.clientY-p.y)>=6)return;
+        if(e.type==='pointercancel'||d.woke||d.pinch||d.multi||d.moved+Math.hypot(e.clientX-p.x,e.clientY-p.y)>=6)return;
         if(photo.view)return;
         if(focus==='harbor'&&panel.hidden){
             if(comparison)return;
@@ -1915,6 +1922,7 @@ export async function start(){
         name,touch,skip,release,takeOver,canZoom,stepZoom,sky:nextSky,
         center:()=>{steering=false;nav.face(null);center();},
         enabled:()=>state==='free'&&!browser.active&&!guide.open&&!R.retired,
+        driving:()=>state==='free'&&steering&&boat.throttle&&!boat.auto&&!launch&&!photo.view&&!drag,
         audible:()=>sound.on,
         sound:()=>{
             sound.unlock();sound.set(!sound.on);

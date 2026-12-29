@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {wheelDrag} from '../assets/js/sea/helm.js';
+import {helmIdle,wheelDrag} from '../assets/js/sea/helm.js';
 
 test('minor thumb drift keeps the pilot in charge until a deliberate drag',()=>{
     const grip=wheelDrag(335,393,false);
@@ -49,4 +49,47 @@ test('the helm can still turn fully when grabbed near either edge',()=>{
         assert.equal(right.read(),1);
         assert.equal(left.read(),-1);
     }
+});
+
+test('only uninterrupted idle time at the helm hides controls, and one tap wakes them',()=>{
+    const classes=new Set();
+    const idle=helmIdle({classList:{add:c=>classes.add(c),remove:c=>classes.delete(c)},querySelector:()=>null});
+    idle.update(false,0);
+    idle.update(true,10000);
+    idle.update(true,12999);
+    assert.equal(idle.wake(),false);
+    idle.update(true,13000);
+    idle.update(true,15999);
+    assert.equal(classes.size,0);
+    idle.update(true,16000);
+    assert.ok(classes.has('is-helm-idle'));
+    // A click in the same frame as the first mouse movement is a wake-up tap.
+    idle.move();
+    assert.equal(idle.wake(),true);
+    assert.equal(classes.size,0);
+    assert.equal(idle.wake(),false);
+    idle.update(true,17000);
+    idle.update(true,20000);
+    assert.ok(classes.has('is-helm-idle'));
+    idle.move();
+    idle.update(true,20016);
+    assert.equal(classes.size,0);
+});
+
+test('presses, keyboard focus and leaving manual control protect the interface',()=>{
+    let blocked=true,hidden=false;
+    const idle=helmIdle({classList:{add:()=>hidden=true,remove:()=>hidden=false},querySelector:()=>blocked});
+    idle.update(true,0);
+    idle.update(true,4000);
+    assert.equal(hidden,false);
+    blocked=false;
+    idle.update(true,4100);
+    idle.update(false,7000);
+    idle.update(true,7200);
+    assert.equal(hidden,false);
+    idle.update(true,10200);
+    assert.equal(hidden,true);
+    idle.update(false,10201);
+    assert.equal(hidden,false);
+    assert.equal(idle.wake(),false);
 });
