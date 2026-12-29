@@ -28,6 +28,11 @@
 }
 .sea .atlas svg:not(.atlas-art) { width:54px; height:39px; stroke-width:1.45; filter:drop-shadow(0 3px 3px #0007); }
 .sea .atlas small { font-size:12px; margin-top:2px; color:#fff; }
+.sea .atlas .atlas-cove { color:#bfffee; }
+.sea .atlas .atlas-cove small {
+    color:#ddfff9; font-weight:690; border-radius:12px; padding:3px 7px;
+    border:1px solid #9fecd89c; background:#143d50;
+}
 .sea .atlas i,.sea .atlas-list i { display:inline-block; font-style:normal; }
 .sea .atlas button:hover svg { filter:drop-shadow(0 0 4px #ffda77); }
 .sea .atlas .atlas-pin { color:#ffde90; min-width:44px; border-radius:50%; }

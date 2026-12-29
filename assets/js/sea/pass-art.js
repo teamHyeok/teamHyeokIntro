@@ -40,10 +40,15 @@ export const plates=[
     }
 ];
 export function guidePlate(plate,beacon){
-    if(plate.id!=='ray'||beacon.beam)return plate;
-    return {...plate,to:'harbor',button:'항구로',
-        clue:beacon.key?'산책 지도에서 등대 산책길로 가세요. 렌즈에 빛을 맞추면 서쪽 항로가 열려요.':
-        '심야 빨래방에서 두 사건을 풀어 등대 열쇠를 찾으세요. 등대에서 여울로 가는 길이 열려요.'};
+    if(plate.id!=='ray'&&plate.id!=='key')return plate;
+    if(beacon.beam)return plate.id==='key'?{...plate,to:'shoal',button:'별빛 여울로',
+        clue:'등대에 불이 켜졌어요. 지도에 나타난 별빛 여울로 출항할 수 있어요.'}:plate;
+    const title=plate.id==='ray'?'별빛 여울':plate.title;
+    return beacon.key
+        ?{...plate,title,to:'harbor',trail:'lighthouse',button:'등대까지 걷기',
+            clue:'등대 산책길에서 황동 열쇠로 창고를 열고 렌즈를 맞추면 별빛 여울이 지도에 나타나요.'}
+        :{...plate,title,to:'harbor',trail:'ppallae-mystery',button:'심야 빨래방까지 걷기',
+            clue:'심야 빨래방에서 사건 두 개를 풀면 등대 열쇠를 얻어요. 등대의 빛이 별빛 여울까지 길을 열어 줘요.'};
 }
 
 function die({art,ink},i,earned){
@@ -58,7 +63,7 @@ function die({art,ink},i,earned){
     </svg>`;
 }
 
-export function showBook(root,book,beacon,travel){
+export function showBook(root,book,beacon,travel,{selected,fromDeck=false,release}={}){
     const earned=book.read(),list=plates.map(p=>guidePlate(p,beacon));
     const dialog=document.createElement('dialog');
     dialog.className='sea-book';
@@ -68,7 +73,7 @@ export function showBook(root,book,beacon,travel){
         <header><h2 id="passport-title">항해 여권</h2>
           <span>${earned.length} / ${list.length}</span>
           <button data-festival aria-haspopup="dialog" hidden>불꽃놀이</button>
-          <button data-return aria-label="목적지로 돌아가기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
+          <button data-return aria-label="${fromDeck?'배로 돌아가기':'목적지로 돌아가기'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
         </header>
         <div class="passport-grid" role="group" aria-label="항해 도장">
         ${list.map((plate,i)=>{
@@ -124,17 +129,19 @@ export function showBook(root,book,beacon,travel){
         go.textContent=plate.button+'  ›';
     }
     chips.forEach((b,i)=>b.onclick=()=>select(list[i]));
-    select(list.find(p=>p.id===book.latest)??list.find(p=>!earned.includes(p.id))??list[0]);
-    dialog.querySelector('[data-return]').onclick=close;
-    go.onclick=()=>{close();travel(choice.to);};
-    dialog.oncancel=e=>{e.preventDefault();close();};
+    const resume=beacon.key&&!beacon.found?'ray':book.latest;
+    select(list.find(p=>p.id===(selected??resume))??list.find(p=>!earned.includes(p.id))??list[0]);
+    const dismiss=()=>release?release():close();
+    dialog.querySelector('[data-return]').onclick=dismiss;
+    go.onclick=()=>{close();travel(choice.to,choice.trail);};
+    dialog.oncancel=e=>{e.preventDefault();dismiss();};
     dialog.onkeydown=e=>{
         e.stopPropagation();
-        if(e.key==='Escape'){e.preventDefault();if(!e.repeat)close();}
+        if(e.key==='Escape'){e.preventDefault();if(!e.repeat)dismiss();}
     };
-    dialog.onclick=e=>{if(e.target===dialog)close();};
+    dialog.onclick=e=>{if(e.target===dialog)dismiss();};
     root.append(dialog);
     try{dialog.showModal();}
     catch(error){dialog.remove();throw error;}
-    return {get active(){return dialog.open;},close};
+    return {get active(){return dialog.open;},fromDeck,close};
 }

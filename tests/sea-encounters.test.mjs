@@ -134,3 +134,24 @@ test('all illustrated clues can be discovered without storage and the ray hint f
     assert.equal(guidePlate(ray,{key:true,beam:true}).to,'shoal');
     assert.equal(ray.to,'shoal');
 });
+
+test('the hidden cove and its key offer a walk to the next clue before a route exists',()=>{
+    const ray=plates.find(p=>p.id==='ray');
+    for(const p of plates.filter(p=>p.id==='key'||p===ray)){
+        const before=guidePlate(p,{});
+        assert.equal(before.to,'harbor');
+        assert.equal(before.trail,'ppallae-mystery');
+        assert.match(before.button,/빨래방/);
+        assert.match(before.clue,/별빛 여울/);
+        const after=guidePlate(p,{key:true});
+        assert.equal(after.to,'harbor');
+        assert.equal(after.trail,'lighthouse');
+        assert.match(after.button,/등대/);
+        const unlocked=guidePlate(p,{key:true,beam:true});
+        assert.equal(unlocked.to,'shoal');
+        assert.equal(unlocked.trail,undefined);
+    }
+    assert.equal(guidePlate(ray,{}).title,'별빛 여울');
+    assert.equal(ray.title,'별가오리');
+    assert.equal(ray.to,'shoal');
+});
