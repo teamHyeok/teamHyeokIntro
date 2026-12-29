@@ -71,7 +71,33 @@ export function wheelDrag(origin,width,mouse){
         }
     };
 }
+// Use the overlay clock instead of leaving a timer running behind a dialog.
+// Return true only for the input that brought the controls back.
+export function helmIdle(root){
+    let deadline=0,hidden=false,mouseMoved=false;
+    function wake(){
+        deadline=0;mouseMoved=false;
+        if(!hidden)return false;
+        hidden=false;
+        root.classList.remove('is-helm-idle');
+        return true;
+    }
+    function update(ready,now){
+        // A mouse move can be immediately followed by a press at the same
+        // coordinates. Restore hit targets on the next paint, not mid-click.
+        if(!ready||mouseMoved)return wake();
+        if(hidden)return;
+        if(!deadline)deadline=now+3000;
+        if(now<deadline)return;
+        // Pointer focus can linger after a tap. Keep keyboard focus visible.
+        if(root.querySelector(':focus-visible,button:active,a:active'))return wake();
+        hidden=true;
+        root.classList.add('is-helm-idle');
+    }
+    return {wake,update,move(){mouseMoved=true;}};
+}
 export function controls(root,boat,actions){
+    const idle=helmIdle(root);
     const $=s=>root.querySelector(s);
     $('.sea__bar').innerHTML=`
         <button class="sea__sound" aria-label="소리 끄기" aria-pressed="true">${icon('sound')}</button>
@@ -274,10 +300,17 @@ export function controls(root,boat,actions){
     }
     function toggleTools(){showTools(tools.hidden);}
     function outside(e){
+        idle.wake();
         if(!tools.hidden&&!tools.contains(e.target)&&!helm.contains(e.target))showTools(false);
     }
     root.addEventListener('pointerdown',outside);
     root.addEventListener('focusin',outside);
+    root.addEventListener('pointermove',e=>{
+        if(e.pointerType==='mouse'&&(e.movementX||e.movementY))idle.move();
+    });
+    root.addEventListener('pointerup',idle.wake);
+    root.addEventListener('wheel',idle.wake,{passive:true});
+
     for(const button of tools.querySelectorAll('[data-turn]')){
         const dir=Number(button.dataset.turn);
         let skipClick=false;
@@ -361,12 +394,13 @@ export function controls(root,boat,actions){
     dial.onclick=actions.center;
     nav.querySelector('button').onclick=actions.skip;
     const releaseInput=()=>{drop();endPress(true);keys.clear();arrows.clear();turnTime=0;};
-    const reset=()=>{releaseInput();suggestion=null;markerPress=null;showTools(false);};
+    const reset=()=>{idle.wake();releaseInput();suggestion=null;markerPress=null;showTools(false);};
     // Use the same physical shortcuts with a Korean keyboard layout.
     const keyName=e=>/^Key[ADWSMHPLR]$/.test(e.code)?e.code[3].toLowerCase():e.key.toLowerCase();
     addEventListener('blur',reset);
     addEventListener('pagehide',reset);
     addEventListener('keydown',e=>{
+        idle.wake();
         if(e.key==='Meta'){keys.clear();arrows.clear();}
         if(e.defaultPrevented||e.metaKey||e.altKey||e.ctrlKey||e.isComposing)return;
         const code=keyName(e);
@@ -439,7 +473,9 @@ export function controls(root,boat,actions){
         const left=route?Math.ceil(route.remaining)+' m':'';
         if(left!==metres){nav.children[1].textContent=left;metres=left;}
         landmark(R,view,name,world,status||watching);
+        idle.update(actions.driving()&&tools.hidden&&!active&&!press&&!keys.size&&
+            markerPress===null&&!suggestion,performance.now());
     }
-    return {update,reset,releaseInput,suggest,invite,get inviting(){return suggestion?.id==='moonlight';},dismissSuggestion,panTime,get panning(){return !!(keys.size||arrows.size);},
+    return {update,reset,wake:idle.wake,releaseInput,suggest,invite,get inviting(){return suggestion?.id==='moonlight';},dismissSuggestion,panTime,get panning(){return !!(keys.size||arrows.size);},
         get holdingTurn(){return !!press;},steer,cancelPulse,toggleTools};
 }
