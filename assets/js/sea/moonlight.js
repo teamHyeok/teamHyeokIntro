@@ -8,6 +8,35 @@ function smooth(x){
 }
 const {sin,cos,PI}=Math;
 const key='sea.moonlight.v1',gold=1,blue=2;
+// Only a tour with another destination starts a countdown. Use scene time
+// so a paused photograph or a background tab cannot advance the itinerary.
+export function moonStopover(display,depart){
+    const duration=10;
+    let due=null,shown=0;
+    function show(seconds){
+        if(shown===seconds)return;
+        shown=seconds;
+        display(seconds);
+    }
+    function wait(now){
+        due=now+duration;
+        show(duration);
+    }
+    function leave(){
+        if(due===null)return;
+        due=null;
+        depart();
+    }
+    function step(now,held){
+        if(due===null)return;
+        if(held)return wait(now);
+        const seconds=Math.ceil(due-now);
+        if(seconds<=0)return leave();
+        show(seconds);
+    }
+    return {duration,wait,leave,step,cancel(){due=null;}};
+}
+
 export const moonStops=Object.freeze(['frog','whale','jelly']);
 // Only remember the next stop and the two lights in this tab. The helm
 // still owns the actual position, speed, heading and return course.

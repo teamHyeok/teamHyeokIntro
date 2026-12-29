@@ -5,7 +5,41 @@ import { M, V } from '../assets/js/sea/geom.js';
 import { driftJellies, positionParts } from '../assets/js/sea/world.js';
 import { PALETTES } from '../assets/js/sea/sky.js';
 import { startMoonlight } from '../assets/js/sea/atlas.js';
-import { moonJourney, moonlightEffects, frogView, whaleView, jellyView, frameJellies, bellAt, jellyBird } from '../assets/js/sea/moonlight.js';
+import { moonStopover, moonJourney, moonlightEffects, frogView, whaleView, jellyView, frameJellies, bellAt, jellyBird } from '../assets/js/sea/moonlight.js';
+
+test('moonlight stops advance once after ten idle seconds of visible scene time',()=>{
+    const labels=[];
+    let departures=0;
+    const stop=moonStopover(n=>labels.push(n),()=>departures++);
+    stop.step(100);
+    stop.wait(100);
+    stop.step(100.4);
+    stop.step(109.8);
+    assert.deepEqual(labels,[10,1]);
+    assert.equal(departures,0);
+    stop.step(110);
+    stop.step(140);
+    stop.leave();
+    assert.equal(departures,1);
+});
+
+test('holding, taking time at a stop, departing early and cancelling have separate outcomes',()=>{
+    let departures=0;
+    const stop=moonStopover(()=>{},()=>departures++);
+    stop.wait(0);
+    stop.step(11,true);
+    stop.step(20);
+    stop.wait(20);
+    stop.step(29.99);
+    assert.equal(departures,0);
+    stop.leave();
+    assert.equal(departures,1);
+    stop.step(30);
+    stop.wait(55);
+    stop.cancel();
+    stop.step(100);
+    assert.equal(departures,1);
+});
 
 function tab(initial){
     let value=initial;
