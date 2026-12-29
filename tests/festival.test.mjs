@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {M,V} from '../assets/js/sea/geom.js';
-import {shellCentre,skyShow} from '../assets/js/sea/firework-light.js';
+import {shellCentre,skyShow,harborFireworks} from '../assets/js/sea/firework-light.js';
 import {plates} from '../assets/js/sea/pass-art.js';
 
 const camera={eye:[0,16,-220],dir:V.norm([0,.14,1]),fov:.88};
@@ -48,4 +48,57 @@ test('finishing a harbour show allows new taps and replays without queuing stale
     assert.equal(sounds,2);
     frame(13);
     assert.equal(show.done,true);
+});
+
+test('the street camera can turn in any direction without mirroring the launch site',()=>{
+    for(const yaw of [0,1.23,-2.8,Math.PI]){
+        const cam={eye:[6,3,14],dir:V.norm([Math.sin(yaw),.17,-Math.cos(yaw)]),fov:1.435};
+        const aspect=.46;
+        const vp=M.mul(M.persp(cam.fov,aspect,.045,4200),M.look(cam.eye,V.add(cam.eye,cam.dir)));
+        const [x,y,,depth]=M.pt(vp,shellCentre(cam,aspect,.29,.22,82));
+        assert.ok(Math.abs(x+.42)<1e-8&&Math.abs(y-.56)<1e-8&&depth>0);
+    }
+});
+
+test('an ambient pair blooms once and leaves a quiet stretch before the next launch',()=>{
+    let sounds=0;
+    const sky=harborFireworks(()=>sounds++,()=>.5);
+    function frame(dt){
+        sky.step(dt);
+        return sky.frame(camera,1.6,1,260);
+    }
+    assert.equal(frame(2.4),null);
+    assert.ok(frame(.4));
+    assert.equal(sounds,0);
+    assert.ok(frame(.8));
+    frame(0);
+    assert.equal(sounds,1);
+    frame(.77);
+    assert.equal(sounds,2);
+    assert.equal(frame(4),null);
+    assert.equal(frame(16),null);
+    assert.ok(frame(1.1));
+    assert.equal(sounds,2);
+    frame(.7);
+    assert.equal(sounds,3);
+});
+
+test('changing scenes clears sparks without replaying the arrival or stacking delayed sounds',()=>{
+    const sky=harborFireworks(()=>assert.fail('no stale boom'),()=>.5);
+    const street={...camera,dir:V.norm([0,.1,-1])};
+    sky.step(2.9);
+    assert.ok(sky.frame(camera,.5,1,300));
+    sky.clear();
+    sky.step(4);
+    assert.equal(sky.frame(street,.5,1),null);
+    sky.reset(true);
+    sky.step(12);
+    assert.equal(sky.frame(camera,.5,1,300),null);
+    sky.reset();
+    sky.step(3);
+    assert.equal(sky.frame({...street,dir:V.norm([0,-.5,-1])},.5,1),null);
+    sky.step(.1);
+    assert.ok(sky.frame(street,.5,1));
+    sky.step(90);
+    assert.equal(sky.frame(street,.5,1),null);
 });
