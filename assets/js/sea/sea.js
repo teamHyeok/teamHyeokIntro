@@ -20,11 +20,11 @@ import { cannonDialogue, encounterVoice, islanders, islandFinale } from './canno
 import { sound } from './sound.js?v=glow1';
 import { chart, voyage, bearing } from './navigation.js?v=look3';
 import { wildlife } from './wildlife.js?v=20270211';
-import { fitDeck, cameraPath, followFrame, bowTilt } from './deck.js?v=20270313';
+import { fitDeck, cameraPath, followFrame, bowFrame } from './deck.js?v=helm1';
 import { cameraTools } from './photo.js?v=quiet1';
 import { directory, restorePanelFocus } from './directory.js?v=quay1';
 import { ports } from './port.js?v=20270309';
-import { controls, destinations, skyButtons, visit } from './helm.js?v=quiet1';
+import { controls, destinations, skyButtons, visit } from './helm.js?v=helm1';
 import { startMoonlight } from './atlas.js?v=quiet1';
 import { moonStops, moonJourney, moonlightEffects, frogView, whaleView, jellyView, frameJellies, bellAt, jellyBird } from './moonlight.js?v=tides1';
 import { highlights, threshold, stages } from './stages.js?v=harborStats1';
@@ -115,15 +115,21 @@ const float = (x, z, a, L, w, amt = 1) => { const f = [Math.sin(-a), -Math.cos(-
 /* ---------- camera shots ---------- */
 // A wide view needs real parallax. Pull the camera up and behind the
 // hull instead of stretching the deck with an extreme field of view.
-const BOARD_TIME=.9,RAIL=1/3;
+const BOARD_TIME=.9,RAIL=1/3,MAX_FOV=1.79;
 let deckTravel=0,boarding=0,passSide=1;
+// The boat can drift forward on entry. Only intentional steering should
+// carry the camera past the clickable deck, never the initial throttle.
+let steering=false,pilotView=0;
+const currentBow=()=>bowFrame(innerWidth,innerHeight,pilotView*pilotView*(3-2*pilotView));
 const photoInTransit=()=>photo?.view&&deckTravel>0&&deckTravel<1;
 function zoomTo(v){
     // Bound input as well as the image so one opposite tap always responds.
     if(photoInTransit()){
         const lens=cam.fov*zoom;
-        zoomGoal=clamp(v,Math.max(.18,lens/1.65),Math.min(3.2,lens/.31));
-    }else zoomGoal=clamp(v,photo?.view==='bow' ? .74 : (coast?.fit??.18),3.2);
+        zoomGoal=clamp(v,Math.max(.18,lens/MAX_FOV),Math.min(3.2,lens/.31));
+    }else if(photo?.view==='bow'){
+        zoomGoal=clamp(v,Math.max(.74,currentBow().fov/MAX_FOV),3.2);
+    }else zoomGoal=clamp(v,coast?.fit??.18,3.2);
 }
 const brake=deckZoom();
 const canZoom=()=>!festival&&!photo?.printing&&!shoal?.desk.active&&!walker&&!guide.open&&!writing&&!R.retired&&!browser.active&&panel.hidden&&state!=='intro';
@@ -146,11 +152,12 @@ function deck(){
     const midPass=photoInTransit();
     const scale=midPass?savedView.zoom:zoom;
     const out=pullback(scale);
-    const tilt=bowTilt(tall,compact,innerHeight);
-    const deckEye=M.pt(W.me.m,compact?[0,4.52,1.18]:[-.38,4.73,7.25]).slice(0,3);
-    const fov=(tall?1.22:1.1)/Math.max(scale,photo.view==='bow'&&!deckTravel ? .74 : DECK_LIMIT);
+    const bow=currentBow();
+    const tilt=bow.tilt;
+    const deckEye=M.pt(W.me.m,bow.eye).slice(0,3);
+    const fov=Math.min(MAX_FOV,bow.fov/Math.max(scale,photo.view==='bow'&&!deckTravel ? .74 : DECK_LIMIT));
     if(photo.view==='sea'){
-        return {eye:[boat.x,5.5+out*145,boat.z],dir:dirOf(angle,pitch+.065-out*.4),fov};
+        return {eye:[boat.x,5.5+out*145,boat.z],dir:dirOf(angle,pitch+.065-out*.4),fov:(tall?1.22:1.1)/Math.max(scale,DECK_LIMIT)};
     }
     if(!deckTravel)return {eye:deckEye,dir:dirOf(angle,pitch+tilt+rocking),fov};
     const {boom,lift,side}=cameraPath(deckTravel,yaw,tall,compact);
@@ -163,7 +170,7 @@ function deck(){
     eye[1]=lerp(deckEye[1],height,lift);
     const aperture=lerp(fov,follow/Math.max(1,scale),boom);
     return {eye,dir:dirOf(angle+.035*boom,lerp(tilt,down,boom)+pitch+rocking),
-        fov:midPass?clamp(aperture*scale/zoom,.31,1.65):aperture};
+        fov:midPass?clamp(aperture*scale/zoom,.31,MAX_FOV):aperture};
 }
 const harborZoom=$('.harbor-wide'),harborList=$('.harbor-open');
 const stageTitle=$('.harbor-title'),stagePicker=$('#harbor-stages');
@@ -485,7 +492,7 @@ function pan(right,up){
     yaw=near(yaw+right);
     pitch=clamp(pitch+up,-.75,.95);
     if(right&&!photo.view&&!boat.auto){
-        learnedSteering();
+        if(Math.abs(right)>=Math.abs(up)*.5)learnedSteering();
         helm.cancelPulse();
         nav.face(near(boat.heading+yaw));
     }
@@ -698,6 +705,8 @@ function release(event){
     }
 }
 function learnedSteering(){
+    if(!steering)helm.dismissSuggestion();
+    steering=true;
     if(root.classList.contains('is-learning'))root.classList.remove('is-learning');
     if(!learnedSteering.used){
         try { localStorage.setItem('sea.learned','1'); } catch {}
@@ -728,6 +737,7 @@ function chartSpeed(gear){
     // Taking the wheel then follows the same path as steering on deck.
     release();
     boat.throttle=gear;
+    steering=!!gear;
     if(boat.auto)takeOver();
 }
 function beginMoonlight(){
@@ -1348,7 +1358,9 @@ function bind(){
         // Let the remaining finger frame a photo after a pinch. Retain
         // the pinch marker so lifting it can never count as a tap.
         if(!photo.view&&(drag.pinch||drag.multi||state!=='free'))return;
-        const k=cam.fov/innerHeight*1.15;
+        // Keep a swipe's turning angle steady as the field of view opens up.
+        const sensitivity=!photo.view&&view==='bow'?(portrait()?1.22:1.1)/Math.max(zoom,DECK_LIMIT):cam.fov;
+        const k=sensitivity/innerHeight*1.15;
         refreshFrame();
         pan(right*k,up*k);
     };
@@ -1478,7 +1490,7 @@ function enter(direct=false){
     if(!direct&&!qs.has('skip')&&!qs.has('harbor')){
         setTimeout(()=>{
             if(state==='free'&&!boat.auto&&!focus&&!photo.view&&!browser.active&&!writing&&
-                !drag&&!document.hidden&&!helm.panning&&!root.querySelector('button:focus-visible')){
+                !drag&&!steering&&!pilotView&&!document.hidden&&!helm.panning&&!root.querySelector('button:focus-visible')){
                 if(helm.invite()&&!still){W.cat.t=elapsed;refreshFrame();}
             }
         },still?3600:7800);
@@ -1538,6 +1550,11 @@ function step(dt){
         // Finish an interrupted voyage only on a live sailing frame.
         // A chart, photo or service window can still be covering it.
         const id=dt?sailFrame(dt):null;
+        if(!photo.view&&!boat.auto){
+            if(!boat.throttle)steering=false;
+            const target=steering?1:0;
+            pilotView=still?target:pilotView+clamp(target-pilotView,-dt/.92,dt/.92);
+        }
         if(dt&&!still)wake.step(boat,nav.flow,dt);
         if(id)arrive(id);
         else if(boat.auto?.key==='shoal')shoal?.prepare(R);
@@ -1556,7 +1573,7 @@ function step(dt){
     if(photo.view)view=photo.view==='sea'?'hidden':photo.view;
     if(view==='bow'&&deckTravel>RAIL)view='wide';
     const aboard=!swell&&(view==='bow'||view==='chase')&&deckTravel<=RAIL;
-    showDeck(aboard&&!wide()?'bow':hullVisible()?'ship':'hidden');
+    showDeck(aboard?'bow':hullVisible()?'ship':'hidden');
     pal={...base,L:dirOf(bearing(boat,places.giant),lerp(.223,.41,clamp(1-base.night,0,1))),fog:.00122};
     voyageLight.step(boat.auto,boat.auto&&state!=='free'?0:dt,still,pal);
     if(focus==='harbor'){
@@ -1717,7 +1734,7 @@ function draw(){
     // reflected light away as the camera clears the railing.
     if((view==='bow'||view==='chase')&&deckTravel<RAIL){
         const u=1-deckTravel/RAIL,warm=n*u*u*(3-2*u);
-        lights.push({p:local(wide()?[-.9,4,5.6]:[-.35,3.38,-2.4]),r:4.2,c:[.92*warm,.63*warm,.36*warm]});
+        lights.push({p:local([-.35,3.38,-2.4-6*pilotView]),r:4.2,c:[.92*warm,.63*warm,.36*warm]});
     }else if(hullVisible()){
         for(const side of [-1,1])lights.push({p:local([side*2.5,4.8,14.45]),r:6,c:[.94*n,.43*n,.14*n]});
     }
@@ -1896,7 +1913,7 @@ export async function start(){
     helm=controls(root,boat,{
         photo:takePhoto,camera:()=>photo.view,canShoot:()=>!festival&&!walker&&!guide.open&&!R.retired&&panel.hidden,
         name,touch,skip,release,takeOver,canZoom,stepZoom,sky:nextSky,
-        center:()=>{nav.face(null);center();},
+        center:()=>{steering=false;nav.face(null);center();},
         enabled:()=>state==='free'&&!browser.active&&!guide.open&&!R.retired,
         audible:()=>sound.on,
         sound:()=>{

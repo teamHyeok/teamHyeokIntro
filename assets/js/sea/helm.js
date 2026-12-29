@@ -76,7 +76,7 @@ export function controls(root,boat,actions){
     $('.sea__bar').innerHTML=`
         <button class="sea__sound" aria-label="소리 끄기" aria-pressed="true">${icon('sound')}</button>
         <button class="sea-sky" aria-label="하늘 바꾸기"></button>
-        <button class="sea-compass" aria-label="뱃머리 쪽 보기"><small></small><strong></strong><small></small></button>
+        <button class="sea-compass" aria-label="갑판에서 정면 보기" title="갑판에서 정면 보기 (R)" aria-keyshortcuts="R"><small></small><strong></strong><small></small></button>
         <button class="sea-shutter" aria-label="사진 모드" title="사진 모드">${icon('camera')}</button>
         <button class="sea-dock" aria-label="서비스 항구">${icon('anchor')}항구</button>
         <a href="#list">${icon('list')}목록</a>`;

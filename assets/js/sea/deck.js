@@ -8,6 +8,10 @@ function floorMesh(props){
         b.grid((u,t)=>[4.64*(u-.5),y,-5.5+2.4*t],24,12,{
             flip:-1,uv:(u,t)=>[.05+.9*u,v(-5.5+2.4*t)]
         });
+        // Sample the compass inlay from the original ship's plank texture.
+        b.grid((u,v)=>[(2*u-1)*prowWidth(v),y,prowZ(v)],2,20,{
+            uv:(u,v)=>[.5+(2*u-1)*prowWidth(v)*.22,.55+(9.24+(prowZ(v)+8.35)*1.76)/32]
+        });
         b.quad([-2.32,y,2.5],[2.32,y,2.5],[2.32,y,-3.1],[-2.32,y,-3.1],
             [.05,v(-3.1),.95,v(2.5)]);
     });
@@ -26,16 +30,45 @@ function floorMesh(props){
     return boards;
 }
 
+// A tapered foredeck beyond the instruments. The two viewpoints share
+// planks, rails and lamps so the passage between them stays continuous.
+const prowWidth=u=>2.32-2.26*u**1.65;
+const prowZ=u=>-5.5-5.45*u;
+function foredeck(b){
+    const gold='#f3bd62',edge='#451d30',iron='#22182a';
+    for(const side of [-1,1]){
+        const x=u=>side*prowWidth(u), y=u=>2.8+.44*u*u;
+        b.col(edge).grid((u,v)=>[x(u),1.76+(y(u)-1.76)*v,prowZ(u)],20,1,{flip:-side});
+        for(const [dy,r,color] of [[0,.065,gold],[-.15,.021,gold]]){
+            b.col(color).tube(Array.from({length:21},(_,i)=>{
+                const u=i/20;
+                return [x(u)-side*.012,y(u)+dy,prowZ(u)];
+            }),r,6);
+        }
+        const k=.73,lx=x(k)-side*.04,ly=y(k)+.48,lz=prowZ(k);
+        b.col(iron).cyl(lx,ly-.67,lz,.083,.91,.056,8);
+        b.col(gold).cyl(lx,ly+.2,lz,.175,.07,.15,8);
+        b.col([2.75,1.74,.55]).cyl(lx,ly+.27,lz,.122,.27,.135,8);
+        b.col(iron).cyl(lx,ly+.54,lz,.19,.115,.055,8);
+        b.col(gold).ball(lx,ly+.67,lz,.045,.065,.045,7);
+        for(const dx of [-.11,.11])b.col(iron).cyl(lx+dx,ly+.26,lz+.07,.012,.29,.012,5);
+    }
+    b.col(gold).cyl(0,2.15,prowZ(1),.09,1.17,.083,8);
+}
+
 const pose = (x,y,z,angle=0,s=1) => M.mul(M.mul(M.t(x,y,z),M.ry(angle)),M.s(s,s,s));
 
-// Account for the fixed-height controls when framing the little deck.
-// Limit the downward tilt to leave room for the moon at the top.
-export function bowTilt(tall,compact,height){
-    const tilt=tall?.054:compact?-.05:.001;
-    if(!compact)return tilt;
-    const reserve=tall?94:75;
-    const margin=tall?.105:.17;
-    return tilt-Math.min(tall?.091:.05,Math.max(0,reserve/height-margin));
+// Frame the bow independently of the full ship's mast and rigging.
+// As the helm comes into use, lift the eye and look farther down the water.
+export function bowFrame(width,height,pilot){
+    const portrait=Math.max(0,Math.min(1,(1-width/height)/.54));
+    const short=Math.max(0,Math.min(1,(760-height)/360));
+    const fov=1.2+.22*portrait+(.1+.07*portrait)*pilot;
+    const rest=-.046+.04*portrait-.085*short;
+    const tilt=rest+(-.16-rest)*pilot;
+    const y=(4.75+.31*portrait)*(1-pilot)+(6.45+.78*portrait-.35*short)*pilot;
+    const z=(.83+.2*short)*(1-pilot)-5.5*pilot;
+    return {eye:[0,y,z],tilt,fov};
 }
 
 // Keep the stern above the controls while the eye rises faster than it
@@ -110,6 +143,7 @@ export function fitDeck(W,R){
     }
     b.col(wood).box(0,2.12,-5.42,4.3,.68,.15);
     b.col(gold).box(0,2.8,-5.42,4.3,.07,.18);
+    foredeck(b);
     const props={
         pc:pose(1.28,2.16,-4.45,-.25,.92), guitar:pose(-1.72,2.16,-4.48,.32,1.04),
         tv:pose(-1.01,2.16,-4.49,.24,.78), board:pose(0,2.67,-5.1,0,.72),

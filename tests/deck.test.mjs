@@ -1,23 +1,34 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {bowTilt,cameraPath,followFrame,fitDeck} from '../assets/js/sea/deck.js';
+import {bowFrame,cameraPath,followFrame,fitDeck} from '../assets/js/sea/deck.js';
 import {M,STRIDE} from '../assets/js/sea/geom.js';
 import {DECK_LIMIT,FOLLOW} from '../assets/js/sea/zoom.js';
 
 const layouts=[[true,true],[false,true],[false,false],[true,false]];
-test('the compact camera clears the controls without cutting off the moon',()=>{
-    const headAngle=Math.atan2(4.52-2.16-.342*1.26,1.18+4.22-.025*1.26);
-    for(const tall of [true,false]){
-        const fov=tall?1.22:1.1;
-        let prev=-Infinity;
-        for(let h=tall?400:320;h<=1000;h+=4){
-            const tilt=bowTilt(tall,true,h);
-            const clearance=h*(.5-Math.tan(headAngle+tilt)/(2*Math.tan(fov/2)));
-            assert.ok(clearance>(h>480?94:76)+12);
-            assert.ok(tilt>=prev&&tilt+fov/2>.223+.165+.003);
-            prev=tilt;
-        }
-        assert.equal(bowTilt(tall,false,320),bowTilt(tall,false,1000));
+const viewports=[[320,568],[375,667],[393,852],[412,915],[768,1024],[844,390],
+    [568,320],[1024,768],[1366,768],[1440,900]];
+function screenY({eye,tilt,fov},y,z){
+    return .5+Math.tan(Math.atan2(eye[1]-y,eye[2]-z)+tilt)/(2*Math.tan(fov/2));
+}
+test('the resting deck keeps the cat clear of the controls and the moon in frame',()=>{
+    for(const [w,h] of viewports){
+        const frame=bowFrame(w,h,0);
+        const head=screenY(frame,2.16+.342*1.26,-4.22+.025*1.26);
+        assert.ok(h*(1-head)>(h>480?94:76)+12);
+        assert.ok(frame.tilt+frame.fov/2>.223+.165+.003);
+    }
+});
+
+test('piloting clears the instruments and leaves open water between the horizon and the prow',()=>{
+    for(const [w,h] of viewports){
+        const idle=bowFrame(w,h,0),helm=bowFrame(w,h,1);
+        const horizon=.5+Math.tan(helm.tilt)/(2*Math.tan(helm.fov/2));
+        const tip=screenY(helm,3.32,-10.95);
+        assert.ok(helm.eye[2]<-5.4&&helm.eye[1]>idle.eye[1]);
+        assert.ok(helm.fov>idle.fov&&helm.fov/DECK_LIMIT<1.79);
+        assert.ok(horizon>.37&&horizon<.44&&tip>.7&&tip<.82&&tip-horizon>.29);
+        const horizontal=2*Math.atan(w/h*Math.tan(helm.fov/2))*180/Math.PI;
+        assert.ok(horizontal>49);
     }
 });
 
