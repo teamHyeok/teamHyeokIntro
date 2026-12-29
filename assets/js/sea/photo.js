@@ -9,6 +9,8 @@ export function cameraTools(root,canvas,actions){
     el.innerHTML=`
         <div class="sea-camera-top">
           <button data-close>돌아가기</button>
+          <button data-print><svg aria-hidden="true" width="20" height="18" viewBox="0 0 24 22" fill="none" stroke="currentColor" stroke-width="1.6">
+            <rect x="1.5" y="3" width="21" height="16" rx="2"/><path d="M13 6v10m2-4h5m-5 3h4M4 15l3-5 4 5"/><circle cx="9.5" cy="8" r="1"/></svg>엽서</button>
           <button data-time>하늘 바꾸기</button>
         </div>
         <div class="sea-camera-bottom">
@@ -22,7 +24,8 @@ export function cameraTools(root,canvas,actions){
     root.append(el);
     const $=s=>el.querySelector(s);
     const save=$('[data-save]'),status=$('[role=status]');
-    let view=null,from=null,session=0;
+    const postcard=$('[data-print]');
+    let view=null,from=null,session=0,print,attempt=0;
     el.addEventListener('keydown',event=>{
         if(event.key!=='Tab')return;
         const first=$('[data-close]'),last=$('[data-in]');
@@ -38,6 +41,42 @@ export function cameraTools(root,canvas,actions){
     $('[data-out]').onclick=()=>actions.zoom(1/1.18);
     $('[data-close]').onclick=actions.close;
     $('[data-time]').onclick=actions.sky;
+    async function download(image,filename,active,host){
+        const jpg=await new Promise(resolve=>image.toBlob(resolve,'image/jpeg',.96));
+        if(!active())return;
+        if(!jpg||jpg.size<128)throw Error('Capture unavailable');
+        const a=document.createElement('a');
+        const url=URL.createObjectURL(jpg);
+        a.href=url;a.download=filename;
+        try{(host??image.closest('dialog')??el).append(a);a.click();}
+        finally{
+            a.remove();
+            setTimeout(()=>URL.revokeObjectURL(url),10000);
+        }
+    }
+    postcard.onclick=async()=>{
+        if(!view||print?.active||postcard.hasAttribute('aria-disabled'))return;
+        const shot=session;
+        postcard.setAttribute('aria-disabled','true');
+        status.textContent='엽서를 준비하고 있어요';
+        try{
+            const meta=actions.meta(),suffix=attempt?'&retry='+attempt:'';
+            const [{openPrint},art]=await Promise.all([
+                import('./sea-postcard.js?v=tides1'+suffix),
+                meta.badges.length?import('./pass-art.js?v=tides1'+suffix).catch(()=>null):null
+            ]);
+            if(shot!==session)return;
+            meta.plates=art?.plates.filter(p=>meta.badges.includes(p.id))??[];
+            actions.paint();
+            print=openPrint(root,canvas,meta,download);
+            status.textContent='화면을 끌어 구도를 잡아 보세요';
+        }catch{
+            attempt++;
+            if(shot===session)status.textContent='엽서를 열지 못했어요. 다시 눌러 주세요.';
+        }finally{
+            if(shot===session)postcard.removeAttribute('aria-disabled');
+        }
+    };
     save.onclick=async()=>{
         if(!view||save.hasAttribute('aria-disabled'))return;
         const shot=session;
@@ -46,18 +85,7 @@ export function cameraTools(root,canvas,actions){
         try {
             // Snapshot the WebGL buffer in the draw task, before it is cleared.
             actions.paint();
-            const jpg=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.96));
-            if(!jpg||jpg.size<128)throw Error('Capture unavailable');
-            const a=document.createElement('a');
-            const url=URL.createObjectURL(jpg);
-            a.href=url;
-            a.download='teamhyeok-'+Date.now()+'.jpg';
-            try { el.append(a);a.click(); }
-            finally {
-                a.remove();
-                // Let the browser start reading the file before releasing it.
-                setTimeout(()=>URL.revokeObjectURL(url),10000);
-            }
+            await download(canvas,'teamhyeok-'+Date.now()+'.jpg',()=>shot===session);
             if(shot===session)status.textContent='다운로드를 확인해 주세요';
         }catch{
             if(shot===session)status.textContent='저장 실패 · 다시 시도해 주세요';
@@ -66,10 +94,17 @@ export function cameraTools(root,canvas,actions){
         }
     };
     return {
+        snap(host){
+            actions.paint();
+            return download(canvas,'항구의 불꽃-'+Date.now()+'.jpg',()=>host.open,host);
+        },
+        get printing(){return !!print?.active;},
+        closePrint(){print?.close();},
         get view(){return view;},
         open(id,trigger){
             from=trigger??document.activeElement;
             select(id);
+            postcard.removeAttribute('aria-disabled');
             save.removeAttribute('aria-disabled');
             $('.sea-camera-lens').hidden=id==='hidden';
             el.hidden=false;
@@ -78,6 +113,8 @@ export function cameraTools(root,canvas,actions){
             $('[data-close]').focus({preventScroll:true});
         },
         close(){
+            if(print?.active)print.close();
+            print=null;
             session++;
             view=null;el.hidden=true;root.classList.remove('is-camera');
             if(from?.isConnected)from.focus({preventScroll:true});

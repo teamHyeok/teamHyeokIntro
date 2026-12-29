@@ -1,9 +1,10 @@
 import { activities as arts } from './try-arts.js';
-import { activities as daily } from './try-daily.js';
+import { activities as daily, flowerCount } from './try-daily.js?v=tides1';
 import { activities as play } from './try-play.js';
 import { activities as keys } from './try-keys.js';
-import { activities as mystery } from './try-case.js';
-import { activities as studio } from './try-studio.js';
+import { activities as mystery, laundry, caseCount } from './try-case.js?v=tides1';
+import { activities as studio } from './try-studio.js?v=tides1';
+import { beacon } from './beacon.js?v=tides1';
 
 export const activities={...arts,...daily,...play,...keys,...mystery,...studio};
 
@@ -26,12 +27,12 @@ export function passport(storage){
     return stamps;
 }
 
-export function workshops({ui,sound,icon,still,capture}){
+export function workshops({ui,sound,icon,still,capture,visitPlace,setFlowers,setCocoa}){
     if(!document.querySelector('link[data-workshop]')){
         for(const suffix of ['','-arts','-daily','-play','-studio']){
             const link=document.createElement('link');
             link.rel='stylesheet';link.dataset.workshop='';
-            link.href=new URL('../../css/try'+suffix+'.css?v=1',import.meta.url);
+            link.href=new URL('../../css/try'+suffix+'.css?v=tides1',import.meta.url);
             document.head.append(link);
         }
     }
@@ -47,14 +48,29 @@ export function workshops({ui,sound,icon,still,capture}){
     ui.append(dialog);
     const $=s=>dialog.querySelector(s);
     const volume=$('.try-volume'),toast=$('.try-toast'),states=new Map(),stamps=passport();
+    const file={completed:caseCount(stamps.has(laundry))};
+    if(file.completed)stamps.add(laundry);
+    if(file.completed>=2&&!beacon.key)beacon.unlock('key');
+    states.set(laundry,file);
+    const progress=()=>'사건 '+file.completed+' / 3';
+    let flowers=flowerCount();
+    function bloom(count){
+        flowers=count;
+        setFlowers(count);
+    }
+    bloom(flowers);
     let visit,timeout;
     const total=Object.keys(activities).length;
     function mark(){
+        setCocoa(file.completed===3);
         ui.querySelector('.walk-pages h3').textContent='상점 골목　✦ 체험 '+stamps.size+' / '+total;
         ui.querySelectorAll('.walk-shops button').forEach(b=>{
             const done=stamps.has(b.dataset.shop);
             b.classList.toggle('stamped',done);
-            b.title=(activities[b.dataset.shop]?.title||'')+(done?' · 체험 완료':'');
+            if(b.dataset.shop===laundry&&done){
+                b.title=progress()+(file.completed===3?' 해결':' · 이어서 풀기');
+                b.querySelector('small').textContent=b.title;
+            }else b.title=(activities[b.dataset.shop]?.title||'')+(done?' · 체험 완료':'');
             b.setAttribute('aria-label',b.dataset.name+' '+b.title);
         });
     }
@@ -89,15 +105,20 @@ export function workshops({ui,sound,icon,still,capture}){
         visit=new AbortController();
         const {signal}=visit;
         if(!states.has(slug))states.set(slug,{});
-        const badge=()=>{$('small').textContent=name+(stamps.has(slug)?'   ✦ 체험 완료':'');};
+        const badge=()=>{
+            const done=stamps.has(slug);
+            $('small').textContent=slug===laundry?progress()+' 해결'+(done?'　✦ 도장 획득':''):name+(done?'   ✦ 체험 완료':'');
+        };
         function finish(msg){
             if(signal.aborted)return;
             const first=!stamps.has(slug);
             if(first){
                 for(const s of passport())stamps.add(s);
-                stamps.add(slug);mark();badge();
+                stamps.add(slug);
                 try{localStorage.setItem(book,JSON.stringify([...stamps]));}catch{}
             }
+            mark();badge();
+            if(!msg)return;
             clearTimeout(timeout);
             toast.textContent=msg+(first?'　✦ '+stamps.size+'/'+total:'');
             timeout=setTimeout(()=>{toast.textContent='';},2500);
@@ -109,8 +130,15 @@ export function workshops({ui,sound,icon,still,capture}){
         $('.try-close').focus({preventScroll:true});
         dialog.dataset.instrument=game.instrument?'yes':'no';
         if(game.instrument)sound.duck(true);
-        game.mount({body:$('.try-body'),state:states.get(slug),signal,still,hotspot,capture,
+        game.mount({body:$('.try-body'),state:states.get(slug),signal,still,hotspot,capture,flowers,bloom,cocoa:file.completed===3,
+            walkTo:where=>{close();visitPlace(where);},
             fx:name=>sound.play(name),voice:()=>sound.voice(),finish});
     }
-    return {start,close,get active(){return dialog.open;}};
+    // A visitor can walk here from the flowerbed after having framed a
+    // different scene earlier. Honour that new destination on the next shot.
+    function frameFlowers(){
+        const camera=states.get('sowa-filter');
+        if(camera)camera.location=1;
+    }
+    return {start,close,frameFlowers,get active(){return dialog.open;}};
 }

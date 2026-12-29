@@ -6,10 +6,10 @@
  */
 import { Builder, M, V, hex, rrect, circle } from './geom.js';
 import { rigPetrel, planks } from './petrel.js?v=port10';
-import { memories, plots } from './memories.js?v=port10';
+import { memories, plots } from './memories.js?v=tides1';
 import { buildHarbor } from './harbor.js?v=port10';
 import { seaStacks } from './sea-stacks.js?v=swell1';
-import { buildCast } from './cast.js?v=salvo1';
+import { buildCast } from './cast.js?v=tides1';
 
 const PI = Math.PI, TAU = PI * 2;
 export const FONT = "'Gmarket Sans','Pretendard',sans-serif";
@@ -97,7 +97,19 @@ function lookout(me,add,perch) {
         const r=.037*Math.min(1,Math.sqrt((1-u)*11)),offset=r*Math.cos(v*TAU)/Math.hypot(dx,dy);
         return [.1+.245*Math.sin(a*.75)-dy*offset,.07+.105*(1-Math.cos(a))-.04*Math.sin(2*a)+dx*offset,-.088+r*Math.sin(v*TAU)];
     },24,9,{col:u=>hex(u>.79?cream:(u>.29&&u<.4||u>.56&&u<.66)?stripe:orange)}));
-    return {body,head,m:perch};
+    // A found star keeps the lookout company on the deck and in photos.
+    const charm=add({...part,glow:.87},b=>{
+        b.col([1.81,1.26,.56]).ring(0,0,0,.089,.007,0,TAU,24,5);
+        b.col('#10618c').ball(0,0,-.003,.081,.081,.026,12);
+        for(let i=0;i<4;i++){
+            b.push().rz(i*PI/2);
+            b.col([1.83,2,1.94]).cyl(0,0,.035,.028,i%2?.094:.132,.002,5);
+            b.pop();
+        }
+        b.col([.54,1.65,1.96]).ball(0,-.163,0,.013,.021,.013,7).ball(.108,.098,0,.014,.014,.014,7);
+    });
+    charm.hide=true;
+    return {body,head,charm,m:perch};
 }
 
 // Stop only between complete meshes. Starting the generator again would
@@ -245,7 +257,34 @@ export function* buildWorld(R, APPS, tier, miniature = false) {
         g.fillStyle = '#ff9d8a'; [-116, 116].forEach(k => { g.beginPath(); g.ellipse(k, -4, 20, 12, 0, 0, TAU); g.fill(); }); g.restore();
     };
     const frogTex = canvas(1024, 900, (g, w, h) => { g.fillStyle = '#241a3a'; g.fillRect(0, 0, w, h); g.fillStyle = '#1b1330'; for (let i = 0; i < 8; i += 2) g.fillRect(i * w / 8, 0, w / 8, h); frogFace(g, w / 2, h * .52, 1.42); });
-    const lime = canvas(256, 256, (g, w, h) => { for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#241a3a' : '#5cc653'; g.fillRect(i * 32, 0, 32, h); } });
+    const lime=canvas(512,384,(g,w,h)=>{
+        // Dyed panels, a double rope hem and hand-stitched compass points.
+        for(let i=0;i<7;i++){
+            const x=i*w/7;
+            const cloth=g.createLinearGradient(x,0,x+w/7,0);
+            const tones=i%2?['#228268','#65d278','#40ba7e','#167259']:['#170f30','#2b204c','#261d42','#0e1832'];
+            tones.forEach((color,j)=>cloth.addColorStop(j/3,color));
+            g.fillStyle=cloth;g.fillRect(x,0,w/7+1,h);
+            g.fillStyle='#e6ac58';g.fillRect(x,0,2.5,h);
+            g.fillStyle='#fff1ca85';
+            for(let y=7;y<h;y+=10)g.fillRect(x+5,y,1.4,5);
+            const cy=h*.85,cx=x+w/14;
+            g.fillStyle=i%2?'#fef7b1':'#ffb452';g.beginPath();
+            for(let j=0;j<8;j++){
+                const a=j*PI/4,r=j%2?4:17;
+                g.lineTo(cx+Math.cos(a)*r,cy+Math.sin(a)*r*1.6);
+            }
+            g.closePath();g.fill();
+        }
+        const hem=g.createLinearGradient(0,0,0,h);
+        hem.addColorStop(0,'#120d32df');hem.addColorStop(.28,'#15133013');
+        hem.addColorStop(.78,'#f5cf7411');hem.addColorStop(1,'#160d3499');
+        g.fillStyle=hem;g.fillRect(0,0,w,h);
+        for(const k of [6,14]){
+            g.lineWidth=k===6?5:2;
+            g.strokeStyle='#ffce7f';g.strokeRect(k,k,w-k*2,h-k*2);
+        }
+    });
     add({ on: frog, pick: 'frog' }, b => {
         ship(b, HF, { band: (u, s) => s > .94 ? hex('#ffd34d') : s > .82 ? hex('#1f5f3f') : s > .79 ? hex('#ffd34d') : s < .4 ? hex('#1c1b33') : hex(Math.floor(s * 24) % 2 ? '#3f9a4c' : '#37884a'), in: '#4a3140', rail: '#ffd34d', deck: '#9a6547', deck2: '#875640', stern: '#2c6d46' }, { deck: 1.3 });
         for (let i = 0; i < 6; i++) { const u = .28 + i * .085; [-1, 1].forEach(s => { const p = HF.at(u, .66, s); b.col('#ffd34d').box(p[0], p[1] - .55, p[2], .3, 1.1, 1.2); b.col('#15101f').push().at(p[0] + s * .1, p[1], p[2]).rz(-s * PI / 2).cyl(0, 0, 0, .34, 1.1, .3, 10).pop(); }); }

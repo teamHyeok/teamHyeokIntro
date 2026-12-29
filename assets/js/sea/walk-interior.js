@@ -1,8 +1,8 @@
 import { M, V } from './geom.js';
 import { approach, exhibit } from './room-look.js?v=play1';
-import { createScene, doorway } from './walk-scene.js';
+import { createScene, doorway } from './walk-scene.js?v=tides1';
 import { jamb } from './walk-shops.js?v=2';
-import { roomPlan } from './walk-map.js?v=3';
+import { roomPlan } from './walk-map.js?v=tides1';
 import { furnish as arts } from './room-arts.js';
 import { furnish as daily } from './room-daily.js';
 import { furnish as play } from './room-play.js';

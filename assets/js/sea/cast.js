@@ -3,7 +3,8 @@
  * crowd on their little island, and the man in the whirlpool.
  * Everybody faces +z in their own space; world.js puts them on the map.
  */
-import { flinch } from './flinch.js?v=salvo1';
+import { strand, sandCrab } from './tide-pool.js?v=tides1';
+import { islandShow } from './island-props.js?v=tides1';
 import { M, V, hex, circle } from './geom.js';
 
 const PI = Math.PI, TAU = PI * 2, lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -82,35 +83,36 @@ export function* buildCast({ add, mon }) {
     /* ================= the crowd that knows better ================= */
     const SN = mon('snobs', { pos: [-93, 0, -2], yaw: 1.55 }), S = { on: SN, pick: 'snobs', keep: .2 };
     add({ ...S }, b => {
-        b.fuse(k => { k.col('#f1d9a8').lathe(0, -3, 0, [[21, 0], [19.5, 3.4], [16.5, 4.6]], 36); k.col('#5fae5a').lathe(0, -3, 0, [[16.8, 4.4], [15.6, 5.4], [0, 5.8]], 36); });
+        strand(b);
         b.col('#f3eef4').lathe(0, 2.7, .6, [[12, 0], [12, .5], [0, .5]], 40); b.col('#d4a441').lathe(0, 2.7, .6, [[12.25, 0], [12.25, .28], [11.9, .3]], 40); b.col('#a51f3a').box(0, 3.16, 5.4, 4.2, .1, 8);
         for (let i = 0; i < 6; i++) { const a = -1.15 + i * .46, x = Math.sin(a) * 11.2, z = .6 + Math.cos(a) * 11.2; if (i === 2 || i === 3) { b.col('#e2b04a').cyl(x, 3.2, z, .5, .2, .4, 12).cyl(x, 3.4, z, .13, 2.5, .13, 8).ball(x, 6.1, z, .32, .32, .32, 10); continue; } b.col('#e2b04a').cyl(x, 3.2, z, .5, .2, .4, 12).cyl(x, 3.4, z, .13, 2.5, .13, 8).ball(x, 6.1, z, .32, .32, .32, 10); const a2 = -1.15 + (i + (i < 2 ? 1 : 1)) * .46; if (i < 5) b.col('#a51f3a').tube(curve([[x, 5.7, z], [(x + Math.sin(a2) * 11.2) / 2, 4.6, (z + .6 + Math.cos(a2) * 11.2) / 2 + .3], [Math.sin(a2) * 11.2, 5.7, .6 + Math.cos(a2) * 11.2]], 10), .14, 6); }
-        // clipped trees and a parasol
+        // clipped trees
         [-1, 1].forEach(s => { b.col('#f3eef4').box(s * 12.6, 2.4, -5.4, 3, 2.4, 3); b.col('#6b4630').cyl(s * 12.6, 4.6, -5.4, .3, 3, .3, 8); b.col('#3f8f55').ball(s * 12.6, 8.4, -5.4, 2.2, 2.2, 2.2, 14).ball(s * 12.6, 11.6, -5.4, 1.5, 1.5, 1.5, 12).ball(s * 12.6, 13.8, -5.4, .9, .9, .9, 10); });
-        // Leave clearance for the two centre characters at the top of their jump.
-        const parasolZ=-10.6;
-        b.col('#e2b04a').cyl(0, 3, parasolZ, .22, 17.6, .16, 10); for (let i = 0; i < 12; i++) b.col(i % 2 ? '#fff6ea' : '#2d4a86').grid((u, v) => { const a = (i + u) / 12 * TAU, r = v * 9.4; return [Math.sin(a) * r, 20.8 - v * v * 3.6 - Math.sin(PI * u) * v * .4, parasolZ + Math.cos(a) * r]; }, 4, 5);
     });
     /** one of them. unit = a metre; about 1.75 tall */
+    const part=draw=>add({...S,glow:.16},draw);
     const person = ({x,z,ry,o}, i) => {
-        const part=draw=>add({...S,glow:.16},draw);
-        const { skin = '#f3c9a8', hair = '#2a1d1a', coat, coat2 = coat, legs = coat, shoe = '#1b1622', shirt = '#fbf8f2', tie, wide = 1, skirt, L, Rr, look = .3 } = o;
+        const { skin = '#f3c9a8', hair = '#2a1d1a', coat, coat2 = coat, legs = coat, shoe = '#1b1622', shirt = '#fbf8f2', wide = 1, skirt, L, Rr, look = .3 } = o;
         const torso=part(b=>{
-            b.fuse(k => { k.push().sc(wide, 1, wide * .66); k.col(coat).lathe(0, skirt ? .5 : .74, 0, skirt ? [[.26, 0], [.22, .14], [.18, .4], [.2, .72], [.2, .86], [.075, .97]] : [[.2, 0], [.175, .2], [.21, .48], [.215, .62], [.07, .73]], 24); k.pop(); });
-            b.push().at(0, 1.4, .118 * wide).rx(-.12); b.col(shirt).slab([[0, -.3], [.066, .02], [-.066, .02]], .022); if (tie) b.col(tie).slab([[0, -.29], [.026, -.22], [.014, -.01], [-.014, -.01], [-.026, -.22]], .034); b.pop(); [-1, 1].forEach(s => b.col(coat2).push().at(s * .062, 1.29, .134 * wide).rx(-.12).rz(s * .2).slab(s > 0 ? [[-.03, -.18], [.014, -.05], [.044, .02], [-.012, .13]] : [[.03, -.18], [.012, .13], [-.044, .02], [-.014, -.05]], .02).pop());
+            b.fuse(k => { k.push().sc(wide, 1, wide * .66); k.col(coat).lathe(0, skirt ? .5 : .74, 0, skirt ? [[0, 0], [.26, 0], [.22, .14], [.18, .4], [.2, .72], [.2, .86], [.075, .97]] : [[0, 0], [.2, 0], [.175, .2], [.21, .48], [.215, .62], [.07, .73]], 24); k.pop(); });
+            b.push().at(0, 1.4, .118 * wide).rx(-.12); b.col(shirt).slab([[0, -.3], [.066, .02], [-.066, .02]], .022); b.pop(); [-1, 1].forEach(s => b.col(coat2).push().at(s * .062, 1.29, .134 * wide).rx(-.12).rz(s * .2).slab(s > 0 ? [[-.03, -.18], [.014, -.05], [.044, .02], [-.012, .13]] : [[.03, -.18], [.012, .13], [-.044, .02], [-.014, -.05]], .02).pop());
             o.extra?.(b);
         });
-        const limbs=[];
+        // The dress hides the thighs, so only the shins kick below its hem.
+        const limbs=[],joint=skirt ? .5 : .74;
         for(const s of [-1,1]){
             const foot=part(b=>{
-                b.col(shoe).ball(s * .1, .045, .05, .06, .05, .13, 10); b.col(skirt ? skin : legs).tube([[s * .1, .08, 0], [s * .1, .45, .01], [s * .085, .86, 0]], t => (skirt ? .045 : .066) + t * .024, 10);
+                b.col(shoe).ball(s * .1, .045, .05, .06, .05, .13, 10); b.col(skirt ? skin : legs).tube([[s * .1, .08, 0], [s * .1, .45, .01], [s * .1, joint+.06, 0]], t => (skirt ? .045 : .066) + t * .024, 10);
             });
+            let grip;
             const sleeve=part(b=>{
                 const p=s<0?L:Rr;
-                const q = curve([[s * .2 * wide, 1.35, 0], ...p], 12); b.fuse(k => k.col(coat).ball(s * .195 * wide, 1.345, 0, .078, .078, .078, 10).tube(q, t => .066 - t * .018, 10)); const e = q[12]; b.col(shirt).tube([q[11], V.mix(q[11], e, 1.12)], .05, 9); b.col(skin).ball(...V.add(e, V.mul(V.norm(V.sub(e, q[11])), .05)), .046, .046, .046, 9);
+                const q = curve([[s * .2 * wide, 1.35, 0], ...p], 12); b.fuse(k => k.col(coat).ball(s * .195 * wide, 1.345, 0, .078, .078, .078, 10).tube(q, t => .066 - t * .018, 10)); const e = q[12]; b.col(shirt).tube([q[11], V.mix(q[11], e, 1.12)], .05, 9);
+                grip=V.add(e,V.mul(V.norm(V.sub(e,q[11])),.05));
+                b.col(skin).ball(...grip,.046,.046,.046,9);
                 (s<0?o.left:o.right)?.(b);
             });
-            limbs.push(Object.assign(foot,{side:s,arm:false}),Object.assign(sleeve,{side:s,arm:true}));
+            limbs.push(Object.assign(foot,{side:s,arm:false,joint}),Object.assign(sleeve,{side:s,arm:true,grip}));
         }
         const head=part(b=>{
             // the head tips back: they look down on you
@@ -129,14 +131,16 @@ export function* buildCast({ add, mon }) {
             b.pop();
         });
         const at=M.mul(M.mul(M.t(x,3.2,z+1.4),M.ry(ry)),M.s(6.3,6.3,6.3));
-        return Object.assign(torso,{i,at,wide,head,limbs,panic,mouth:[x,15.6,z+1.4]});
+        const hand=limbs.find(l=>l.arm&&l.side===1);
+        return Object.assign(torso,{i,at,wide,head,limbs,hand,panic,mouth:[x,15.6,z+1.4]});
     };
     const people = [
-        { x: -8.1, z: -.6, ry: .34, o: { coat: '#3b4668', coat2: '#2b3350', legs: '#3b4668', tie: '#b3182f', hair: '#3b3436', L: [[-.3, 1.08, .04], [-.12, 1.06, .2], [.08, 1.1, .2]], Rr: [[.3, 1.08, .04], [.12, 1.02, .22], [-.1, 1.06, .2]], head: b => { b.fuse(k => { k.ball(0, .235, -.03, .124, .092, .126, 14).ball(-.03, .285, .05, .1, .04, .07, 12); }); }, left: b => { b.col('#e2b04a').tube([[.05, 1.08, .24], [-.01, 1.075, .25]], .05, 10); }, extra: b => { b.col('#fff').push().at(-.13, 1.3, .145).slab([[-.03, 0], [.03, 0], [.02, .035], [-.012, .05]], .02).pop(); } } },
-        { x: -2.7, z: 1.3, ry: .08, o: { coat: '#f4ead9', coat2: '#e4d3ba', skirt: 1, wide: 1.2, shoe: '#a51f3a', hair: '#6a2f22', shades: 1, L: [[-.36, 1.08, .06], [-.3, .92, .2]], Rr: [[.4, 1.2, .08], [.3, 1.4, .2], [.16, 1.52, .22]], head: b => { b.ball(0, .2, -.04, .142, .135, .13, 16).ball(0, .06, -.075, .13, .13, .08, 12); b.col('#1b1622').push().at(0, .285, -.01).rx(-.12).cyl(0, 0, 0, .27, .022, .27, 28).cyl(0, .02, 0, .125, .09, .115, 20).pop(); b.col('#a51f3a').push().at(0, .285, -.01).rx(-.12).cyl(0, .024, 0, .128, .03, .127, 20).pop(); b.col('#b3182f').ball(0, .078, .122, .026, .012, .012, 10); }, extra: b => { b.fuse(k => k.col('#fbf3e4').grid((u, v) => { const a = u * TAU, r = (.29 - Math.pow(v, 1.6) * .17) * (1 + .055 * Math.sin(a * 15 + Math.sin(v * 21) * 1.6) + .05 * Math.sin(v * 27 + a * 3)) * Math.min(1, .72 + v * 3); return [Math.sin(a) * r * 1.14, 1.02 + v * .38, Math.cos(a) * r * .84]; }, 90, 26)); for (let i = 0; i < 13; i++) { const a = (i / 12 - .5) * 2.2; b.col('#fffdf6').ball(Math.sin(a) * .1, 1.42 - Math.cos(a) * .07, .13 + Math.cos(a) * .035, .015, .015, .015, 8); } }, left: b => { b.col('#8a1f3a').box(-.33, .62, .22, .26, .19, .1); b.col('#e2b04a').ring(-.33, .84, .22, .075, .011, 0, PI, 12, 6).box(-.33, .7, .275, .05, .035, .012); } } },
-        { x: 3, z: 1.2, ry: -.1, o: { coat: '#e98aa8', coat2: '#d96f92', legs: '#f7f1e6', shoe: '#fbf8f2', hair: '#c9c4cc', wide: 1.14, skin: '#e9b48e', L: [[-.34, 1.14, .02], [-.24, .98, .16]], Rr: [[.34, 1.12, 0], [.36, .96, .16]], head: b => { b.col('#fbf8f2').ball(0, .23, -.005, .128, .08, .13, 16); b.push().at(0, .225, .13).rx(.14).slab(circle(.1, 16, .02), .15).pop(); b.col('#c9c4cc').ball(0, .13, -.075, .11, .06, .07, 10); }, right: b => { b.col('#9aa0c4').tube([[.4, 1.06, .2], [.47, .05, .34]], .012, 6); b.col('#3b4668').tube([[.385, 1.22, .18], [.4, 1.02, .2]], .02, 7); b.col('#d7dbf0').push().at(.49, .05, .37).ry(.3).ball(0, 0, 0, .1, .045, .055, 10).pop(); }, left: b => { b.col('#e2b04a').tube([[-.24, 1.0, .15], [-.235, .985, .165]], .06, 10); } } },
-        { x: 8.2, z: -.6, ry: -.36, o: { coat: '#1d1a2c', coat2: '#4a2f6e', legs: '#1d1a2c', shirt: '#d9c7f2', hair: '#e8c26a', look: -.35, L: [[-.33, 1.1, 0], [-.3, .88, .06]], Rr: [[.36, 1.14, .1], [.26, 1.27, .3]], head: b => { b.fuse(k => { k.ball(0, .22, -.035, .128, .11, .124, 14); for (let i = 0; i < 5; i++) k.tube(curve([[-.08 + i * .03, .285, .02], [-.03 + i * .03, .33, .08], [.04 + i * .024, .27, .12]], 6), t => .03 * (1 - t * .7), 7); }); }, right: b => { b.col('#dfe9ff').cyl(.27, 1.27, .36, .035, .008, .035, 12).cyl(.27, 1.27, .36, .007, .12, .007, 6); b.col(glow('#ffd98a', .3)).lathe(.27, 1.38, .36, [[.004, 0], [.03, .04], [.034, .13]], 12); b.col('#e2b04a').tube([[.285, 1.25, .26], [.275, 1.26, .285]], .058, 10); } } }
+        { x: -8.1, z: -.6, ry: .34, o: { coat: '#3b4668', coat2: '#2b3350', legs: '#3b4668', hair: '#3b3436', L: [[-.3, 1.08, .04], [-.12, 1.06, .2], [.08, 1.1, .2]], Rr: [[.3, 1.08, .04], [.12, 1.02, .22], [-.1, 1.06, .2]], head: b => { b.fuse(k => { k.ball(0, .235, -.03, .124, .092, .126, 14).ball(-.03, .285, .05, .1, .04, .07, 12); }); }, left: b => { b.col('#e2b04a').tube([[.05, 1.08, .24], [-.01, 1.075, .25]], .05, 10); }, extra: b => { b.col('#fff').push().at(-.13, 1.3, .145).slab([[-.03, 0], [.03, 0], [.02, .035], [-.012, .05]], .02).pop(); } } },
+        { x: -2.7, z: 1.3, ry: .08, o: { coat: '#f4ead9', coat2: '#e4d3ba', skirt: 1, wide: 1.2, shoe: '#a51f3a', hair: '#6a2f22', shades: 1, L: [[-.36, 1.08, .06], [-.3, .92, .2]], Rr: [[.4, 1.2, .08], [.3, 1.4, .2], [.16, 1.52, .22]], head: b => { b.ball(0, .2, -.04, .142, .135, .13, 16).ball(0, .06, -.075, .13, .13, .08, 12); b.col('#b3182f').ball(0, .078, .122, .026, .012, .012, 10); }, extra: b => { b.fuse(k => k.col('#fbf3e4').grid((u, v) => { const a = u * TAU, r = (.29 - Math.pow(v, 1.6) * .17) * (1 + .055 * Math.sin(a * 15 + Math.sin(v * 21) * 1.6) + .05 * Math.sin(v * 27 + a * 3)) * Math.min(1, .72 + v * 3); return [Math.sin(a) * r * 1.14, 1.02 + v * .38, Math.cos(a) * r * .84]; }, 90, 26)); for (let i = 0; i < 13; i++) { const a = (i / 12 - .5) * 2.2; b.col('#fffdf6').ball(Math.sin(a) * .1, 1.42 - Math.cos(a) * .07, .13 + Math.cos(a) * .035, .015, .015, .015, 8); } }, left: b => { b.col('#8a1f3a').box(-.33, .62, .22, .26, .19, .1); b.col('#e2b04a').ring(-.33, .84, .22, .075, .011, 0, PI, 12, 6).box(-.33, .7, .275, .05, .035, .012); } } },
+        { x: 3, z: 1.2, ry: -.1, o: { coat: '#e98aa8', coat2: '#d96f92', legs: '#f7f1e6', shoe: '#fbf8f2', hair: '#c9c4cc', wide: 1.14, skin: '#e9b48e', L: [[-.34, 1.14, .02], [-.24, .98, .16]], Rr: [[.34, 1.12, 0], [.36, .96, .16]], head: b => { b.col('#fbf8f2').ball(0, .23, -.005, .128, .08, .13, 16); b.push().at(0, .225, .13).rx(.14).slab(circle(.1, 16, .02), .15).pop(); b.col('#c9c4cc').ball(0, .13, -.075, .11, .06, .07, 10); }, left: b => { b.col('#e2b04a').tube([[-.24, 1.0, .15], [-.235, .985, .165]], .06, 10); } } },
+        { x: 8.2, z: -.6, ry: -.36, o: { coat: '#1d1a2c', coat2: '#4a2f6e', legs: '#1d1a2c', shirt: '#d9c7f2', hair: '#e8c26a', look: -.35, L: [[-.33, 1.1, 0], [-.3, .88, .06]], Rr: [[.36, 1.14, .1], [.26, 1.27, .3]], head: b => { b.fuse(k => { k.ball(0, .22, -.035, .128, .11, .124, 14); for (let i = 0; i < 5; i++) k.tube(curve([[-.08 + i * .03, .285, .02], [-.03 + i * .03, .33, .08], [.04 + i * .024, .27, .12]], 6), t => .03 * (1 - t * .7), 7); }); }, right: b => { b.col('#e2b04a').tube([[.285, 1.25, .26], [.275, 1.26, .285]], .058, 10); } } }
     ].map(person);
+    const playIsland=islandShow(part,people),scuttle=sandCrab(part);
 
     yield;
     /* ================= the root ================= */
@@ -175,10 +179,11 @@ export function* buildCast({ add, mon }) {
         const L = 11 - i, side = s => (u, k) => { const w = 3.6 * Math.sqrt(1 - u * u); return [s * w * Math.pow(k, .6), k * 5.2 + u * u * 1.6 + (u < .06 ? Math.sin(k * 14) * .7 : 0), -u * L]; }; [1, -1].forEach(s => b.grid(side(s), 12, 6, { col: (u, k) => hex(Math.floor(k * 6) % 2 ? '#6d4031' : '#54302a') })); for (let k = 0; k < 4; k++) b.col('#3b2230').tube([[-3.2 + k * .1, 5, -1 - k * 2.2], [0, .5, -1 - k * 2.2], [3.2 - k * .1, 5, -1 - k * 2.2]], .24, 6); b.col('#3b2230').push().at(0, 1, -3).rz(.5).cyl(0, 0, 0, .4, 12, .25, 8).pop();
     }); q.orb = [r, a, v, i]; q.boat = true; return q; });
 
-    const step = (t, still, hit, elapsed, struck) => {
+    const step = (t, still, hit, elapsed, struck, finale, audience) => {
         const s = still ? 0 : 1, beat = Math.pow(Math.max(0, Math.sin(t * 2.9)), 10) + .6 * Math.pow(Math.max(0, Math.sin(t * 2.9 - .75)), 10), e = 1 + (beat * .24 + (hit.giant || 0) * .5) * (still ? 0 : 1);
         turned += s * (t - lastT) * (.055 + (hit.giant || 0) * 3); halo.base = M.mul(halo.at, M.rz(-turned)); heart.base = M.mul(heart.at, M.s(e, e, 1 + (e - 1) * 2)); embers.base = M.mul(M.t(0, Math.sin(t * .3) * 14 * s, 0), M.ry(t * .05 * s)); lastT = t;
-        for(const p of people)flinch(p,t,struck?elapsed-struck[p.i]:Infinity,still);
+        playIsland(t,still,elapsed,struck,finale);
+        scuttle(t,audience?elapsed-Math.max(...struck):Infinity,finale,still,audience);
         wrecks.forEach(q => { const [r, a, v, i] = q.orb, k = a + t * v * s, x = Math.cos(k) * r, z = Math.sin(k) * r, sl = (DOWN(r + 2) - DOWN(r - 2)) / 4; q.m = M.mul(M.mul(M.mul(M.t(RT.pos[0] + x, DOWN(r) - .8 + Math.sin(t + i) * .5, RT.pos[2] + z), M.ry(-k + PI)), M.rz(-Math.atan(sl))), M.mul(M.rx(.12 * Math.sin(t * .7 + i)), M.rz(.3 * ((i % 3) - 1)))); });
     }; let turned = 0, lastT = 0;
     return { step, people, vortex: [RT.pos[0], RT.pos[2], VORT.R, VORT.depth], mouth: { root: [6, 42, 6] } };

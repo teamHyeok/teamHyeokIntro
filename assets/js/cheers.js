@@ -84,7 +84,7 @@ function install() {
     const vp = window.visualViewport;
     const quiet = 'th.letter.quietUntil';
     let attempt, closing = false, ownsHistory = false, sending = false, composing = false;
-    let collapseTimer;
+    let collapseTimer, quieted = false;
 
     function shrink() {
         dock.classList.add('is-folded');
@@ -92,14 +92,25 @@ function install() {
         write.title = '응원 한 줄 쓰기';
     }
     function snooze(days) {
+        quieted = true;
         shrink();
         try { localStorage.setItem(quiet, String(Date.now() + days * 86400000)); } catch {}
     }
-    try { if (Number(localStorage.getItem(quiet)) > Date.now()) shrink(); } catch {}
+    try { quieted = Number(localStorage.getItem(quiet)) > Date.now(); } catch {}
+    if (sea || quieted) shrink();
+    // Leave the envelope accessible on entry. Offer a full invitation
+    // after returning from a first stop, without interrupting a tour.
+    if (sea) document.addEventListener('sea-landfall', () => {
+        try { if (Number(localStorage.getItem(quiet)) > Date.now()) return; } catch {}
+        if (quieted || dialog.open || document.hidden || dock.contains(document.activeElement)) return;
+        dock.classList.remove('is-folded');
+        visibility.unobserve(dock);
+        visibility.observe(dock);
+    }, {once:true});
     hide.onclick = () => { snooze(7); write.focus({preventScroll:true}); };
     // Make room as soon as a visitor takes the wheel or drags the view.
     if (sea) parent.addEventListener('pointerdown', function steer(event) {
-        if (!event.target.closest('.sea__canvas,.sea-helm') || !dock.getClientRects().length) return;
+        if (dock.classList.contains('is-folded') || !event.target.closest('.sea__canvas,.sea-helm') || !dock.getClientRects().length) return;
         shrink();
         parent.removeEventListener('pointerdown', steer, true);
     }, true);
@@ -122,6 +133,7 @@ function install() {
     }
     function open(push = true) {
         if (closing || dialog.open) return;
+        quieted = true;
         if (push) {
             try {
                 history.pushState({...history.state, thLetter:true}, '');

@@ -1,10 +1,132 @@
 import { M } from './geom.js';
 import { growth } from './progress.js?v=port10';
+import { wrap } from './navigation.js?v=look3';
 
 const day = 86400000;
 const clamp = n => Math.min(1,Math.max(0,n));
 const slide = n => clamp(n)**2*(3-2*clamp(n));
 const endpoint = 'https://visits.teamhyeok.com/v1/lights';
+
+const limit=(x,max)=>Math.max(-max,Math.min(max,x));
+function separate(p,x,z,clearance){
+    const dx=p.x-x,dz=p.z-z;
+    if(dx*dx+dz*dz>=clearance*clearance)return;
+    const d=Math.hypot(dx,dz);
+    p.x=x+(d?dx/d:1)*clearance;
+    p.z=z+(d?dz/d:0)*clearance;
+}
+
+// One shared strip mesh. Coordinates (across,t²,t) let the transform bend
+// the foam around the stern and fit the swell without updating any buffers.
+function foamMesh(b){
+    for(const side of [-1,1]){
+        b.grid((u,t)=>[
+            side*(1+t*2.8)+.12*Math.sin(19*t+side)+(u-.5)*(1.24+t*1.45),t*t,t
+        ],1,12,{uv:(u,t)=>[u,.25+.75*t],col:(_,t)=>{
+            const edge=.69+.28*Math.sin(33*t+side);
+            return [.74*edge,.95*edge,edge];
+        }});
+    }
+    b.col([.24,.4,.52]).grid((u,t)=>[(u-.5)*(2.45+t*4.2),t*t,t],1,8,{uv:(u,t)=>[u,.32+.68*t]});
+}
+function sternFoam(foam,p,x,z,wave){
+    const a=Math.cos(p.h),b=Math.sin(p.h),length=5+5*p.wash;
+    const dx=-b*length,dz=a*length,bend=.4*length*p.bend;
+    x-=b*3.5;z+=a*3.5;
+    const mid=wave(x+.5*dx+.25*a*bend,z+.5*dz+.25*b*bend);
+    const start=wave(x,z),end=wave(x+dx+a*bend,z+dz+b*bend);
+    const curve=2*(start+end-2*mid);
+    foam.alpha=-.72*Math.sqrt(p.wash);
+    foam.m=[a,0,b,0, a*bend,curve,b*bend,0, dx,end-start-curve,dz,0, x,start+.14,z,1];
+}
+
+// Each boat follows a different arc, in world axes relative to the flagship.
+// The other ships hold their positions while the captain turns at anchor.
+export function escortFleet(fleet,hz,rocks=[]){
+    let sailing={ships:[],side:1},trip=null;
+    return (dt,boat,visible,still,float,wave)=>{
+        for(const ship of fleet){
+            ship.hide=!visible;
+            if(ship.foam)ship.foam.hide=true;
+        }
+        if(!visible||!fleet.length)return;
+
+        // A sightseeing trip can return to the exact course we left, or the
+        // visitor can take the helm mid-route and keep the travelling fleet.
+        const {x,z,heading:h,speed=0}=boat;
+        if(boat.auto){
+            const last=trip??sailing;
+            // Skipping a leg can move us straight to the far side of a reef.
+            // Start the next leg in open water, even before the pilot turns.
+            if(last.ships.length&&Math.hypot(x-last.x,z-last.z)>speed*dt+1)trip={ships:[],side:1};
+            else trip??={...sailing,ships:sailing.ships.map(p=>({...p}))};
+        }else if(trip){
+            const gap=p=>Math.hypot(x-p.x,z-p.z,wrap(h-p.heading));
+            if(gap(trip)<(sailing.ships.length?gap(sailing):1))sailing=trip;
+            trip=null;
+        }
+        const track=trip??sailing;
+        track.x=x;track.z=z;track.heading=h;
+        // Use speed through the water, even at the scrolling horizon. Leave
+        // the fairway open by forming up offshore near the outer moorings.
+        const east=Math.sin(h),south=-Math.cos(h);
+        const dx=speed*east,dz=speed*south;
+        const advance=Math.min(3.8*speed,11+.56*speed);
+        const port=slide((z-(hz-220))/45);
+        const lead=Math.atan2(east*(1-port),-south*(1-port)-port);
+        // On a U-turn the two wings can exchange roles instead of crossing.
+        const [right,left]=track.ships;
+        if(left&&dt&&speed){
+            const across=(right.x-left.x)*Math.cos(lead)+(right.z-left.z)*Math.sin(lead);
+            if(across*track.side< -39)track.side*=-1;
+        }
+        for(let i=0;i<fleet.length;i++){
+            const rank=Math.floor(i/2),side=track.side*(i%2?-1:1)*(29+rank*16);
+            const aft=28+10*i,radius=Math.hypot(side,aft),target=lead+Math.atan2(aft,side);
+            const rudder=1-Math.exp(-dt*(8+speed*.1)/(1+.09*i));
+            const helm=dt*(2.6+speed*.05)/(1+.08*i);
+            const fresh=!track.ships[i];
+            const p=track.ships[i]??={x:radius*Math.cos(target),z:radius*Math.sin(target),h,trim:0,wash:0,bend:0};
+            if(speed&&dt){
+                // Limit tangential speed, so each successive rank needs a
+                // longer arc. Accelerate only along the bow as it turns.
+                const r=Math.hypot(p.x,p.z);
+                const turn=limit(wrap(target-Math.atan2(p.z,p.x))*r*(1.8-.18*rank),advance);
+                const reach=limit((radius-r)*1.8,advance);
+                let vx=dx+(p.x*reach-p.z*turn)/r,vz=dz+(p.z*reach+p.x*turn)/r;
+                // Keep a little headway as the inside wing lets the flagship pass.
+                const forward=Math.max(0,.08*speed-vx*east-vz*south);
+                vx+=east*forward;vz+=south*forward;
+                const yaw=limit(wrap(Math.atan2(vx,-vz)-p.h)*rudder,helm)*clamp(speed/2);
+                p.h+=yaw;
+                const a=Math.sin(p.h),b=-Math.cos(p.h);
+                // Ease only the correction so a stop or manual takeover at
+                // full pilot speed doesn't send the escort past the captain.
+                p.trim+=(Math.max(0,vx*a+vz*b)-speed-p.trim)*rudder;
+                const pace=Math.max(0,speed+limit(p.trim,advance));
+                p.x+=(pace*a-dx)*dt;
+                p.z+=(pace*b-dz)*dt;
+                p.bend+=(limit(yaw/dt*.48,1)-p.bend)*rudder;
+                p.wash=clamp(pace/11);
+            }else if(dt){
+                p.trim=p.wash=p.bend=0;
+                if(boat.auto)p.h+=limit(wrap(h-p.h)*rudder,helm);
+            }
+            if(fresh||speed&&dt){
+                p.z=Math.min(p.z,hz-90-z);
+                for(const {anchor,margin} of rocks)separate(p,anchor.pos[0]-x,anchor.pos[2]-z,margin);
+                separate(p,0,0,31);
+                for(let j=0;j<i;j++)separate(p,track.ships[j].x,track.ships[j].z,14);
+            }
+            fleet[i].m=float(x+p.x,z+p.z,-p.h,11,1.9,still?0:.64);
+            const foam=fleet[i].foam;
+            if(foam&&!still&&p.wash>.01){
+                foam.hide=false;
+                sternFoam(foam,p,x+p.x,z+p.z,wave);
+            }
+        }
+    };
+}
 
 // Slugs are stable plot addresses. The original terraces keep their order.
 // Extra shops extend the east pier, independently of the atlas texture size.
@@ -40,6 +162,12 @@ export function memories({parts,add,boats,HZ}) {
         if(mine)count=1;
     } catch {}
     const fleet=[], lamps=[];
+    const rocks=[];
+    for(const [key,margin] of [['snobs',33],['root',102],['frog',34],['yusulga',38]]){
+        const anchor=parts.find(p=>p.key===key)?.on;
+        if(anchor?.pos)rocks.push({anchor,margin});
+    }
+    const follow=escortFleet(fleet,HZ,rocks);
     const nearLimit=14, distantLimit=144;
     let distant, releaseAngle=0;
     const duplicate=(base,scale=1)=>{
@@ -48,8 +176,13 @@ export function memories({parts,add,boats,HZ}) {
         return copy;
     };
     growth.then(({crew})=>{
-        // Reuse the hull meshes. No extra pass and no new pick targets.
-        for(let i=0;i<Math.min(6,crew-1);i++)fleet.push(duplicate(boats[i%boats.length]));
+        // Reuse the hull and foam meshes. No new passes or pick targets.
+        for(let i=0;i<Math.min(6,crew-1);i++){
+            const craft=duplicate(boats[i%boats.length]);
+            craft.foam=i?duplicate(fleet[0].foam):add({alpha:-.5},foamMesh);
+            craft.foam.boat=craft.foam.hide=true;
+            fleet.push(craft);
+        }
     });
     function paper(b) {
         b.col('#65273a').cyl(0,.03,0,.65,.13,.62,10);
@@ -106,12 +239,7 @@ export function memories({parts,add,boats,HZ}) {
             if(active) seconds+=dt;
             const h=boat.heading, a=Math.cos(h), b=Math.sin(h);
             const cruising=active&&boat.z<72&&view!=='hidden';
-            for(const [i,craft] of fleet.entries()){
-                craft.hide=!cruising;
-                if(craft.hide)continue;
-                const side=(i%2?-1:1)*(23+Math.floor(i/2)*17), behind=14+12*i+Math.sin(t*.22+i)*3;
-                craft.m=float(boat.x+side*a-behind*b,boat.z+side*b+behind*a,-h,11,1.9,still?0:.64);
-            }
+            follow(dt,boat,active&&view!=='hidden',still,float,wave);
             if(distant){
                 distant.hide=!cruising||night<.15||count<=nearLimit;
                 if(!distant.hide){

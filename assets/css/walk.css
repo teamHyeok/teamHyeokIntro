@@ -33,7 +33,7 @@
 .walk-name { position:absolute; left:50%; transform:translateX(-50%); top:calc(var(--top) + 9px); text-shadow:0 1px 5px #200e31,0 1px 12px #0009; pointer-events:none; font-size:18px; letter-spacing:.065em; white-space:nowrap; }
 .walk-name::before,.walk-name::after { content:'✦'; margin:0 12px; color:var(--butter); font-size:.78em; }
 .walk-ui .walk-clean { position:absolute; bottom:var(--bottom); right:var(--pad); }
-.walk-ui .walk-use,.walk-tip {
+.walk-ui .walk-use,.walk-ui .walk-pet,.walk-tip {
     position:absolute; bottom:var(--bottom); left:50%; transform:translateX(-50%); max-width:calc(100% - 140px);
     border-radius:24px; color:#241c32; background:#ffe2ad; padding:0 22px; white-space:nowrap;
 }
@@ -74,13 +74,28 @@
     .walk-pages { grid-template-columns:1fr; padding:16px; }
     .sea .walk-chart { height:188px; }
     .walk-ui :is(.walk-home,.walk-map) { padding:0 12px; }
-    .walk-ui .walk-use,.walk-tip { max-width:calc(100% - 36px); bottom:calc(var(--bottom) + 142px); padding:9px 15px; font-size:14px; }
+    .walk-ui .walk-use,.walk-ui .walk-pet,.walk-tip { max-width:calc(100% - 36px); bottom:calc(var(--bottom) + 142px); padding:9px 15px; font-size:14px; }
     .walk-tip:has(+ .walk-use:not([hidden])) { display:none; }
 }
 @media(max-height:480px) {
     .walk-stick { width:88px; height:88px; }
     .walk-name { display:none; }
-    .walk-ui .walk-use,.walk-tip { bottom:var(--bottom); max-width:calc(100% - 264px); }
+    .walk-ui .walk-use,.walk-ui .walk-pet,.walk-tip { bottom:var(--bottom); max-width:calc(100% - 264px); }
+}
+.walk-ui .walk-use:has(+ .walk-pet:not([hidden])) { transform:translateX(19px); background:var(--pane); color:#fff4dc; }
+.walk-ui .walk-pet { transform:translateX(calc(11px - 100%)); }
+/* Leave the sleeping cat uncovered, with both actions in thumb reach. */
+@media(max-width:730px) and (max-height:600px) {
+    .walk-ui :is(.walk-pet,.walk-use:has(+ .walk-pet:not([hidden]))) { bottom:var(--bottom); max-width:none; }
+}
+@media(max-width:480px) and (max-height:600px) {
+    .walk-stick.walk-gripped,.walk-stick:has(~ .walk-pet:not([hidden])) {
+        left:var(--pad); bottom:var(--bottom);
+        width:clamp(44px,calc(50% - var(--pad) - 105px),88px); height:auto; aspect-ratio:1;
+    }
+}
+@media(max-width:340px) and (max-height:600px) {
+    .walk-ui :is(.walk-pet,.walk-use:has(+ .walk-pet:not([hidden]))) { padding-inline:10px; }
 }
 @media(max-width:360px) {
     .walk-left,.walk-right { gap:4px; }
@@ -139,7 +154,117 @@
 @media(max-height:480px) and (max-width:505px){
     .walk-ui .walk-use[data-door] { bottom:calc(var(--bottom) + 114px); max-width:calc(100% - 36px); }
 }
+/* Short phones need the lamp and the first bloom clear of the action.
+   Tuck it between the joystick and the camera toggle. */
+@media(min-height:481px) and (max-height:839px) and (max-width:730px){
+    .walk-ui .walk-use[data-point]:not([data-point=door]){
+        bottom:calc(var(--bottom) + 62px); left:auto; right:var(--pad); transform:none;
+        min-width:0; max-width:calc(100% - 132px - 2 * var(--pad)); gap:7px; padding:5px 10px;
+    }
+    .walk-ui .walk-use:is([data-point=key],[data-point=lens]) { height:62px; padding-left:7px; }
+    .walk-use:not([data-point=door]) .walk-knob { width:36px; height:36px; }
+    .walk-use:not([data-point=door]) .walk-knob svg { width:23px; height:23px; }
+    .walk-use:not([data-point=door]) .walk-door-copy small { font-size:12px; }
+    .walk-use:not([data-point=door]) .walk-door-copy strong { font-size:16px; }
+    .walk-use[data-door]:not([data-point=door])::after { display:none; }
+}
+@media(min-height:481px) and (max-height:839px) and (max-width:354px){
+    .walk-ui .walk-use:is([data-point=key],[data-point=lens]) { padding-inline:15px; }
+    .walk-use:not([data-point=door]) .walk-knob { display:none; }
+    .walk-use:not([data-point=door]) .walk-door-copy strong { font-size:15px; }
+}
 @media(prefers-reduced-motion:no-preference){
     .walk-ui .walk-use[data-door] { animation:walk-invite .27s ease-out; }
     @keyframes walk-invite { from { opacity:.6; translate:0 7px; } }
+}
+
+/* The western lighthouse. Keep the engraved dials on one touch surface. */
+.walk-ui dialog.walk-lens {
+    width:min(94vw,574px); max-height:94dvh; padding:24px 12px 13px; isolation:isolate;
+    color:#fff4d9; text-align:center; border-color:#fed790ab; overflow:auto;
+    background:linear-gradient(#0b1732,#233962 31%,#8d6687 54%,#efa174 66.8%,#986080 67%,#28305a 79%,#0a192e 96%);
+    box-shadow:inset 0 0 0 4px #0b0f2680,inset 0 0 0 5px #ffdc9336,0 15px 60px #050822b8;
+}
+.walk-ui .walk-lens::backdrop { background:#070c20ab; -webkit-backdrop-filter:blur(5px); backdrop-filter:blur(5px); }
+.walk-lens[open] { display:grid; grid-template-columns:minmax(0,1fr); justify-items:center; align-items:center; gap:6px; }
+.walk-ui:has(.walk-lens[open]) > :not(dialog,.walk-look) { opacity:0; }
+.walk-ui .lens-close { position:absolute; z-index:2; right:12px; top:12px; background:#0b182e96; }
+.walk-lens .lens-sea,.walk-lens .lens-face { width:100%; height:100%; display:block; stroke:none; fill:none; pointer-events:none; }
+.walk-lens .lens-sea { position:absolute; inset:0; z-index:-1; }
+.lens-copy { width:100%; text-shadow:0 2px 7px #091533; }
+.lens-copy span { font-size:13px; color:var(--butter); font-weight:600; letter-spacing:.22em; }
+.lens-copy span::before,.lens-copy span::after {
+    content:''; display:inline-block; width:min(11vw,58px); height:1px; margin:0 11px;
+    background:linear-gradient(90deg,#ffdb8900,#ffdb89); vertical-align:middle;
+}
+.lens-copy span::after { transform:rotate(180deg); }
+.lens-copy h2 { margin:6px 0; padding:0; font:700 clamp(23px,5vw,31px)/1.32 'AppleMyungjo','Batang',serif; letter-spacing:.04em; }
+.lens-copy p { min-height:2.9em; font-size:15px; line-height:1.45; padding:0 12px; margin:auto; text-wrap:balance; word-break:keep-all; }
+.lens-dial {
+    position:relative; width:min(100%,422px,max(208px,94dvh - 275px)); aspect-ratio:1;
+    touch-action:none; border-radius:50%; -webkit-touch-callout:none;
+}
+.lens-dial[role=slider] { cursor:grab; }
+.lens-dial.turning { cursor:grabbing; }
+.lens-dial:focus-visible { outline:2px solid var(--butter); outline-offset:2px; box-shadow:none; }
+.lens-face { filter:drop-shadow(0 10px 10px #050724aa); }
+.lens-ring:not(.active,.aligned) { opacity:.64; }
+.lens-ring.active .lens-aperture { fill:#ff9b24; filter:drop-shadow(0 0 6px #ffac36); }
+.lens-ring.active .lens-glass { stroke:#186078; }
+.lens-ring:not(.active,.aligned) .lens-flare { opacity:0; }
+.lens-ring.aligned .lens-aperture { fill:#ffe59e; }
+.lens-aura { filter:blur(3px); }
+.lens-star { filter:drop-shadow(0 0 5px #ffce67); }
+.walk-lens:not([data-mode=locked]) .lens-lock { display:none; }
+.walk-lens:not([data-mode=lit]) .lens-view { display:none; }
+.lens-panel { display:grid; justify-items:center; align-content:center; gap:3px; width:100%; min-height:108px; }
+.lens-controls { display:flex; align-items:center; justify-content:space-between; width:min(100%,274px); }
+.walk-ui .lens-controls button,.walk-ui .lens-go {
+    min-width:55px; height:55px; box-shadow:inset 0 -3px 0 #a264324f,0 2px 18px #100e2655;
+    color:#301d2b; border:1px solid #ffebaa; border-radius:28px; font-size:17px; font-weight:800;
+    background:linear-gradient(155deg,#fff0bd,#ffcc77);
+}
+.lens-controls svg { width:27px; height:27px; }
+.lens-setting { font-size:16px; font-weight:650; font-variant-numeric:tabular-nums; color:#ffebbc; text-shadow:0 2px 4px #071327; }
+.walk-ui .lens-go { padding:0 28px; }
+.walk-ui .lens-replay { background:transparent; border:none; font-size:14px; font-weight:500; box-shadow:none; padding:0 16px; }
+@media(max-width:460px){
+    .lens-copy p { font-size:14px; }
+    .walk-ui .lens-close { right:9px; top:9px; }
+}
+@media(max-height:530px) and (min-width:510px){
+    .walk-ui dialog.walk-lens {
+        width:min(94vw,820px); grid-template-columns:1fr 1fr; grid-template-rows:1fr 1fr;
+        padding:17px 17px 17px 8px; gap:6px 11px;
+    }
+    .lens-dial { width:min(100%,77dvh); grid-column:1; grid-row:1 / 3; }
+    .lens-copy { align-self:end; }
+    .lens-copy h2 { font-size:24px; }
+    .lens-copy span { display:none; }
+    .lens-copy p { font-size:14px; }
+    .lens-panel { align-self:start; min-height:94px; }
+    .walk-ui .lens-go,.walk-ui .lens-controls button { min-width:45px; height:46px; }
+    .lens-setting { font-size:14px; }
+}
+@media(prefers-reduced-motion:no-preference){
+    .lens-dial:not(.turning) .lens-rotor { transition:transform .16s ease-out; }
+    .lens-ring.active .lens-flare,.lens-glint { animation:lens-pulse 2.6s ease-in-out infinite alternate; }
+    .lens-glint { animation-duration:4.4s; }
+    .walk-lens[data-mode=lit] .lens-star { animation:lens-reveal .85s ease-out backwards; }
+    .walk-lens[data-mode=lit] .lens-view { animation:lens-discover .78s .19s ease-out backwards; }
+    @keyframes lens-discover { from { opacity:0; transform:scale(.89); } to { opacity:1; transform:scale(1); } }
+    @keyframes lens-pulse { from { opacity:.33; } to { opacity:1; } }
+    @keyframes lens-reveal { 0% { opacity:0; filter:drop-shadow(0 0 1px white); } 52% { opacity:1; filter:drop-shadow(0 0 20px white); } }
+}
+
+.walk-ui .walk-clue {
+    display:grid; width:100%; margin:0 0 12px; padding:10px 14px; height:auto; border-radius:14px;
+    grid-template-columns:26px 1fr auto; gap:3px 12px; text-align:left; color:#ffdd9e;
+    background:linear-gradient(116deg,#7d524553,#fbc16e0a); box-shadow:none;
+}
+.walk-clue svg { grid-row:1 / 3; }
+.walk-clue small { grid-column:2; color:#fff3de; font-size:13px; font-weight:500; }
+.walk-clue::after {
+    content:''; grid-row:1 / 3; grid-column:3; width:8px; height:8px;
+    transform:rotate(45deg); border:solid var(--butter); border-width:2px 2px 0 0;
 }

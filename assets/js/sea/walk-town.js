@@ -1,9 +1,9 @@
-import { createScene, doorway } from './walk-scene.js';
+import { createScene, doorway } from './walk-scene.js?v=tides1';
 import { M } from './geom.js';
 import { shop, hangingSign } from './walk-shops.js?v=2';
-import { skyline } from './walk-skyline.js';
-import { garden } from './walk-garden.js';
-import { life } from './walk-life.js?v=2';
+import { skyline } from './walk-skyline.js?v=tides1';
+import { garden } from './walk-garden.js?v=tides1';
+import { life, cocoaTray } from './walk-life.js?v=tides1';
 
 const {sin,cos,PI}=Math;
 const gold='#e8ac53',iron='#30233c',light=[2.55,1.85,.81];
@@ -84,6 +84,69 @@ function lantern(b,x,z){
         k.col(gold).ball(0,3.33,0,.061,.079,.061,6);
     });
     b.pop();
+}
+
+// A brass control housing at the end of the west lane. The three concentric
+// lenses and the fixed north star match the close-up in the puzzle.
+function keeper(add,plan){
+    const {x,z}=plan.consoleAt,brass='#db9741',navy='#163144',edge='#ffe194';
+    const station=b=>b.push().at(x,0,z).ry(PI/2);
+    add(b=>{
+        station(b);
+        b.col(iron).lathe(0,0,0,[[.45,0],[.45,.12],[.33,.2],[.24,.34],[.24,.83],[.41,.95],[.41,1.14]],12);
+        for(const [r,y] of [[.46,.085],[.285,.27],[.25,.7],[.417,.977]])
+            b.col(brass).cyl(0,y,0,r,.055,r,12);
+        for(const side of [-1,1]){
+            b.col(brass).tube([[side*.31,.96,0],[side*.6,1.13,0],[side*.6,1.55,0]],.053,6);
+            b.col(gold).ball(side*.6,1.53,0,.081,.081,.09,6);
+        }
+        b.at(0,1.53,0).rx(-.2);
+        b.push().rx(PI/2);
+        b.col(navy).cyl(0,-.29,0,.46,.45,.556,32);
+        b.col(brass).cyl(0,.155,0,.56,.058,.57,32);
+        b.col('#10283e').cyl(0,.212,0,.526,.024,.52,32);
+        b.pop();
+        for(const [r,d] of [[.155,.025],[.265,.014],[.39,.018],[.518,.03]])
+            b.col(brass).ring(0,0,.24,r,d,0,PI*2,32,5);
+        b.col([.39,1.47,2.05]).ball(0,0,.24,.134,.134,.066,12);
+        for(let j=0;j<36;j++){
+            b.push().rz(j*PI/18);
+            b.col(j%3?brass:edge).box(0,.45,.247,.013,j%3?.028:.054,.016);
+            b.pop();
+        }
+        b.at(0,.585,.19).col(brass).ball(0,0,0,.101,.102,.061,8);
+        b.col(light).slab([[0,.14],[.03,.03],[.104,0],[.03,-.03],[0,-.14],[-.03,-.03],[-.104,0],[-.03,.03]],.136);
+        b.pop();
+    },{pick:48});
+    const lock=add(b=>{
+        station(b).at(0,1.53,0).rx(-.2);
+        b.col(edge).ring(0,.065,.335,.098,.024,0,PI,14,6);
+        b.col(gold).box(0,-.14,.34,.276,.211,.08);
+        b.col(iron).ball(0,-.015,.383,.038,.038,.008,7);
+        b.col(iron).box(0,-.091,.382,.032,.083,.008);
+        b.pop();
+    },{pick:48});
+    const lit=add(b=>{
+        station(b).at(0,1.53,0).rx(-.2);
+        b.col(light).ball(0,0,.245,.134,.134,.068,12);
+        b.col(light).box(0,.05,.265,.018,.508,.019);
+        for(const r of [.155,.265,.39]){
+            b.push().at(0,r,.279);
+            b.col(light).slab([[0,.067],[.018,.01],[.047,0],[.018,-.01],[0,-.067],[-.018,-.01],[-.047,0],[-.018,.01]],.012);
+            b.pop();
+        }
+        b.pop();
+    },{pick:48});
+    const beam=add(b=>{
+        b.col('#fff1b9').grid((u,v)=>[u*90,(v-.5)*(1.8+u*14),0],1,1);
+        b.col('#ffdda3').grid((u,v)=>[u*56,(v-.5)*(.6+u*4),0],1,1);
+    },{alpha:.42,keep:.8});
+    const pivot=M.t(-plan.width-8,27.16,-8);
+    return t=>{
+        lock.hide=plan.signal===2||plan.keyUsed;
+        beam.hide=lit.hide=plan.signal!==2;
+        if(plan.signal===2)beam.m=M.mul(pivot,M.ry(.94+t*.34));
+    };
 }
 function quay(b,plan){
     const w=plan.width;
@@ -258,7 +321,7 @@ function* blocks(R,W,plan){
             b.rx(-PI/2).col(light).ring(0,0,0,.28,.013,0,PI*2,32,4);
             b.slab([[0,.21],[.045,.043],[.21,0],[.045,-.043],[0,-.21],[-.045,-.043],[-.21,0],[-.045,.043]],.008);
         });
-        const updates=[festive(add,rng),garden(add,plan)];
+        const updates=[festive(add,rng),garden(add,plan),keeper(add,plan)];
         for(const {x,z,face,i} of plan.shops){
             const sign=add(b=>hangingSign(b,i),{pick:i+1});
             const hinge=M.t(x+face*(i%2?2.67:-2.67),3.8,z+.698*face);
@@ -268,6 +331,9 @@ function* blocks(R,W,plan){
         updates.push(skyline(add,plan.tier));
         yield;
         updates.push(life(add,plan.tier));
+        // Only build the farewell gift after all three mysteries are solved.
+        let gift;
+        updates.push(t=>{if(plan.cocoa)(gift??=cocoaTray(add))(t,plan.wake);});
         // Borrow the actual voyage meshes (including its current sail and
         // deck artwork). Copy their poses, never their underlying GL buffers.
         const ship=[];
@@ -280,6 +346,7 @@ function* blocks(R,W,plan){
         const mooring=M.mul(M.ry(PI),M.s(.65,.65,.65));
         const lights=plan.lamps.map(({x,z})=>({p:[x,4.2,z],r:5.45,c:z>7?[.91,.58,.29]:[1.55,.82,.31]}));
         lights.push({p:[0,3.35,-22.6],r:5.4,c:[.37,1.16,1.82]});
+        lights.push({p:[plan.consoleAt.x+1.33,3.65,plan.consoleAt.z],r:3.21,c:[1.34,.82,.3]});
         for(const {x,z,face} of plan.shops)lights.push({p:[x,3.7,z+face*1.05],r:4,c:[1.09,.58,.27]});
         function animate(t,eye,target){
             const r=1+.13*sin(4*t);

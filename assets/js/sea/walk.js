@@ -1,14 +1,19 @@
 import { M, V } from './geom.js';
-import { passage, outsideDoor } from './walk-door.js?v=passage1';
-import { activities, workshops, atExhibit } from './try-hall.js';
-import { townPlan, doorInView } from './walk-map.js?v=3';
-import { buildTown, rebuildTown } from './walk-town.js?v=passage1';
+import { passage, outsideDoor } from './walk-door.js?v=tides1';
+import { activities, workshops, atExhibit } from './try-hall.js?v=tides1';
+import { townPlan, doorInView, harbourChart } from './walk-map.js?v=tides1';
+import { buildTown, rebuildTown } from './walk-town.js?v=tides1';
+import { beacon } from './beacon.js?v=tides1';
+import { lighthouse } from './walk-lens.js?v=tides1';
 
 const {sin,cos,atan2,hypot,PI}=Math;
 const delta=a=>atan2(sin(a),cos(a));
 const distance=(a,b)=>hypot(a.x-b.x,a.z-b.z);
 const limit=(v,m)=>Math.max(-m,Math.min(m,v));
 const icons={
+    paw:'M6 15q6-9 12 0c4 6-1 7-6 5-5 2-10 1-6-5ZM10 6a2 2.7 0 1 1-4 0 2 2.7 0 1 1 4 0M18 6a2 2.7 0 1 1-4 0 2 2.7 0 1 1 4 0M5 11a1.7 2 0 1 1-3.4 0 1.7 2 0 1 1 3.4 0M22.4 11a1.7 2 0 1 1-3.4 0 1.7 2 0 1 1 3.4 0',
+    key:'M12 15a5 5 0 1 1-5-5 5 5 0 0 1 5 5ZM11 12l9-9m-2 2 3 3m-6 0 3 3',
+    lens:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM12 5l1.5 5.5L19 12l-5.5 1.5L12 19l-1.5-5.5L5 12l5.5-1.5Z',
     door:'M3 21h18M5 21V4h12v17M6 4l8-2v20l-8-1M11 12v1M18 12h5m-2-2 2 2-2 2',
     ship:'M12 2v12M12 4L5 12h7M15 6l4 6h-4M2 15h20l-4 5H6z',
     sun:'M12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.5 1.5m13 13L20 20M4 20l1.5-1.5m13-13L20 4M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0',
@@ -20,24 +25,26 @@ const icons={
     back:'M14 5l-7 7 7 7'
 };
 const icon=k=>'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="'+icons[k]+'"/></svg>';
-function chart(ui,plan,walkTo,reset){
+function chart(ui,plan,walkTo,reset,visitPlace){
     const dialog=ui.querySelector('dialog');
     const list=dialog.querySelector('.walk-shops'),places=dialog.querySelector('.walk-places');
     const svg=dialog.querySelector('.walk-chart');
-    const {width,back}=plan;
-    svg.setAttribute('viewBox',[-width-1,back-2,2*width+2,24-back].join(' '));
-    const rect=(x,z,w,h,c)=>'<rect x="'+x+'" y="'+z+'" width="'+w+'" height="'+h+'" rx=".5" fill="'+c+'"/>';
-    const dot=(x,z,r,c)=>'<circle cx="'+x+'" cy="'+z+'" r="'+r+'" fill="'+c+'"/>';
-    svg.innerHTML=rect(-width,back,width*2,7-back,'#826054')+rect(-2.2,6,4.4,14,'#c38b57')+
-        plan.arbors.map(a=>rect(a.x-2,a.z-2.5,4,5,'#aa87bc')).join('')+
-        plan.shops.map(s=>rect(s.x-2.86,s.z-1.5*s.face-1.32,5.72,2.64,'#ffce8e')).join('')+
-        plan.trees.map(p=>dot(p.x,p.z,1.14,'#75b0a0')).join('')+dot(0,-22.6,1.76,'#7be5ff')+
-        plan.places.map(p=>dot(p.x,p.z,.72,'#fff7c9')).join('')+
-        '<path d="M-5 10Q-10 16-5 25Q0 16-5 10" fill="#d27b67"/><path class="walk-loc" d="M0-3L2.1 2 0 1-2.1 2Z" fill="white" stroke="#59333a" stroke-width=".45"/>';
+    const clue=dialog.querySelector('.walk-clue');
+    clue.onclick=()=>{
+        dialog.close();
+        visitPlace(beacon.key?'lighthouse':'ppallae-mystery');
+    };
+    const plot=harbourChart(svg,plan);
+    const laundryDoor=plan.shops.find(s=>s.entries.some(a=>a.slug==='ppallae-mystery'))?.door;
+    const destination=()=>beacon.beam?null:beacon.key?plan.lighthouse:laundryDoor;
+    let previous;
     const go=(where,label)=>{dialog.close();walkTo(where,label);};
     svg.onclick=e=>{
         const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());
         const pt={x:p.x,z:p.y};
+        const pin=destination();
+        if(pin&&distance(pin,pt)<3.5)return clue.click();
+        if(distance(plan.consoleAt,pt)<(pin===plan.lighthouse?3.5:2))return go(plan.lighthouse,plan.lighthouse.name);
         const shop=plan.shops.find(s=>Math.abs(s.x-p.x)<3&&Math.abs(s.z-1.5*s.face-p.y)<1.6);
         const target=plan.places.find(item=>distance(item,pt)<1.9);
         if(shop?.app)return go({...shop.door,enter:shop,app:shop.app},shop.app.name);
@@ -46,6 +53,7 @@ function chart(ui,plan,walkTo,reset){
     };
     function choice(parent,label,to,app){
         const b=document.createElement('button');
+        if(to===plan.lighthouse)b.className='walk-beacon';
         if(app){b.dataset.shop=app.slug;b.dataset.name=app.name;}
         if(app?.icon){
             const img=document.createElement('img');img.src=app.icon;img.alt='';b.append(img);
@@ -58,6 +66,7 @@ function chart(ui,plan,walkTo,reset){
         b.onclick=()=>go({...to,app},label);parent.append(b);
     }
     for(const p of plan.places)choice(places,p.name,p);
+    if(!plan.places.includes(plan.lighthouse))choice(places,plan.lighthouse.name,plan.lighthouse);
     for(const s of plan.shops)for(const app of s.entries)choice(list,app.name,{...s.door,enter:s},app);
     dialog.querySelector('button').onclick=()=>dialog.close();
     dialog.oncancel=e=>{e.preventDefault();dialog.close();};
@@ -65,14 +74,22 @@ function chart(ui,plan,walkTo,reset){
     dialog.onclick=e=>{if(e.target===dialog)dialog.close();};
     return player=>{
         reset();
-        svg.querySelector('.walk-loc').setAttribute('transform','translate('+player.x+' '+player.z+') rotate('+player.yaw*180/PI+')');
+        clue.hidden=beacon.beam;
+        dialog.querySelector('.walk-beacon').textContent=beacon.beam?'등대 산책길 · 별빛 여울':'등대 산책길';
+        clue.querySelector('span').textContent=beacon.key?(plan.keyUsed?'등대 렌즈 맞추기':'황동 열쇠로 등대 창고 열기'):'등대지기가 잃어버린 열쇠';
+        clue.querySelector('small').textContent=beacon.key?'등대 산책길로 걷기':'심야 빨래방에서 단서 찾기';
+        const next=destination();
+        plot(player,next);
         dialog.showModal();
+        if(next!==previous)dialog.querySelector('.walk-pages').scrollTop=0;
+        previous=next;
     };
 }
 
-export async function walk({root,R,W,apps,still,sky,sound,open,leave,enabled,shopSlug}){
+export async function walk({root,R,W,apps,still,sky,sound,open,leave,enabled,current,shopSlug,onBeaconSail}){
     const plan=townPlan(W.harbor.tier,apps);
     let world=await buildTown(R,W,plan);
+    if(current&&!current()){world.dispose();return null;}
     const ui=document.createElement('div');ui.className='walk-ui';
     ui.innerHTML=`
         <div class="walk-look" tabindex="-1"></div>
@@ -91,17 +108,19 @@ export async function walk({root,R,W,apps,still,sky,sound,open,leave,enabled,sho
         <button class="walk-clean" aria-label="풍경만 보기">${icon('frame')}</button>
         <div class="walk-tip" role="status"></div>
         <button class="walk-use" hidden></button>
+        <button class="walk-pet" aria-label="고양이 쓰다듬기" aria-keyshortcuts="P" title="고양이 쓰다듬기 (P)" hidden>${icon('paw')}쓰다듬기</button>
         <dialog aria-label="항구 산책 지도">
             <section><header><strong>산책 지도</strong><button aria-label="지도 닫기">${icon('close')}</button></header>
                 <div class="walk-pages"><div>
                     <p>가게를 고르면 자동으로 걸어가요. 안에서 금빛 버튼을 눌러 체험해 보세요.</p>
+                    <button class="walk-clue" hidden>${icon('key')}<span></span><small></small></button>
                     <svg class="walk-chart" role="img" aria-label="내 위치와 산책길"></svg>
                     <div class="walk-places"></div>
                 </div><div><h3>상점 골목</h3><div class="walk-shops"></div></div></div>
             </section>
         </dialog>`;
     const $=s=>ui.querySelector(s), look=$('.walk-look'),stick=$('.walk-stick'),tip=$('.walk-tip');
-    const action=$('.walk-use'),name=$('.walk-name'),map=$('dialog');
+    const action=$('.walk-use'),stroke=$('.walk-pet'),name=$('.walk-name'),map=$('dialog');
     const player={x:0,z:14.94,yaw:0,pitch:.104};
     const keys=new Set(),events=new AbortController();
     const door=passage(R,world,player,sound,still,room=>{
@@ -137,24 +156,37 @@ export async function walk({root,R,W,apps,still,sky,sound,open,leave,enabled,sho
     }
     let crossing=still?0:1;
     let time=0,pace=0,stride=0,bob=0,seat,restore,drag,thumb,side=0,forward=0;
-    let course,turn,timeout,peek=false,actionFn,eye,quiet=0;
+    let course,turn,timeout,peek=false,actionFn,eye,quiet=0,lastPet=-5;
     const say=msg=>{
         clearTimeout(timeout);tip.textContent=msg;
         timeout=setTimeout(()=>{tip.textContent='';},4900);
     };
-    function reset(){
-        keys.clear();thumb=drag=null;side=forward=0;
+    function releaseStick(){
+        thumb=null;side=forward=0;
+        stick.classList.remove('walk-gripped');
         stick.firstChild.style.transform='';
+    }
+    function reset(){
+        keys.clear();drag=null;releaseStick();
     }
     function stop(){course=turn=null;}
     function stand(){
         if(!seat)return;
+        stroke.hidden=true;
         seat=null;Object.assign(player,restore);
     }
     function sit(b){
         reset();stop();restore={...player};seat=b;
-        Object.assign(player,{x:b.x,z:b.z+.04,yaw:atan2(-5.2-b.x,b.z-20),pitch:.165});
-        say('드래그해서 바다를 둘러보세요');
+        const cocoa=plan.cocoa&&b===plan.benches[1];
+        Object.assign(player,{x:b.x,z:b.z+.04,yaw:atan2(-5.2-b.x,b.z-20),pitch:cocoa?(innerWidth<innerHeight?.015:.104):.165});
+        stroke.hidden=!cocoa;
+        say(cocoa?'':'드래그해서 바다를 둘러보세요');
+    }
+    function pet(){
+        if(!plan.cocoa||seat!==plan.benches[1]||time-lastPet<3)return;
+        lastPet=time;
+        say('');
+        sound.play('meow');
     }
     function walkTo(to,label){
         crossing=0;stand();reset();stop();say('');
@@ -163,12 +195,14 @@ export async function walk({root,R,W,apps,still,sky,sound,open,leave,enabled,sho
         course={path,to,label,freeLook:false};
     }
     let suggestedDoor=null;
-    function use(label,fn,shopName=''){
+    function use(label,fn,shopName='',glyph='door'){
+        if(action.dataset.point!==glyph)action.dataset.point=glyph;
         if(shopName){
-            if(action.dataset.door!==shopName){
+            if(action.dataset.door!==shopName||action.dataset.label!==label){
+                action.dataset.label=label;
                 action.dataset.door=shopName;
                 action.setAttribute('aria-keyshortcuts','E');
-                action.innerHTML='<span class="walk-knob">'+icon('door')+'</span><span class="walk-door-copy"><small></small><strong></strong></span>';
+                action.innerHTML='<span class="walk-knob">'+icon(glyph)+'</span><span class="walk-door-copy"><small></small><strong></strong></span>';
                 action.querySelector('small').textContent=shopName+' ';
                 action.querySelector('strong').textContent=label;
             }
@@ -176,6 +210,7 @@ export async function walk({root,R,W,apps,still,sky,sound,open,leave,enabled,sho
             suggestedDoor=null;
             if(action.dataset.door){
                 delete action.dataset.door;
+                delete action.dataset.label;
                 action.removeAttribute('aria-keyshortcuts');
             }
             if(action.textContent!==label)action.textContent=label;
@@ -192,20 +227,43 @@ export async function walk({root,R,W,apps,still,sky,sound,open,leave,enabled,sho
         peek=!peek;ui.classList.toggle('walk-bare',peek);
         $('.walk-clean').setAttribute('aria-label',peek?'조작 표시하기':'풍경만 보기');
     }
-    const chartDialog=chart(ui,plan,(to,label)=>{
+    function guideTo(to,label){
         if(door.room){
             if(to.app===door.room.app)return;
             exitRoom(()=>walkTo(to,label));
         }else walkTo(to,label);
-    },reset);
-    const hall=workshops({ui,sound,icon,still,capture});
+    }
+    function syncLight(){plan.signal=beacon.beam?2:beacon.key?1:0;}
+    function visitPlace(where){
+        syncLight();
+        const point=where==='lighthouse'?plan.lighthouse:where==='fountain'?plan.places[3]:where==='bench'?plan.places[1]:null;
+        if(point)return guideTo(point,point.name);
+        const shop=plan.shops.find(s=>s.entries.some(a=>a.slug===where));
+        if(!shop)return;
+        const app=shop.entries.find(a=>a.slug===where);
+        if(app===door.room?.app)return play();
+        if(where==='sowa-filter')hall.frameFlowers();
+        guideTo({...shop.door,enter:shop,app},app.name);
+    }
+    const chartDialog=chart(ui,plan,guideTo,reset,visitPlace);
+    const hall=workshops({ui,sound,icon,still,capture,visitPlace,setFlowers:n=>plan.flowers=n,setCocoa:on=>plan.cocoa=on});
+    const lens=lighthouse({ui,sound,findLaundry:()=>visitPlace('ppallae-mystery'),onLight:syncLight,sail:onBeaconSail});
+    syncLight();
+    on('storage',syncLight);
+    $('.try-hall').addEventListener('close',syncLight);
+    function inspectLens(){
+        reset();stop();say('');
+        syncLight();
+        if(plan.signal===1)plan.keyUsed=true;
+        lens.open();
+    }
     function play(hotspot){
         reset();stop();say('');
         hall.start(door.room.app,hotspot);
     }
     $('.walk-about').onclick=info;
     function showMap(){
-        if(!door.moving)chartDialog(door.shop?.door??player);
+        if(!door.moving)chartDialog(door.shop?.door??(seat?restore:player));
     }
     $('.walk-map').onclick=showMap;
     $('.walk-out').onclick=()=>door.room?exitRoom():leave(false);
@@ -214,6 +272,7 @@ export async function walk({root,R,W,apps,still,sky,sound,open,leave,enabled,sho
     $('.walk-sound').onclick=()=>{root.querySelector('.sea__sound').click();muted();};
     $('.walk-clean').onclick=clean;
     action.onclick=()=>actionFn?.();
+    stroke.onclick=pet;
     muted();
     function district(){
         const {x,z}=player;
@@ -240,6 +299,16 @@ export async function walk({root,R,W,apps,still,sky,sound,open,leave,enabled,sho
             const game=activities[door.room.app.slug];
             return game?use(game.title,()=>play()):use(door.room.app.name+' 소개',info);
         }
+        const d=distance(player,plan.consoleAt);
+        if(d<4.2&&((plan.consoleAt.x-player.x)*sin(player.yaw)+(player.z-plan.consoleAt.z)*cos(player.yaw)>.51*d)){
+            const locked=plan.signal===1&&!plan.keyUsed;
+            const label=['잠긴 창고 살펴보기',locked?'황동 열쇠로 열기':'렌즈 맞추기','별빛 여울 보기'][plan.signal];
+            return use(label,inspectLens,'등대 산책길',locked?'key':'lens');
+        }
+        if(Math.abs(player.x)<1.6&&distance(player,plan.fountain)<5.8&&cos(player.yaw)>.62){
+            return plan.flowers?use('꽃 엽서 찍으러 가기',()=>visitPlace('sowa-filter'),'','flower'):
+                use('습관 정원에 꽃 심기',()=>visitPlace('dare30'),'','flower');
+        }
         const bench=plan.benches.find(b=>distance(b,player)<2.55);
         const s=doorInView(plan.shops,player,suggestedDoor);
         // Leave the bench available when looking at it from the waterfront.
@@ -255,8 +324,12 @@ export async function walk({root,R,W,apps,still,sky,sound,open,leave,enabled,sho
     function tap(e){
         if(R.retired)return;
         if(peek)return clean();
-        if(seat)return;
-        const id=R.pick(e.clientX,e.clientY,3);
+        const hit=R.pick(e.clientX,e.clientY,3);
+        if(seat){
+            if(hit===49)pet();
+            return;
+        }
+        const id=hit===49?42:hit;
         if(door.room){
             if(id===91)return exitRoom();
             if(id===92)return info();
@@ -276,6 +349,7 @@ export async function walk({root,R,W,apps,still,sky,sound,open,leave,enabled,sho
         if(bench)return distance(bench,player)<2.65?sit(bench):walkTo({...bench.stop,seat:bench},'바다 벤치');
         if(id===43)return walkTo({...plan.places[0],yaw:-1.9,pitch:.24},'내 배');
         if(id===44)return walkTo(plan.places[3],'분수 광장');
+        if(id===48)return distance(player,plan.consoleAt)<4.2?inspectLens():visitPlace('lighthouse');
         const r=look.getBoundingClientRect();
         const p=M.pt(M.inv(R.VP),[2*(e.clientX-r.left)/r.width-1,1-2*(e.clientY-r.top)/r.height,.2]);
         const ray=V.sub(p,eye);
@@ -319,6 +393,8 @@ export async function walk({root,R,W,apps,still,sky,sound,open,leave,enabled,sho
     look.onpointercancel=look.onlostpointercapture=e=>{if(e.pointerId===drag?.id)drag=null;};
     stick.onpointerdown=e=>{
         if(door.moving||thumb!=null)return;
+        // Standing up must not move the centre out from under a held thumb.
+        if(!stroke.hidden)stick.classList.add('walk-gripped');
         thumb=e.pointerId;stick.setPointerCapture(thumb);stick.onpointermove(e);
     };
     stick.onpointermove=e=>{
@@ -329,15 +405,16 @@ export async function walk({root,R,W,apps,still,sky,sound,open,leave,enabled,sho
         stick.firstChild.style.transform='translate('+side*r.width*.29+'px,'+(-forward*r.width*.29)+'px)';
     };
     stick.onlostpointercapture=stick.onpointerup=stick.onpointercancel=e=>{
-        if(e.pointerId===thumb){thumb=null;forward=side=0;stick.firstChild.style.transform='';}
+        if(e.pointerId===thumb)releaseStick();
     };
     function on(type,fn){window.addEventListener(type,fn,{signal:events.signal});}
     on('blur',reset);
     on('keyup',e=>keys.delete(e.code));
     on('keydown',e=>{
-        if(!enabled()||door.moving||map.open||hall.active||e.ctrlKey||e.altKey||e.metaKey||e.isComposing)return;
+        if(!enabled()||door.moving||map.open||hall.active||lens.active||e.ctrlKey||e.altKey||e.metaKey||e.isComposing)return;
         if(e.code==='KeyM'&&!e.repeat)return showMap();
         if(e.code==='KeyE'&&!e.repeat)return actionFn?.();
+        if(e.code==='KeyP'&&!e.repeat)return pet();
         if(/^Key[WASD]$|^Arrow|^Shift/.test(e.code)){keys.add(e.code);e.preventDefault();}
     });
     const key=k=>Number(keys.has(k));
@@ -349,8 +426,12 @@ export async function walk({root,R,W,apps,still,sky,sound,open,leave,enabled,sho
         if(Math.abs(da)+Math.abs(dp)<.012)turn=null;
     }
     function step(dt){
-        if(map.open||hall.active)return;
+        if(map.open||hall.active||lens.active)return;
         time+=dt;
+        if(plan.cocoa){
+            const age=time-lastPet;
+            plan.wake=age>=3?0:still?1:Math.min(1,age/.24,(3-age)/.45);
+        }
         if(door.moving){door.step(dt);return;}
         if(crossing>0){
             const old=crossing;
@@ -411,7 +492,7 @@ export async function walk({root,R,W,apps,still,sky,sound,open,leave,enabled,sho
         return canvas;
     }
     function draw(base,shot){
-        if(R.retired||(!shot&&(map.open||hall.active)))return;
+        if(R.retired||(!shot&&(map.open||hall.active||lens.active)))return;
         palette=base;
         if(shot?.eye)return render(world,shot.eye,shot.yaw,shot.pitch);
         if(door.moving)return door.draw(render);
@@ -425,7 +506,16 @@ export async function walk({root,R,W,apps,still,sky,sound,open,leave,enabled,sho
         render(door.room??world,eye,yaw,pitch);
         function render(scene,eye,yaw,pitch,preview=null,clip=0){
             const indoor=scene!==world;
-            const cam={eye,dir:[sin(yaw)*cos(pitch),sin(pitch),-cos(yaw)*cos(pitch)],fov:innerWidth<innerHeight?1.435:1.055};
+            const tall=innerWidth<innerHeight;
+            const cam={eye,dir:[sin(yaw)*cos(pitch),sin(pitch),-cos(yaw)*cos(pitch)],fov:tall?1.435:1.055};
+            if(shot?.square)cam.fov=2*Math.atan(Math.tan(shot.square/2)*Math.max(1,R.c.height/R.c.width));
+            else if(!tall&&seat===plan.benches[1]&&plan.cocoa)cam.fov+=.13;
+            // Frame both the dial and the top of the lighthouse as the
+            // player turns west at the end of the lane.
+            if(!indoor&&!shot&&yaw<0){
+                const approach=Math.max(0,1-hypot(eye[0]-plan.lighthouse.x,eye[2]-plan.lighthouse.z)/5);
+                cam.fov+=approach*sin(yaw)**4*(tall?.19:.4);
+            }
             const pal={...base,L:V.norm([.48,.7,.36]),fog:.014,sea:.43,moonR:base.night ? .12 : .068,
                 shade:base.night?[.55,.49,.75]:base.shade,sun:base.night>1?[.69,.76,1]:base.sun};
             const t=still?0:time;
@@ -439,7 +529,8 @@ export async function walk({root,R,W,apps,still,sky,sound,open,leave,enabled,sho
         }
     }
     function back(){
-        if(hall.active)hall.close();
+        if(lens.active)lens.close();
+        else if(hall.active)hall.close();
         else if(map.open)map.close();
         else if(peek)clean();
         else if(seat)stand();
@@ -450,7 +541,7 @@ export async function walk({root,R,W,apps,still,sky,sound,open,leave,enabled,sho
         return true;
     }
     function dispose(){
-        hall.close();events.abort();clearTimeout(timeout);ui.remove();door.dispose();world.dispose();
+        lens.close();hall.close();events.abort();clearTimeout(timeout);ui.remove();door.dispose();world.dispose();
     }
     root.append(ui);
     look.focus({preventScroll:true});

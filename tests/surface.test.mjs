@@ -82,6 +82,9 @@ test('one clipped fingertip read yields both a nearby target and the exact backg
     handle=true;
     assert.equal(pick(12,16),7);
     assert.equal(hit.surface,null);
+    assert.equal(hit.behind.distance,11/64);
+    assert.equal(hit.gap,Math.SQRT2/2);
+    assert.equal(reads,2);
     assert.equal(pick(20,22),0);
     assert.equal(hit.surface,null);
     assert.equal(reads,3);

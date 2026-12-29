@@ -21,6 +21,7 @@ const themes={
     giant:  theme('#161744','#563668','#ffe6b2','#ad526c','#ff985b','#ffeab0',.54,.9,.48),
     root:   theme('#100e36','#34278a','#b2a9ff','#533889','#be81c7','#f1ebff',.88,.22,.85),
     snobs:  theme('#09274e','#108f96','#b3ffe9','#2e7ea0','#ffbd83','#ffd6ad',.25,.65,.72),
+    shoal:  theme('#080d3e','#124278','#57f4ef','#5c3f9e','#ffbb80','#fff0d6',1,.87,1),
     yusulga:theme('#080e33','#1e438d','#a1d3ff','#484fa5','#a4c6ff','#edecff',.76,.63,.7)
 };
 

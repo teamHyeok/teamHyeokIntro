@@ -1,12 +1,16 @@
+import { moonStops as stops } from './moonlight.js?v=tides1';
+import { passportButton } from './passport.js?v=tides1';
+import { beacon } from './beacon.js?v=tides1';
 import { bearing, wrap } from './navigation.js?v=look3';
 
 // Distort long stretches of open water so the chart stays readable on a phone.
 const width=340,height=238;
-const project=p=>[
+// Keep the small western cove clear of the island and compass labels.
+const project=p=>p.key==='shoal'?[44,49]:[
     170+128*Math.tanh(p.x/(102+Math.max(0,-p.z-400)*.36)),
     p.z<0?140+98*Math.tanh(p.z/392):140+59*Math.tanh(p.z/167)
 ];
-const drawings={
+const islands={
     giant:`<circle cy="2" r="17" fill="#fcd98a" stroke="none"/><circle cy="2" r="20" stroke="#d8aa62" stroke-dasharray="2 3"/>
     <path fill="#17172d" d="m-23-15 12 8 7 1 4-8 4 8 7-1 12-8-6 13-6 4 2 12L0 20l-13-6 2-12-6-4Z"/>
     <path stroke="#ffca66" fill="#ca5041" d="m-3-1 3-5 3 5-3 5Z M-9 3l6 3-5 1Z M9 3 3 6l5 1Z"/>
@@ -29,7 +33,7 @@ const icons={
 const star=(x,y,r)=>`<path fill="#ffe3aa" d="M${x-r} ${y}l${r*.76} -1 ${r*.24} -${r*1.4} 1 ${r*1.4} ${r-1} 1 -${r-1} 1 -1 ${r*1.4} -1 -${r*1.4}Z"/>`;
 // Slide the ship only as far as it takes to clear the lettering and the
 // active stop. A thin tether still points to the actual position.
-function shipSpot(px,py,places,pin){
+function shipSpot(px,py,places,pin,drawings){
     const avoid=Object.keys(drawings).map(id=>[...project(places[id]),51]);
     if(pin)avoid.push([...pin,38]);
     const xs=[px],ys=[py];
@@ -45,11 +49,11 @@ function shipSpot(px,py,places,pin){
     }
     return spot;
 }
-function chartArt(boat,plans,visited,places,pin){
-    const [px,py]=project(boat),[x,y]=shipSpot(px,py,places,pin);
+function chartArt(boat,plans,visited,places,pin,drawings){
+    const [px,py]=project(boat),[x,y]=shipSpot(px,py,places,pin,drawings);
     const active=boat.auto;
     const nearRose=u=>Math.hypot(x-u,y-39)<40||pin&&Math.hypot(pin[0]-u,pin[1]-39)<46;
-    const [roseX,roseY]=!nearRose(38)?[38,39]:!nearRose(302)?[302,39]:[38,202];
+    const [roseX,roseY]=!drawings.shoal&&!nearRose(38)?[38,39]:!nearRose(302)?[302,39]:[38,202];
     const waves=Array.from({length:16},(_,i)=>
         `<path d="M${(i*193+61)%315} ${(i*89+42)%214}q4-4 8 0t8 0t8 0"/>`).join('');
     const arcs=Object.keys(drawings).filter(id=>id!==active?.key&&plans[id]).map(id=>{
@@ -102,24 +106,33 @@ function button(text,fn){
     b.type='button';b.textContent=text;b.onclick=fn;
     return b;
 }
-const stops=['frog','whale','jelly'];
-export function startMoonlight(sail){sail(stops[0],stops.slice(1));}
-const destinations=[...Object.keys(drawings),...Object.keys(icons)];
+export function startMoonlight(sail,resume){
+    const leg=Math.max(0,stops.indexOf(resume));
+    sail(stops[leg],stops.slice(leg+1));
+}
+const uncharted={...islands,
+    shoal:`<circle stroke-dasharray="1.5 3" stroke="#94ffe4" r="20"/>
+      <path d="M-26-8Q-15-8-5-4L0-7L5-4Q15-8 26-8Q19 1 10 2L0 11L-10 2Q-19 1-26-8Z" fill="#268da4" stroke="#a2fffc"/>
+      <path d="M0 10Q0 19 10 17M-16-4L-5 0M16-4L5 0"/>${star(0,-2,6)}`
+};
 function place(b,[x,y]){
     b.style.left=x/width*100+'%';
     b.style.top=y/height*100+'%';
     return b;
 }
-export function mapControls(box,nav,places,name,visited,{touch,sail,release,photo,chartSpeed,touring}){
+export function mapControls(box,nav,places,name,visited,{touch,sail,release,photo,celebrate,chartSpeed,beginMoonlight,moonStop,touring}){
     const {boat}=nav,active=boat.auto;
+    const drawings=beacon.beam?uncharted:islands;
+    const destinations=[...Object.keys(drawings),...Object.keys(icons)];
     const plans=Object.fromEntries(destinations.map(id=>[id,id===active?.key?active:nav.course(id)]));
     const pin=active&&icons[active.key]?project(places[active.key]):null;
     // The two ships sit just above the larger island labels.
-    if(pin&&active.key==='yusulga')pin[0]=61;
+    if(drawings.shoal&&pin&&['whale','yusulga'].includes(active.key))pin[0]=102;
+    else if(pin&&active.key==='yusulga')pin[0]=61;
     if(pin&&active.key==='frog')pin[1]=68;
     const map=document.createElement('div');
     map.className='atlas';
-    map.innerHTML=chartArt(boat,plans,visited,places,pin);
+    map.innerHTML=chartArt(boat,plans,visited,places,pin,drawings);
     for(const [id,path] of Object.entries(drawings)){
         const b=place(button('',()=>sail(id)),project(places[id]));
         b.dataset.to=id;
@@ -128,12 +141,14 @@ export function mapControls(box,nav,places,name,visited,{touch,sail,release,phot
         map.append(b);
     }
     const leg=touring?stops.indexOf(active?.key):-1;
-    const tour=button('',()=>leg>=0?release():startMoonlight(sail));
+    const resume=leg>=0?leg:stops.indexOf(moonStop);
+    const tour=button('',()=>leg>=0?release():beginMoonlight());
     tour.className='atlas-tour';
     const labels=['개구리 해적단','고래','해파리'];
-    const itinerary=labels.map((label,i)=>i===leg?`<strong>${label}</strong>`:label).join(' → ');
-    tour.innerHTML=`<span>${leg>=0?'유람 계속':'달빛 유람'}</span><small>${itinerary}</small><b aria-hidden="true">›</b>`;
-    if(leg>=0)tour.setAttribute('aria-label',`유람 계속하기, ${stops.length}곳 중 ${leg+1}번째, ${name(active.key)}`);
+    const itinerary=resume<0?labels.join(' → '):
+        `${resume+1}/${stops.length} · ${name(stops[resume])}`;
+    tour.innerHTML=`<span>${resume<0?'달빛 유람':'유람 이어가기'}</span><small>${itinerary}</small><b aria-hidden="true">›</b>`;
+    if(resume>=0)tour.setAttribute('aria-label',`달빛 유람 이어가기, ${stops.length}곳 중 ${resume+1}번째, ${name(stops[resume])}`);
     const grid=document.createElement('div');
     grid.className='atlas-list';
     for(const id of Object.keys(icons)){
@@ -188,8 +203,13 @@ export function mapControls(box,nav,places,name,visited,{touch,sail,release,phot
     const found=destinations.filter(id=>visited.has(id)).length;
     if(found){
         const count=document.createElement('span');
-        count.textContent=found===destinations.length?'여덟 곳을 다녀왔어요':`다녀온 곳 ${found}/${destinations.length}`;
+        count.textContent=`다녀온 곳 ${found}/${destinations.length}`;
         head.append(count);
     }
+    passportButton(head,(id,show)=>{
+        if(id==='festival')return celebrate(show);
+        if(id==='sea')chartSpeed(boat.throttle);
+        else sail(id);
+    });
     box.append(describe,map,tour,throttle,grid,deck);
 }

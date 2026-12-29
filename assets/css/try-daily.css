@@ -125,3 +125,4 @@
     .try-body .td-paints button {font-size:10px; padding:4px 0; letter-spacing:-.06em}
     .try-body .td-status {font-size:11px}
 }
+.try-body .td-square { margin:9px auto 0; width:100%; border-color:#ffe2a77d; color:var(--gold); }

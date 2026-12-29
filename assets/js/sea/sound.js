@@ -41,6 +41,11 @@ const LIB = {
     life: t => { LIB.roar(t); [0, .24, 1, 1.24, 2, 2.24].forEach((d, i) => osc('sine', i % 2 ? 58 : 72, t + d, .008, i % 2 ? .5 : .75, .22, 34)); noise(t + .1, .02, .3, 1.1, 'bandpass', 3600, 6, 1400); osc('sawtooth', 41, t, .5, .22, 2.6, 30); },
     abyss: t => { osc('sawtooth', 48, t, 1.2, .26, 4.6, 27); osc('sawtooth', 51, t, 1.4, .2, 4.4, 28); osc('sine', 33, t, .8, .5, 5, 24); noise(t, 1.4, .5, 4.4, 'bandpass', 420, .8, 90); noise(t + .6, .8, .16, 3, 'bandpass', 1500, 4, 300); },
     whale: t => { osc('sine', 196, t, .5, .22, 1.2, 330); osc('sine', 330, t + 1.5, .3, .2, 1.6, 174); osc('sine', 392, t + .2, .5, .07, 1.4, 660); },
+    festival: t => {
+        noise(t,.008,.46,.68,'lowpass',640,.65,95);
+        noise(t+.14,.055,.13,.77,'bandpass',325,.62,130);
+        for(let i=0;i<8;i++)noise(t+.21+.038*i+.004*i*i,.002,.041-i*.003,.072,'highpass',1800+i*70);
+    },
     cannon: t => { osc('sine', 120, t, .003, .9, .42, 34); noise(t, .002, .8, .3, 'lowpass', 900, .7, 120); },
     hit: t => { osc('sine', 84, t, .004, .8, .5, 30); noise(t, .004, .55, .7, 'bandpass', 500, .6, 140); }
 };

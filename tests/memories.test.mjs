@@ -2,8 +2,113 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { crossing, passageSeconds, sternView } from '../assets/js/sea/passage.js';
 import { commemorations } from '../assets/js/sea/progress.js';
-import { plots, memories } from '../assets/js/sea/memories.js';
-import { Builder } from '../assets/js/sea/geom.js';
+import { plots, memories, escortFleet } from '../assets/js/sea/memories.js';
+import { Builder, M } from '../assets/js/sea/geom.js';
+import { distance, voyage, wrap } from '../assets/js/sea/navigation.js';
+
+const float=(x,z,yaw,length,width,bob)=>({x,z,h:-yaw,bob});
+const wave=(x,z)=>Math.sin(.14*x+.1*z)*.7;
+function escorts(boat,rocks=[]){
+    const ships=Array.from({length:6},()=>({foam:{}}));
+    const step=escortFleet(ships,255,rocks);
+    const draw=(dt=0,visible=true,still=false)=>step(dt,boat,visible,still,float,wave);
+    draw();
+    return {ships,draw};
+}
+
+test('an anchored turn leaves the fleet in place and an exposure freezes the curved foam',()=>{
+    const nav=voyage({}),{boat}=nav;
+    const {ships,draw}=escorts(boat);
+    for(let i=0;i<60;i++){nav.tick(1/60);draw(1/60);}
+    boat.throttle=0;
+    for(let i=0;i<90;i++){nav.tick(1/60);draw(1/60);}
+    const anchored=structuredClone(ships);
+    assert.ok(ships.every(s=>s.foam.hide&&Math.abs(s.m.h)<.01));
+    for(let i=0;i<90;i++){nav.tick(1/60,1);draw(1/60);}
+    assert.ok(boat.heading>1.4);
+    assert.deepEqual(ships,anchored);
+    boat.throttle=2;
+    for(let i=0;i<70;i++){nav.tick(1/60);draw(1/60);}
+    const frame=structuredClone(ships);
+    for(const s of ships){
+        assert.ok(!s.foam.hide&&s.foam.alpha<0);
+        for(const u of [0,.5,1]){
+            const [x,y,z]=M.pt(s.foam.m,[0,u*u,u]);
+            assert.ok(Math.abs(y-wave(x,z)-.14)<1e-6);
+        }
+    }
+    draw(0,false);
+    assert.ok(ships.every(s=>s.hide&&s.foam.hide));
+    draw();
+    assert.deepEqual(ships,frame);
+    draw(0,true,true);
+    assert.ok(ships.every(s=>!s.hide&&s.foam.hide&&s.m.bob===0));
+});
+
+test('each rank takes its own arc, sails bow first across south and settles on course',()=>{
+    for(const hz of [15,60,120]){
+        const nav=voyage({}),{boat}=nav,dt=1/hz;
+        Object.assign(boat,{speed:15,throttle:2,z:-400,heading:Math.PI-.04});
+        const {ships,draw}=escorts(boat);
+        const angle=s=>Math.atan2(s.m.z-boat.z,s.m.x-boat.x);
+        const initial=ships.map(angle);
+        nav.face(wrap(boat.heading+Math.PI/2));
+        for(let i=1;i<=hz*12;i++){
+            const last=ships.map(s=>s.m);
+            nav.tick(dt);draw(dt);
+            for(const [j,{m}] of ships.entries()){
+                const old=last[j],speed=distance(old,m)/dt;
+                assert.ok(speed<32&&Math.abs(wrap(m.h-old.h))<3.4*dt);
+                assert.ok((m.x-old.x)*Math.sin(boat.heading)-(m.z-old.z)*Math.cos(boat.heading)>=0);
+                if(speed>1)assert.ok(Math.abs(wrap(Math.atan2(m.x-old.x,old.z-m.z)-m.h))<.01);
+            }
+            if(i===hz*2){
+                const arc=ships.map((s,j)=>wrap(angle(s)-initial[j]));
+                assert.ok(Math.PI/2>arc[0]&&arc[0]>arc[2]&&arc[2]>arc[4]&&arc[4]>0);
+            }
+        }
+        assert.ok(ships.every(s=>Math.abs(wrap(s.m.h-boat.heading))<.01));
+    }
+});
+
+test('a full convoy clears the moorings, keeps its berth on takeover and resumes after visits',()=>{
+    const nav=voyage({harbor:{key:'harbor',x:0,z:255,reach:125},
+        snobs:{key:'snobs',x:-93,z:-2,reach:66,r:48,clearance:76},
+        yusulga:{key:'yusulga',x:-96,z:-283,reach:95,r:64,clearance:171}});
+    const {boat}=nav;
+    const {ships,draw}=escorts(boat,[{anchor:{pos:[-93,0,-2]},margin:33}]);
+    for(let i=0;i<25;i++){nav.tick(1/30,-1);draw(1/30);}
+    const home=structuredClone(ships);
+    for(const key of ['harbor','yusulga']){
+        assert.ok(nav.sail(key));
+        for(let i=0;i<360;i++){
+            if(nav.tick(1/30))break;
+            draw(1/30);
+            for(const [j,{m}] of ships.entries()){
+                assert.ok(!ships[j].hide&&m.z<168&&distance(m,boat)>30);
+                assert.ok(Math.hypot(m.x+93,m.z+2)>27);
+                for(let k=0;k<j;k++)assert.ok(distance(m,ships[k].m)>12);
+            }
+        }
+        assert.equal(boat.auto,null);
+        draw(1,false);
+    }
+    nav.depart();draw();
+    assert.deepEqual(ships,home);
+    nav.sail('harbor');nav.tick(.05);draw(.05);
+    nav.skip();draw(.1,false);
+    nav.sail('yusulga');draw();
+    assert.ok(ships.every(s=>!s.hide&&s.m.z<168));
+    nav.depart();draw();
+    assert.deepEqual(ships,home);
+    for(const ticks of [12,87]){
+        nav.sail('harbor');
+        for(let i=0;i<ticks;i++){nav.tick(1/30);draw(1/30);}
+        const atHelm=structuredClone(ships);
+        nav.stopRoute();draw();
+        assert.deepEqual(ships,atHelm);
+    }
+});
 
 test('the swell reaches the bow before the stern and leaves course untouched',()=>{
     const boat=Object.freeze({x:-33,z:48,heading:.85});

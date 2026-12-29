@@ -1,6 +1,6 @@
 // Quayside garden, in metres. The stonework stays put while the spray,
 // the compass and the reflected light have independent motion.
-import { M } from './geom.js';
+import { M, STRIDE } from './geom.js';
 
 const { PI, cos, sin }=Math;
 const turn=2*PI, iron='#253449', bronze='#a26340', brass='#ffc56b', stone='#f5d3ae';
@@ -156,6 +156,43 @@ function compass(b) {
     }
 }
 
+// Two tiers of flowers on the front rim, in the same order as the stamp
+// book. One draw call, and no rendering work until the first flower opens.
+function flowerbed(part,plan){
+    const {x,z}=plan.fountain,ends=[0];
+    const blooms=part(b=>{
+        b.push().at(x,0,z);
+        for(let i=0;i<30;i++){
+            const high=i%2,j=Math.floor(i/2),slot=Math.ceil(j/2)*(j%2?1:-1);
+            const a=(slot+(high?.46:0))*.192,h=(high?.995:.739)+.029*sin(1.6*i);
+            const r=high?1.47:1.64;
+            b.push().ry(a);
+            b.fuse(k=>{
+                k.col('#458560').tube([[0,.505,1.555],[.024,.61,r],[0,h,r]],.018,5);
+                for(const side of [-1,1]){
+                    k.push().at(0,h-.184,r).rz(-.83*side);
+                    k.col(side===1?'#8abc63':'#55ac78').ball(0,.079,0,.047,.11,.039,5).pop();
+                }
+                k.at(0,h,r).ry(-.43*a).rx(-.42).rz(sin(2.5*i));
+                k.col(['#ff8362','#ffc441','#f89abe','#fffed0'][i%4]);
+                for(let n=0;n<5;n++){
+                    k.push().rz(n*turn/5).rx(.28).ball(0,.077,0,.055,.077,.037,6).pop();
+                }
+                k.col(amber).ball(0,0,.053,.06,.06,.044,7);
+            });
+            b.pop();
+            ends.push(b.d.length/STRIDE);
+        }
+        b.pop();
+    });
+    let count;
+    return ()=>{
+        if(count===plan.flowers)return;
+        count=plan.flowers;
+        blooms.vertices=ends[count]??0;
+    };
+}
+
 export function garden(add,plan) {
     add(b=>plan.trees.forEach((p,i)=>tree(b,p,i)));
     plan.benches.forEach(({x,z},i)=>add(b=>{
@@ -172,6 +209,7 @@ export function garden(add,plan) {
         b.pop();
     });
     const rose=part(compass);
+    let bloom;
     const reflections=part(b=>{
         b.fuse(()=>{
             for(let i=0;i<22;i++){
@@ -193,6 +231,8 @@ export function garden(add,plan) {
         }
     }));
     const animate=t=>{
+        if(!bloom&&plan.flowers)bloom=flowerbed(part,plan);
+        bloom?.();
         rose.m=M.mul(M.t(x,2.894+.044*sin(t*1.8),z),M.mul(M.ry(.43*sin(t*.87)),M.rz(t*.32)));
         reflections.m=M.mul(origin,M.ry(.23*t));
         waves.forEach((part,i)=>{

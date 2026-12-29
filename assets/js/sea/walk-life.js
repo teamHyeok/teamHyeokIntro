@@ -289,7 +289,7 @@ function fisher(add,p) {
     };
 }
 
-function catFace(b, fur, stripe) {
+function catFace(b, fur, stripe, sleeping=false) {
     b.fuse(f=>{
         f.col(fur).ball(0,0,0,.151,.131,.12,11);
         for (const s of sides) {
@@ -303,9 +303,66 @@ function catFace(b, fur, stripe) {
         for(let i=-1;i<2;i++)f.col(stripe).push().at(i*.032,.09-.015*Math.abs(i),.08)
             .rz(-i*.31).ball(0,0,0,.013,.037,.014,6).pop();
         f.col('#b95d5e').push().at(0,-.031,.136).slab([[0,-.015],[.019,.007],[-.019,.007]],.011).pop();
-        eyes(f,true);
+        if(sleeping){
+            for(const s of sides)f.col(ink).tube([[.026*s,.007,.12],[.056*s,-.004,.115],[.086*s,.01,.101]],.006,5);
+        }else eyes(f,true);
     });
 }
+
+// The final receipt in the laundromat leads to a quiet spot on the rail
+// facing the ship. The cat wakes briefly if a visitor strokes it.
+export function cocoaTray(build){
+    const add=(draw,style)=>build(draw,{pick:42,...style});
+    const fur='#ffba53',stripe='#c4512a',cup='#d13a49';
+    add(b=>{
+        b.push().at(6.51,.70,6.94);
+        for(const side of sides){
+            b.col(ink).box(.37*side,-.161,0,.065,.21,.12);
+            b.col(gold).box(.37*side,-.016,0,.079,.024,.654);
+        }
+        b.col('#98442b').box(0,0,0,1.72,.066,.64);
+        b.col(gold).box(0,.021,0,1.726,.012,.645);
+        b.col('#267681').box(.347,.066,0,.841,.031,.58);
+        for(const s of sides)b.col(milk).box(.347+.336*s,.085,0,.038,.015,.586);
+        b.pop();
+        b.push().at(6.08,.766,6.92).ry(2.44);
+        b.col(milk).lathe(0,0,0,[[0,.005],[.16,.006],[.204,.028],[.19,.033],[.139,.018],[0,.018]],20);
+        b.col(cup).lathe(0,0,0,[[.1,.017],[.122,.046],[.134,.222],[.127,.225]],22);
+        b.col(gold).cyl(0,.208,0,.136,.017,.136,22);
+        b.col('#622327').cyl(0,.224,0,.121,.004,.121,20);
+        b.col(cup).ring(.13,.126,0,.068,.021,-PI/2,PI/2,14,6);
+        for(const s of sides)b.col(milk).push().at(s*.025,.232,.017*s).ry(.46*s).box(0,0,0,.04,.018,.041).pop();
+        b.push().at(0,.125,.132);
+        b.col(milk).ball(0,-.016,0,.038,.028,.005,8);
+        for(let i=-1;i<=1;i++)b.ball(i*.034,.031-.018*Math.abs(i),-.004,.012,.015,.005,6);
+        b.pop().pop();
+    });
+    const cat=add(b=>{
+        b.fuse(f=>{
+            f.col(fur).ball(-.056,.133,-.051,.252,.143,.176,12);
+            for(let i=-1;i<=1;i++)f.col(stripe).ball(-.09+.062*i,.193,-.059,.017,.087,.141,8);
+            f.col(fur).tube([[-.205,.106,-.064],[-.285,.103,.039],[-.247,.083,.151],[-.14,.072,.2],[-.032,.066,.19]],.053,8);
+            f.col(milk).ball(-.028,.063,.194,.055,.052,.055,8);
+            for(const s of sides)f.ball(.117+s*.049,.048,.195,.058,.036,.082,8);
+        });
+    },{pick:49});
+    const asleep=add(b=>catFace(b,fur,stripe,true),{pick:49});
+    const awake=add(b=>catFace(b,fur,stripe),{pick:49});
+    const steam=add(b=>{
+        for(let i=-1;i<=1;i++)b.col([2.05,1.84,1.55]).grid((u,v)=>[
+            .061*i+.024*sin(v*6.3+i)+(u-.5)*.042*sin(v*PI),v*(i?.26:.34),0
+        ],1,10,{uv:(u,v)=>[u*.75+.125,v*.62+.19]});
+    },{alpha:-.63});
+    const nap=mul(t(6.86,.799,6.923),ry(2.55));
+    return (time,wake=0)=>{
+        cat.m=mul(nap,M.s(1,1+.03*sin(time*2.6),1));
+        asleep.hide=wake>.38;awake.hide=wake<=.38;
+        const tilt=mul(rz(-.12+.31*wake),mul(ry(-.23*wake),rx(-.115)));
+        asleep.m=awake.m=pin(cat.m,.111,.171+.079*wake,.111-.025*wake,tilt);
+        steam.m=mul(t(6.08,1.01+.018*sin(time*3),6.92),ry(2.42+.38*sin(time*1.7)));
+    };
+}
+
 function cat(build, index, fur, stripe, ribbon) {
     const add=draw=>build(draw,{pick:45+index});
     const floor=add(b=>shadow(b,.174,.326));

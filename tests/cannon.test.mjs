@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {cannonDialogue,encounterVoice,islanders} from '../assets/js/sea/cannon.js';
+import {cannonDialogue,encounterVoice,islanders,islandFinale} from '../assets/js/sea/cannon.js';
 import {flinch} from '../assets/js/sea/flinch.js';
 import {M} from '../assets/js/sea/geom.js';
 
@@ -11,6 +11,7 @@ test('a shot holds its target across a speaker change and the next turn goes to 
     const shot={target:dialogue.target(2.41,0)};
     assert.equal(shot.target,0);
     assert.equal(line(2.8).i,1);
+    assert.equal(line(2.8,{speaker:0,target:3}).i,0);
     assert.deepEqual(line(2.8,shot),{key:'snobs',i:0});
     for(let i=0;i<4;i++){
         const time=3+2*i;
@@ -19,11 +20,46 @@ test('a shot holds its target across a speaker change and the next turn goes to 
         assert.equal(line(time+.2).text,'으악!');
         assert.equal(dialogue.struck[i],time);
         assert.equal(dialogue.target(time+.2,0),(i+1)%4);
-        assert.deepEqual(line(time+1.6),{key:'snobs',i:(i+1)%4});
+        const next=time+(i===3?islandFinale.end:1.6);
+        assert.deepEqual(line(next),{key:'snobs',i:(i+1)%4});
     }
     dialogue.reset();
     assert.deepEqual(dialogue.struck,Array(4).fill(-Infinity));
     assert.equal(line(0),null);
+});
+
+test('only four different hits start the show and the last voice finishes before the reveal',()=>{
+    for(const still of [false,true])for(let offset=0;offset<4;offset++){
+        const d=cannonDialogue(),actor=i=>(i+offset)%4;
+        const hit=(i,now)=>d.impact('snobs',actor(i),now,still);
+        const line=now=>d.line('snobs',now,0);
+        const end=10+(still?islandFinale.stillEnd:islandFinale.end);
+        assert.equal(d.hits(0),0);
+        hit(1,1);hit(1,3);hit(3,5);hit(0,7);
+        assert.equal(d.hits(7),15^(1<<actor(2)));
+        assert.equal(d.finale(9),-1);
+        hit(2,10);
+        assert.equal(d.finale(10),0);
+        assert.equal(line(10.5).text,'으악!');
+        assert.equal(d.hits(10.7),15);
+        hit(0,10.8);
+        assert.equal(line(11).i,actor(2));
+        assert.equal(line(10+islandFinale.start),null);
+        assert.ok(d.finale(end-.01)>islandFinale.start);
+        assert.equal(line(end-.01),null);
+        assert.equal(d.finale(end),-1);
+        assert.equal(d.hits(end),0);
+        assert.equal(line(end).i,actor(3));
+        assert.equal(line(end+islanders[actor(3)].seconds+.01).i,actor(0));
+        hit(1,end+5);
+        assert.equal(d.hits(end+5),1<<actor(1));
+        hit(0,end+7);hit(2,end+9);hit(3,end+11);
+        assert.equal(d.finale(end+11),0);
+        d.reset();
+        assert.equal(d.finale(end+12),-1);
+        assert.equal(d.hits(end+12),0);
+        assert.equal(d.line('root',end+12,0).text,undefined);
+    }
 });
 
 test('whirlpool replies alternate independently of island shots and end on exit',()=>{
@@ -45,13 +81,13 @@ test('whirlpool replies alternate independently of island shots and end on exit'
 
 test('all four islanders flail around fixed joints and return to idle, including reduced motion',()=>{
     for(let i=0;i<4;i++){
-        const limbs=[-1,1].flatMap(side=>[false,true].map(arm=>({arm,side})));
+        const limbs=[-1,1].flatMap(side=>[false,true].map(arm=>({arm,side,joint:i===1 ? .5 : .74})));
         const p={i,at:M.id(),wide:1.2,limbs,head:{},panic:{}};
-        flinch(p,0,.23,false);
+        flinch(p,0,.33,false);
         assert.ok(p.base[13]>.3);
         assert.equal(p.panic.hide,false);
         for(const limb of limbs){
-            const anchor=limb.arm?[limb.side*.2*p.wide,1.35,0]:[limb.side*.085,.86,0];
+            const anchor=limb.arm?[limb.side*.2*p.wide,1.35,0]:[limb.side*.1,limb.joint,0];
             const pos=M.pt(limb.base,anchor);
             M.pt(p.base,anchor).forEach((x,j)=>assert.ok(Math.abs(x-pos[j])<1e-6));
             assert.notDeepEqual(limb.base,p.base);
