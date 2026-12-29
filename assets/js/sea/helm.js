@@ -1,4 +1,4 @@
-import { mapControls } from './atlas.js?v=quiet1';
+import { mapControls } from './atlas.js?v=scenic1';
 import { M } from './geom.js';
 
 const lines={

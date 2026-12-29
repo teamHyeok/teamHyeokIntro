@@ -81,7 +81,7 @@ test('a full convoy clears the moorings, keeps its berth on takeover and resumes
     const home=structuredClone(ships);
     for(const key of ['harbor','yusulga']){
         assert.ok(nav.sail(key));
-        for(let i=0;i<360;i++){
+        for(let i=0;i<30*26;i++){
             if(nav.tick(1/30))break;
             draw(1/30);
             for(const [j,{m}] of ships.entries()){

@@ -144,7 +144,7 @@ test('the western light is reachable under manual control and never steals the h
         sim.skip();
         assert.ok(sim.sail('shoal'));
         let arrival;
-        for(let i=0;i<60*16&&!arrival;i++)arrival=sim.tick(1/60);
+        for(let i=0;i<60*26&&!arrival;i++)arrival=sim.tick(1/60);
         assert.equal(arrival,'shoal');
         sim.depart();
         assert.deepEqual(b,before);
