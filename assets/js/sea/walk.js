@@ -1,10 +1,10 @@
 import { M, V } from './geom.js';
 import { passage, outsideDoor } from './walk-door.js?v=tides1';
-import { activities, workshops, atExhibit } from './try-hall.js?v=tides1';
+import { activities, workshops, atExhibit } from './try-hall.js?v=quiet1';
 import { townPlan, doorInView, harbourChart } from './walk-map.js?v=tides1';
 import { buildTown, rebuildTown } from './walk-town.js?v=tides1';
 import { beacon } from './beacon.js?v=tides1';
-import { lighthouse } from './walk-lens.js?v=tides1';
+import { lighthouse } from './walk-lens.js?v=quiet1';
 
 const {sin,cos,atan2,hypot,PI}=Math;
 const delta=a=>atan2(sin(a),cos(a));
@@ -76,7 +76,7 @@ function chart(ui,plan,walkTo,reset,visitPlace){
         reset();
         clue.hidden=beacon.beam;
         dialog.querySelector('.walk-beacon').textContent=beacon.beam?'등대 산책길 · 별빛 여울':'등대 산책길';
-        clue.querySelector('span').textContent=beacon.key?(plan.keyUsed?'별빛 여울 · 렌즈 맞추기':'별빛 여울 · 등대 창고 열기'):'별빛 여울의 단서';
+        clue.querySelector('span').textContent=beacon.key?(plan.keyUsed?'렌즈 맞추기':'등대 창고 열기'):'잠긴 등대 창고';
         clue.querySelector('small').textContent=beacon.key?'등대 산책길로 걷기':'심야 빨래방에서 열쇠 찾기';
         const next=destination();
         plot(player,next);
@@ -86,7 +86,7 @@ function chart(ui,plan,walkTo,reset,visitPlace){
     };
 }
 
-export async function walk({root,R,W,apps,still,sky,sound,open,leave,enabled,current,shopSlug,trail,onBeaconSail}){
+export async function walk({root,R,W,apps,still,sky,sound,open,leave,enabled,current,shopSlug,onBeaconSail}){
     const plan=townPlan(W.harbor.tier,apps);
     let world=await buildTown(R,W,plan);
     if(current&&!current()){world.dispose();return null;}
@@ -548,8 +548,7 @@ export async function walk({root,R,W,apps,still,sky,sound,open,leave,enabled,cur
     root.append(ui);
     look.focus({preventScroll:true});
     const destination=plan.shops.find(s=>s.entries.some(a=>a.slug===shopSlug));
-    if(trail)visitPlace(trail);
-    else if(destination){
+    if(destination){
         crossing=0;
         Object.assign(player,destination.door,{pitch:0});
         enterShop(destination,destination.entries.find(a=>a.slug===shopSlug));

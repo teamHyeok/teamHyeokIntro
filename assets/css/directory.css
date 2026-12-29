@@ -152,61 +152,29 @@ html.in-directory { scroll-behavior: auto; overscroll-behavior: contain; }
     .in-directory .hero__visual { width: min(32vw, 290px); }
 }
 
-/* Cabin, log and visitor passport share a single row on deck. */
+/* One small group on the deck. The two scenes share the ship's dialog
+   and its history entry; close and return stay in the sky, off the artwork. */
 .sea-journal-tools,.list-log {
     display:none; align-items:center; border:1px solid #ffe0a650; border-radius:24px;
     color:#ffe4aa; background:#11132bdf; font:650 14px/1.25 var(--font-sans);
 }
 .sea-journal-tools { z-index:3; position:absolute; top:calc(var(--top) + 54px); right:var(--pad); }
-.sea .sea-journal-tools :is(a,button),.list-log {
+.sea .sea-journal-tools a,.list-log {
     display:inline-flex; align-items:center; justify-content:center; gap:7px;
     padding:0 14px; min-height:44px; border-radius:22px; text-decoration:none;
 }
-.sea-journal-tools a+* { position:relative; }
-.sea-journal-tools a+*::before { content:''; position:absolute; left:0; top:12px; height:20px; width:1px; background:#ffe0a644; }
-.sea-journal-tools :is(a,button):hover,.list-log:hover { color:#fff; background:#39314c; }
+.sea-journal-tools a+a { position:relative; }
+.sea-journal-tools a+a::before { content:''; position:absolute; left:0; top:12px; height:20px; width:1px; background:#ffe0a644; }
+.sea-journal-tools a:hover,.list-log:hover { color:#fff; background:#39314c; }
 .sea.is-ready.is-in.is-free:not(.is-focus,.is-camera,.is-drag):not(:has(.sea-directory[open],.sea-route:not([hidden]),.sea-marker[data-guide]:not([hidden]))) .sea-journal-tools { display:flex; }
-.sea-journal-tools .deck-passport {
-    border:none; cursor:pointer; white-space:nowrap;
-    background:#ffda8810; border-top-left-radius:0; border-bottom-left-radius:0;
-}
-.deck-passport b {
-    color:#ffe7af; font-size:12px; line-height:1.7; padding:0 5px;
-    border-radius:12px; font-variant-numeric:tabular-nums; background:#ffda881a;
-}
-.deck-passport.is-new b { background:#ffdc92; color:#322044; }
-@media(prefers-reduced-motion:no-preference){
-    .deck-passport.is-new b { animation:deck-imprint .5s ease-out; }
-    @keyframes deck-imprint { 0%{transform:scale(1.3) rotate(-9deg)} 48%{transform:scale(.94)} }
-}
 .sea .cheer-invite .cheer-hide { flex-shrink:0; }
 .sea .cheer-invite .cheer-write { min-width:0; }
 .list-log { margin-top:8px; align-self:flex-start; }
 .list-log svg { height:21px; width:21px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linejoin:round; stroke-linecap:round; }
-@media (max-width:790px) {
-    .sea .sea-journal-tools :is(a,button) { padding:0 10px; gap:5px; }
+@media (max-width:555px) {
+    .sea:has(.sea-journal-tools) .cheer-invite { max-width:calc(100% - 2 * var(--pad) - 99px); }
     .sea:has(.cheer-invite:not(.is-folded)) .sea-journal-tools a { padding:0; width:44px; }
-    .sea:has(.cheer-invite:not(.is-folded)) .sea-journal-tools a span { display:none; }
-    .sea:has(.cheer-invite:not(.is-folded)) .deck-passport svg { display:none; }
-    .sea:has(.sea-journal-tools) .cheer-invite { max-width:calc(100% - 2 * var(--pad) - 206px); }
-}
-@media (max-width:479px) {
-    .sea .sea-journal-tools :is(a,button) { font-size:13px; gap:4px; padding-inline:8px; }
-    .sea .cheer-for { display:none; }
-    .sea:has(.sea-journal-tools) .cheer-invite { max-width:calc(100% - 2 * var(--pad) - 196px); }
-}
-@media (max-width:395px) {
-    .sea .cheer-invite:not(.is-folded) .cheer-mail { display:none; }
-    .sea .sea-journal-tools .sea-cabin svg { display:none; }
-    .sea:has(.cheer-invite:not(.is-folded)) .sea-journal-tools .sea-cabin svg { display:block; }
-}
-@media (max-width:359px) {
-    .sea .sea-journal-tools :is(a,button) { padding-inline:6px; }
-    .sea .sea-journal-tools a svg { display:none; }
-    .sea:has(.cheer-invite:not(.is-folded)) .sea-journal-tools a svg { display:block; }
-    .sea:has(.cheer-invite:not(.is-folded)) .sea-journal-tools button { padding-inline:4px; }
-    .sea:has(.sea-journal-tools) .cheer-invite { max-width:calc(100% - 2 * var(--pad) - 158px); }
-    .sea:has(.cheer-invite:not(.is-folded)) .deck-passport .deck-prefix { display:none; }
+    .sea:has(.cheer-invite:not(.is-folded)) .sea-journal-tools span { display:none; }
 }
 .sea-directory:is(.is-log,.is-cabin) {
     width:min(1260px,100vw - 2 * var(--edge-x)); height:min(880px,100dvh - 2 * var(--edge-y));

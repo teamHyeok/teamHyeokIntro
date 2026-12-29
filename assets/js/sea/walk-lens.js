@@ -230,7 +230,7 @@ export function lighthouse({ui,sound,findLaundry,onLight,sail}){
         const locked=!beacon.key,lit=task.lit;
         const title=locked?'잠긴 창고':lit?'별빛 여울':'등대 렌즈';
         const guide=locked?'등대 열쇠를 주머니에 둔 채 작업복을 빨래방에 맡겼대요.':
-            lit?(beacon.found?'등대 불빛이 다시 여울을 가리켜요.':'등대 불빛을 따라 해도에 새 뱃길이 열렸어요.'):
+            lit?(beacon.found?'등대 불빛이 다시 여울을 가리켜요.':'등대 불빛이 별빛 여울을 가리켜요.'):
             '고리를 돌려 금빛 홈을 12시 별에 맞춰요.';
         dialog.dataset.mode=locked?'locked':lit?'lit':'align';
         $('#lens-title').textContent=title;

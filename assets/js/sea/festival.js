@@ -15,7 +15,7 @@ export function nightShow(root,{plate,earned,skyShow,still,refresh,close,sound,s
     dialog.className='sea-festival';
     dialog.setAttribute('aria-label',plate.title+' · 항구의 불꽃놀이');
     dialog.innerHTML=`
-        <header><button data-leave>‹　여권으로</button><button data-shot>사진 저장</button></header>
+        <header><button data-leave>‹　항구로</button><button data-shot>사진 저장</button></header>
         <button data-skyfire aria-label="${plate.title} 불꽃 쏘기"></button>
         <footer><span role="status">하늘을 눌러 보세요</span>
           <button data-replay hidden>다시 보기</button>

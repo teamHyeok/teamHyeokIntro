@@ -1,6 +1,4 @@
 .walk-ui .walk-about { background:#171429ca; padding:0 12px; }
-.walk-shops button.stamped { color:#ffdf9b; padding-right:18px; }
-.walk-shops .stamped::after { content:"✦"; position:absolute; top:2px; right:5px; font-size:12px; }
 .walk-shops button { position:relative; }
 .walk-shops small { display:block; margin-top:2px; font-size:12px; font-weight:500; color:#d3cbdc; }
 .walk-ui:has(.try-hall[open]) > :not(dialog,.walk-look) { opacity:0; }

@@ -10,7 +10,7 @@ import { sternWake } from './wake.js?v=20270228';
 import { M, V } from './geom.js';
 import { PALETTES } from './sky.js?v=20270218';
 import { buildWorld, driftJellies, positionParts } from './world.js?v=tides1';
-import { stamps, putAway, deckPassport, refreshPassport, collectStamp } from './passport.js?v=trail1';
+import { stamps } from './passport.js?v=quiet1';
 import { parting } from './parting.js?v=tides1';
 import { privateSky, skyBook } from './constellation.js?v=tides1';
 import { reef, lightship } from './signal.js?v=tides1';
@@ -21,11 +21,11 @@ import { sound } from './sound.js?v=tides1';
 import { chart, voyage, bearing } from './navigation.js?v=look3';
 import { wildlife } from './wildlife.js?v=20270211';
 import { fitDeck, cameraPath, followFrame, bowTilt } from './deck.js?v=20270313';
-import { cameraTools } from './photo.js?v=trail1';
+import { cameraTools } from './photo.js?v=quiet1';
 import { directory, restorePanelFocus } from './directory.js?v=quay1';
 import { ports } from './port.js?v=20270309';
-import { controls, destinations, skyButtons, visit } from './helm.js?v=trail1';
-import { startMoonlight } from './atlas.js?v=trail1';
+import { controls, destinations, skyButtons, visit } from './helm.js?v=quiet1';
+import { startMoonlight } from './atlas.js?v=quiet1';
 import { moonStops, moonJourney, moonlightEffects, frogView, whaleView, jellyView, frameJellies, bellAt, jellyBird } from './moonlight.js?v=tides1';
 import { highlights, threshold, stages } from './stages.js?v=harborStats1';
 import { harborFrame } from './harbor.js?v=port10';
@@ -77,7 +77,7 @@ let fish=null,schoolReady,fishTap,fishAttempts=0,fishUntil=-1;
 function callFish(contact){
     fishUntil=elapsed+(still?4.5:3.4);
     if(fish){
-        collectStamp('fish');
+        stamps.collect('fish');
         if(still)fish.clear();
         fish.summon(contact,cam);refreshFrame();return;
     }
@@ -88,7 +88,7 @@ function callFish(contact){
     schoolReady=import('./ribbon-fish.js?v=tides1'+(fishAttempts?'&retry='+fishAttempts:'')).then(({ribbonFish})=>{
         fish=ribbonFish();
         if(fishTap&&t-fishTap.contact.time<.9){
-            collectStamp('fish');
+            stamps.collect('fish');
             fish.summon(fishTap.contact,fishTap);
             refreshFrame();
         }
@@ -303,7 +303,7 @@ function cancelLanding(){
 let shopSlug=qs.get('harbor')==='walk'?qs.get('shop'):null;
 function locateShoal(){
     if(!W.signal&&beacon.beam)W.signal=lightship(R,W);
-    if(!starCrew&&beacon.found)starCrew=true;
+    if(!starCrew&&stamps.read().includes('ray'))starCrew=true;
 }
 function reboard(direct){
     locateShoal();
@@ -312,21 +312,22 @@ function reboard(direct){
     if(direct)release();
     else landButton.focus({preventScroll:true});
 }
-async function land(trail){
-    if(landing||walker||focus!=='harbor'||photo.view)return;
+async function land(){
+    if(landing||walker||!harborReady())return;
+    pendingShow=null;
     const ticket=landing={label:landButton.innerHTML};
     landButton.disabled=true;
     landButton.textContent='내리는 중…';
     helm.reset();hot=0;hideTip();
     try{
-        const {walk}=await import('./walk.js?v=trail1');
+        const {walk}=await import('./walk.js?v=quiet1');
         const renderer=R;
         // Validate this request while it loads. After boarding the quay,
         // walk.rebuild can change renderers without ending the visit.
-        const active=()=>!R.retired&&focus==='harbor'&&!photo.view&&!comparison&&!guide.open&&panel.hidden&&!browser.active&&!writing;
+        const active=harborReady;
         const current=()=>ticket===landing&&renderer===R&&active();
         if(!current())return;
-        const visit=await walk({root,R,W,apps:LIST,shopSlug,trail,still,sky:nextSky,sound,open:openDirectory,leave:reboard,enabled:active,current,
+        const visit=await walk({root,R,W,apps:LIST,shopSlug,still,sky:nextSky,sound,open:openDirectory,leave:reboard,enabled:active,current,
             onBeaconSail(){
                 if(!walker||!beacon.beam||!active())return;
                 reboard(false);
@@ -544,7 +545,6 @@ function endPhoto(event){
     }else if(event?.type!=='popstate')unwind();
 }
 function mode(s){
-    if(s==='free')refreshPassport();
     refreshFrame();
     state=s;
     root.classList.toggle('is-free',s==='free');
@@ -566,6 +566,7 @@ function unwind(){
     }
 }
 function clearScene(){
+    pendingShow=null;
     cancelLanding();
     if(focus==='shoal'){shoalVisit++;revealAt=null;}
     if(bird?.finale)bird=null;
@@ -598,20 +599,39 @@ function clearScene(){
     dialogue.reset();lastCue=null;delete flash.root;delete flash.snobs;
     $('.sea__hint').classList.remove('is-on');
 }
-let festival=null;
-function celebrate(open){
-    if(festival||focus!=='map'||R.retired)return;
-    festival=open({still,refresh:refreshFrame,close:release,sound,snap:host=>photo.snap(host)});
-    refreshFrame();
+let festival=null,pendingShow=null,showAttempt=0;
+function harborReady(){
+    return focus==='harbor'&&!festival&&!R.retired&&!photo.view&&!comparison&&!guide.open&&panel.hidden&&!browser.active&&!writing;
+}
+async function celebrate(){
+    if(pendingShow||landing||walker||!harborReady())return;
+    const ticket=pendingShow={renderer:R};
+    const current=()=>ticket===pendingShow&&R===ticket.renderer&&!landing&&!walker&&harborReady();
+    const suffix=showAttempt?'&retry='+showAttempt:'';
+    try{
+        const [{nightShow},{skyShow},{plates}]=await Promise.all([
+            import('./festival.js?v=quiet1'+suffix),import('./firework-light.js?v=tides1'+suffix),
+            import('./pass-art.js?v=quiet1'+suffix)
+        ]);
+        if(!current()||drag)return;
+        // Use the sail motif on a first visit without awarding a souvenir.
+        const earned=stamps.read();
+        const plate=plates.find(p=>p.id===(stamps.latest??earned[0]??'bird'));
+        hot=0;hideTip();
+        festival=nightShow(root,{plate,earned:earned.length?earned:[plate.id],skyShow,still,
+            refresh:refreshFrame,close:release,sound,snap:host=>photo.snap(host)});
+        refreshFrame();
+    }catch{
+        showAttempt++;
+        if(current())hint('불꽃놀이를 열지 못했어요. 하늘을 다시 눌러 주세요.');
+    }finally{
+        if(ticket===pendingShow)pendingShow=null;
+    }
 }
 function release(event){
     if(festival){
         const current=festival;festival=null;
         current.close();refreshFrame();
-        if(event?.type==='popstate')remember();
-        return;
-    }
-    if(putAway()){
         if(event?.type==='popstate')remember();
         return;
     }
@@ -652,7 +672,7 @@ function release(event){
         nav.depart();
         restoreView();
     }
-    if(was==='root'&&!rootFired)collectStamp('quiet');
+    if(was==='root'&&!rootFired)stamps.collect('quiet');
     const silent=was==='root'&&!rootFired&&!still;
     clearScene();mode('free');
     if(silent)quietWake=parting(boat,t);
@@ -720,7 +740,7 @@ function setTour(key,rest){
     tour=rest;
     journey.sail(key);
 }
-let shoal=null,shoalLoading,shoalVisit=0,shoalAttempt=0,starCrew=beacon.found;
+let shoal=null,shoalLoading,shoalVisit=0,shoalAttempt=0,starCrew=stamps.read().includes('ray');
 const skyNotes=skyBook(),signature=privateSky(skyNotes);
 let catCalledAt=-Infinity;
 let pendingSky=false,editorZoom,revealAt=null;
@@ -790,7 +810,9 @@ function lightStar(index){
     const n=shoal.light(elapsed,index);
     if(!n)return;
     if(n===3){
-        beacon.unlock('found');
+        // A direct sail earns the ray without advancing either harbour puzzle.
+        stamps.collect('ray');
+        if(beacon.beam)beacon.unlock('found');
         starCrew=true;
         sound.play('whale');
         revealAt=elapsed+2.26;
@@ -819,7 +841,7 @@ function greet(){
     if(W.frog.hop!=null&&elapsed-W.frog.hop<.82)return;
     welcomeCrew();
     W.frog.closeup=pirates&&W.frog.hop!=null?pirates.greetDepth(elapsed-W.frog.hop,W.frog.closeup):0;
-    collectStamp('frog');
+    stamps.collect('frog');
     sound.play('frog');W.frog.hop=elapsed;
     fireflies.greet(elapsed);refreshFrame();
     journey.light('frog',tour!==null);
@@ -832,10 +854,7 @@ function piratesView(){
 }
 function sail(key,rest=null){
     if(key==='frog')welcomeCrew();
-    if(key==='shoal'){
-        if(!beacon.beam)return;
-        if(!shoal)loadShoal().catch(()=>{});
-    }
+    if(key==='shoal'&&!shoal)loadShoal().catch(()=>{});
     if(focus==='map'&&key===boat.auto?.key){
         if(rest)setTour(key,rest);
         return release();
@@ -850,13 +869,7 @@ function sail(key,rest=null){
     if(SAYS[key])voices.warm(sound.voice(),key);
     if(still)skip();
 }
-function followTrail(place){
-    if(focus!=='map'||!['ppallae-mystery','lighthouse'].includes(place))return;
-    // An excursion preserves the current sea route just like the harbour button.
-    arrive('harbor');
-    return land(place);
-}
-function arrive(id,shortcut){
+function arrive(id){
     if(places[id]&&!boat.auto){rememberView();center();}
     clearScene();remember();helm.reset();focus=id;focusT=elapsed;
     if(places[id])visit(id);
@@ -867,15 +880,10 @@ function arrive(id,shortcut){
         labelHarbor();
         harborCamera();
     }else if(id==='map'){
-        let openBook;
         openPanel(box=>{
             box.append(el('h2','sea__name','목적지'));
-            openBook=destinations(box,nav,places,name,{touch,sail,release,photo:takePhoto,celebrate,followTrail,chartSpeed,beginMoonlight,moonStop:journey.pending,touring:tour!==null});
+            destinations(box,nav,places,name,{touch,sail,release,photo:takePhoto,chartSpeed,beginMoonlight,moonStop:journey.pending,touring:tour!==null});
         },null,'map');
-        if(shortcut){
-            back=shortcut.trigger;
-            openBook(shortcut.selected,true);
-        }
     }else if(id==='shoal'){
         openShoal();
     }else if(id==='frog'){
@@ -905,7 +913,7 @@ function arrive(id,shortcut){
         if(id==='whale')action=['등에 타기',()=>{
             whaleRide=!whaleRide;rideStart=t;refreshFrame();
             if(whaleRide){
-                collectStamp('whale');
+                stamps.collect('whale');
                 fireflies.ride(elapsed);
                 journey.light('whale',tour!==null);
             }
@@ -926,7 +934,7 @@ function arrive(id,shortcut){
 }
 function lightJelly(index){
     if(index<0||elapsed-jellyLight<.16)return;
-    collectStamp('bird');
+    stamps.collect('bird');
     jellyLight=elapsed;
     fireflies.light(elapsed,index,tour!==null?journey.lamps:journey.roaming);
     journey.light('jelly',tour!==null);
@@ -940,7 +948,6 @@ function lightJelly(index){
 function touch(id,event){
     if(!id||state==='intro'||photo.view)return;
     hot=0;hideTip();
-    if(id==='shoal'&&!beacon.beam)return arrive('map',{trigger:$('.deck-passport'),selected:'ray'});
     if(id==='moonlight')return beginMoonlight();
     if(id==='pc')return openDirectory('./#list',event?.currentTarget);
     if(id==='cat'){
@@ -968,7 +975,7 @@ function impact(key,target){
     if(SAYS[key]){
         const reply=dialogue.impact(key,target,elapsed,still);
         if(key==='root')answerUntil=reply.until;
-        if(key==='snobs'&&dialogue.finale(elapsed)>=0)collectStamp('crab');
+        if(key==='snobs'&&dialogue.finale(elapsed)>=0)stamps.collect('crab');
     }
     else if(!card.hidden)reaction.textContent=HITS[hits++%HITS.length];
 }
@@ -1350,7 +1357,9 @@ function bind(){
             if(comparison)return;
             const id=W.picks[R.pick(e.clientX,e.clientY,e.pointerType==='mouse'?3:9,W.picks.indexOf('harbor')+1)-1];
             if(id?.startsWith('app:'))return openDirectory(APPS[id.slice(4)].page,harborList);
-            if(hitAt(e.clientX,e.clientY).key==='harbor')openHarbor();
+            const hit=hitAt(e.clientX,e.clientY);
+            if(hit.key==='harbor')return openHarbor();
+            if(!id&&!hit.key&&hit.surface?.sky)celebrate();
             return;
         }
         if(focus==='shoal'){
@@ -1413,6 +1422,7 @@ function bind(){
     bindComparison();bindGuide();
     landButton.onclick=()=>land();
     harborList.onclick=openHarbor;
+    $('.harbor-sky').onclick=celebrate;
     harborZoom.onclick=()=>{
         if(!coast)return;
         coast.x=coast.y=0;
@@ -1471,7 +1481,7 @@ function hover(){
     const {key,surface}=hitAt(...hot);
     const moon=!inPort&&surface?.sky&&lunar(sightline(surface,cam.eye,R.VP));
     const label=key&&(NAMES[key]||MONS[key]?.[0]||(key.startsWith('app:')&&APPS[key.slice(4)].name))
-        ||(moon?(hourKey==='day'?'해':'달'):null);
+        ||(inPort&&surface?.sky?'불꽃놀이':moon?(hourKey==='day'?'해':'달'):null);
     canvas.style.cursor=label?'pointer':'grab';
     if(!label||(inPort&&key==='harbor'))return hideTip();
     tip.textContent=label;tip.hidden=false;
@@ -1484,7 +1494,7 @@ function step(dt){
     const cameraTime=dt;
     if(crossingAt!==null){
         swell=crossing(elapsed-crossingAt,still);
-        if(swell.done){collectStamp('wave');release();}
+        if(swell.done){stamps.collect('wave');release();}
     }
     // Preserve all touch targets after a pinch, resize or camera return.
     // Photo mode alone may crop the actors and stars for close-ups.
@@ -1882,9 +1892,6 @@ export async function start(){
         }
     });
     skyButtons(root,hourKey,NEXT_SKY[hourKey]);
-    deckPassport(root,button=>{
-        if(state==='free'&&!boat.auto&&!photo.view&&!browser.active&&!writing)arrive('map',{trigger:button});
-    });
     buildSays();bind();
     writing=!!document.querySelector('#cheer-letter[open]');
     if(writing)sound.pause(true);

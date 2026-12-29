@@ -104,7 +104,7 @@ test('the reusable wing transforms agree with the ray path and shader landmarks'
 });
 
 import { stampBook } from '../assets/js/sea/passport.js';
-import { guidePlate, plates } from '../assets/js/sea/pass-art.js';
+import { plates } from '../assets/js/sea/pass-art.js';
 
 test('passport imports only known impressions, with no dates or other visitor details',()=>{
     let data='["crab","crab","comment","__proto__",2026]';
@@ -121,37 +121,22 @@ test('passport imports only known impressions, with no dates or other visitor de
     assert.deepEqual(stampBook(storage,{key:true,found:true}).read(),['fish','whale','crab','key','ray']);
 });
 
-test('all illustrated clues can be discovered without storage and the ray hint follows the lighthouse',()=>{
+test('postcard artwork is still available without browser storage',()=>{
     const blocked=()=>{throw Error('blocked');};
     const book=stampBook({getItem:blocked,setItem:blocked},{});
     for(const {id} of plates)assert.ok(book.collect(id));
     assert.equal(book.local,true);
     assert.equal(book.read().length,9);
-    const ray=plates.find(p=>p.id==='ray');
-    assert.match(guidePlate(ray,{}).clue,/심야 빨래방/);
-    assert.equal(guidePlate(ray,{key:true}).to,'harbor');
-    assert.match(guidePlate(ray,{key:true}).clue,/등대 산책길/);
-    assert.equal(guidePlate(ray,{key:true,beam:true}).to,'shoal');
-    assert.equal(ray.to,'shoal');
+    assert.deepEqual(book.read(),plates.map(p=>p.id));
 });
 
-test('the hidden cove and its key offer a walk to the next clue before a route exists',()=>{
-    const ray=plates.find(p=>p.id==='ray');
-    for(const p of plates.filter(p=>p.id==='key'||p===ray)){
-        const before=guidePlate(p,{});
-        assert.equal(before.to,'harbor');
-        assert.equal(before.trail,'ppallae-mystery');
-        assert.match(before.button,/빨래방/);
-        assert.match(before.clue,/별빛 여울/);
-        const after=guidePlate(p,{key:true});
-        assert.equal(after.to,'harbor');
-        assert.equal(after.trail,'lighthouse');
-        assert.match(after.button,/등대/);
-        const unlocked=guidePlate(p,{key:true,beam:true});
-        assert.equal(unlocked.to,'shoal');
-        assert.equal(unlocked.trail,undefined);
-    }
-    assert.equal(guidePlate(ray,{}).title,'별빛 여울');
-    assert.equal(ray.title,'별가오리');
-    assert.equal(ray.to,'shoal');
+test('a direct visit keeps the ray on reload and leaves the lighthouse quest untouched',()=>{
+    const memory=new Map();
+    const storage={getItem:k=>memory.get(k),setItem:(k,v)=>memory.set(k,v)};
+    const progress={key:false,beam:false,found:false};
+    const first=stampBook(storage,progress);
+    assert.ok(first.collect('ray'));
+    assert.equal(memory.has('sea.beacon.v1'),false);
+    assert.deepEqual(stampBook(storage,progress).read(),['ray']);
+    assert.deepEqual(stampBook(storage,{key:true}).read(),['key','ray']);
 });

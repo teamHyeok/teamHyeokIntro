@@ -98,7 +98,7 @@ function keyboard({body,signal,state,voice,finish,still},wrap,award){
         }
         held.set(id,{n,release,event});last=pitch(n);light();
         if(!playing&&++count===5&&award&&!state.played){
-            state.played=true;finish('피아노 체험 도장을 받았어요');
+            state.played=true;finish();
         }
         if(!still&&innerHeight>510){
             const star=document.createElement('i');

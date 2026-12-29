@@ -1,7 +1,7 @@
 import { activities as arts } from './try-arts.js';
 import { activities as daily, flowerCount } from './try-daily.js?v=tides1';
 import { activities as play } from './try-play.js';
-import { activities as keys } from './try-keys.js';
+import { activities as keys } from './try-keys.js?v=quiet1';
 import { activities as mystery, laundry, caseCount } from './try-case.js?v=tides1';
 import { activities as studio } from './try-studio.js?v=tides1';
 import { beacon } from './beacon.js?v=tides1';
@@ -32,7 +32,7 @@ export function workshops({ui,sound,icon,still,capture,visitPlace,setFlowers,set
         for(const suffix of ['','-arts','-daily','-play','-studio']){
             const link=document.createElement('link');
             link.rel='stylesheet';link.dataset.workshop='';
-            link.href=new URL('../../css/try'+suffix+'.css?v=tides1',import.meta.url);
+            link.href=new URL('../../css/try'+suffix+'.css?v='+(suffix?'tides1':'quiet1'),import.meta.url);
             document.head.append(link);
         }
     }
@@ -60,17 +60,14 @@ export function workshops({ui,sound,icon,still,capture,visitPlace,setFlowers,set
     }
     bloom(flowers);
     let visit,timeout;
-    const total=Object.keys(activities).length;
     function mark(){
         setCocoa(file.completed===3);
-        ui.querySelector('.walk-pages h3').textContent='상점 골목　✦ 체험 '+stamps.size+' / '+total;
         ui.querySelectorAll('.walk-shops button').forEach(b=>{
             const done=stamps.has(b.dataset.shop);
-            b.classList.toggle('stamped',done);
             if(b.dataset.shop===laundry&&done){
                 b.title=progress()+(file.completed===3?' 해결':' · 이어서 풀기');
                 b.querySelector('small').textContent=b.title;
-            }else b.title=(activities[b.dataset.shop]?.title||'')+(done?' · 체험 완료':'');
+            }else b.title=activities[b.dataset.shop]?.title||'';
             b.setAttribute('aria-label',b.dataset.name+' '+b.title);
         });
     }
@@ -105,25 +102,22 @@ export function workshops({ui,sound,icon,still,capture,visitPlace,setFlowers,set
         visit=new AbortController();
         const {signal}=visit;
         if(!states.has(slug))states.set(slug,{});
-        const badge=()=>{
-            const done=stamps.has(slug);
-            $('small').textContent=slug===laundry?progress()+' 해결'+(done?'　✦ 도장 획득':''):name+(done?'   ✦ 체험 완료':'');
-        };
         function finish(msg){
             if(signal.aborted)return;
-            const first=!stamps.has(slug);
-            if(first){
+            if(!stamps.has(slug)){
                 for(const s of passport())stamps.add(s);
                 stamps.add(slug);
                 try{localStorage.setItem(book,JSON.stringify([...stamps]));}catch{}
             }
-            mark();badge();
+            mark();
+            if(slug===laundry)$('small').textContent=progress()+' 해결';
             if(!msg)return;
             clearTimeout(timeout);
-            toast.textContent=msg+(first?'　✦ '+stamps.size+'/'+total:'');
+            toast.textContent=msg;
             timeout=setTimeout(()=>{toast.textContent='';},2500);
         }
-        badge();refresh();
+        $('small').textContent=slug===laundry?progress()+' 해결':name;
+        refresh();
         $('#try-title').textContent=game.title;
         $('#try-hint').textContent=game.hint;
         dialog.showModal();$('.try-scroll').scrollTop=0;
