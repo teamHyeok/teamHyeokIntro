@@ -1922,7 +1922,8 @@ export async function start(){
         name,touch,skip,release,takeOver,canZoom,stepZoom,sky:nextSky,
         center:()=>{steering=false;nav.face(null);center();},
         enabled:()=>state==='free'&&!browser.active&&!guide.open&&!R.retired,
-        driving:()=>state==='free'&&steering&&boat.throttle&&!boat.auto&&!launch&&!photo.view&&!drag,
+        // An automatic leg is under way even if it began with the throttle stopped.
+        driving:()=>state==='free'&&!launch&&!photo.view&&!drag&&(!!boat.auto||steering&&boat.throttle),
         audible:()=>sound.on,
         sound:()=>{
             sound.unlock();sound.set(!sound.on);
