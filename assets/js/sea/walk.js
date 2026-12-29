@@ -76,8 +76,8 @@ function chart(ui,plan,walkTo,reset,visitPlace){
         reset();
         clue.hidden=beacon.beam;
         dialog.querySelector('.walk-beacon').textContent=beacon.beam?'등대 산책길 · 별빛 여울':'등대 산책길';
-        clue.querySelector('span').textContent=beacon.key?(plan.keyUsed?'등대 렌즈 맞추기':'황동 열쇠로 등대 창고 열기'):'등대지기가 잃어버린 열쇠';
-        clue.querySelector('small').textContent=beacon.key?'등대 산책길로 걷기':'심야 빨래방에서 단서 찾기';
+        clue.querySelector('span').textContent=beacon.key?(plan.keyUsed?'별빛 여울 · 렌즈 맞추기':'별빛 여울 · 등대 창고 열기'):'별빛 여울의 단서';
+        clue.querySelector('small').textContent=beacon.key?'등대 산책길로 걷기':'심야 빨래방에서 열쇠 찾기';
         const next=destination();
         plot(player,next);
         dialog.showModal();
@@ -86,7 +86,7 @@ function chart(ui,plan,walkTo,reset,visitPlace){
     };
 }
 
-export async function walk({root,R,W,apps,still,sky,sound,open,leave,enabled,current,shopSlug,onBeaconSail}){
+export async function walk({root,R,W,apps,still,sky,sound,open,leave,enabled,current,shopSlug,trail,onBeaconSail}){
     const plan=townPlan(W.harbor.tier,apps);
     let world=await buildTown(R,W,plan);
     if(current&&!current()){world.dispose();return null;}
@@ -464,7 +464,9 @@ export async function walk({root,R,W,apps,still,sky,sound,open,leave,enabled,cur
                     if(to.seat)sit(to.seat);
                     else if(to.yaw!=null)turn={yaw:to.yaw,pitch:to.pitch??.07};
                 }
-            }else if(dt>0&&distance(before,player)<.00001)stop();
+            // A partial frame may itself request less movement than the
+            // collision tolerance. Only stop for a blocked, measurable step.
+            }else if(d*v>.00001&&distance(before,player)<.00001)stop();
         }else if(turn)face(turn.yaw,turn.pitch,dt);
         const walked=distance(before,player);
         if(walked<.45){
@@ -546,7 +548,8 @@ export async function walk({root,R,W,apps,still,sky,sound,open,leave,enabled,cur
     root.append(ui);
     look.focus({preventScroll:true});
     const destination=plan.shops.find(s=>s.entries.some(a=>a.slug===shopSlug));
-    if(destination){
+    if(trail)visitPlace(trail);
+    else if(destination){
         crossing=0;
         Object.assign(player,destination.door,{pitch:0});
         enterShop(destination,destination.entries.find(a=>a.slug===shopSlug));

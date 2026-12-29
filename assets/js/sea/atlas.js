@@ -1,5 +1,5 @@
 import { moonStops as stops } from './moonlight.js?v=tides1';
-import { passportButton } from './passport.js?v=tides1';
+import { passportButton } from './passport.js?v=trail1';
 import { beacon } from './beacon.js?v=tides1';
 import { bearing, wrap } from './navigation.js?v=look3';
 
@@ -53,7 +53,7 @@ function chartArt(boat,plans,visited,places,pin,drawings){
     const [px,py]=project(boat),[x,y]=shipSpot(px,py,places,pin,drawings);
     const active=boat.auto;
     const nearRose=u=>Math.hypot(x-u,y-39)<40||pin&&Math.hypot(pin[0]-u,pin[1]-39)<46;
-    const [roseX,roseY]=!drawings.shoal&&!nearRose(38)?[38,39]:!nearRose(302)?[302,39]:[38,202];
+    const [roseX,roseY]=nearRose(302)?[38,202]:[302,39];
     const waves=Array.from({length:16},(_,i)=>
         `<path d="M${(i*193+61)%315} ${(i*89+42)%214}q4-4 8 0t8 0t8 0"/>`).join('');
     const arcs=Object.keys(drawings).filter(id=>id!==active?.key&&plans[id]).map(id=>{
@@ -120,19 +120,21 @@ function place(b,[x,y]){
     b.style.top=y/height*100+'%';
     return b;
 }
-export function mapControls(box,nav,places,name,visited,{touch,sail,release,photo,celebrate,chartSpeed,beginMoonlight,moonStop,touring}){
+export function mapControls(box,nav,places,name,visited,{touch,sail,release,photo,celebrate,followTrail,chartSpeed,beginMoonlight,moonStop,touring}){
     const {boat}=nav,active=boat.auto;
-    const drawings=beacon.beam?uncharted:islands;
+    const unlocked=beacon.beam;
+    const drawings=unlocked?uncharted:islands;
     const destinations=[...Object.keys(drawings),...Object.keys(icons)];
     const plans=Object.fromEntries(destinations.map(id=>[id,id===active?.key?active:nav.course(id)]));
     const pin=active&&icons[active.key]?project(places[active.key]):null;
     // The two ships sit just above the larger island labels.
-    if(drawings.shoal&&pin&&['whale','yusulga'].includes(active.key))pin[0]=102;
-    else if(pin&&active.key==='yusulga')pin[0]=61;
+    if(pin&&['whale','yusulga'].includes(active.key))pin[0]=102;
     if(pin&&active.key==='frog')pin[1]=68;
     const map=document.createElement('div');
     map.className='atlas';
-    map.innerHTML=chartArt(boat,plans,visited,places,pin,drawings);
+    // Reserve the same patch of chart for the clue and the actual cove.
+    // Until the beacon is lit it has no route, distance or visit checkmark.
+    map.innerHTML=chartArt(boat,plans,visited,places,pin,uncharted);
     for(const [id,path] of Object.entries(drawings)){
         const b=place(button('',()=>sail(id)),project(places[id]));
         b.dataset.to=id;
@@ -206,10 +208,23 @@ export function mapControls(box,nav,places,name,visited,{touch,sail,release,phot
         count.textContent=`다녀온 곳 ${found}/${destinations.length}`;
         head.append(count);
     }
-    passportButton(head,(id,show)=>{
-        if(id==='festival')return celebrate(show);
+    const showBook=passportButton(head,(id,detail)=>{
+        if(id==='festival')return celebrate(detail);
+        if(id==='harbor'&&detail)return followTrail(detail);
         if(id==='sea')chartSpeed(boat.throttle);
         else sail(id);
-    });
+    },release);
+    if(!unlocked){
+        const clue=place(button('',()=>showBook('ray')),project(places.shoal));
+        clue.className='atlas-cove';
+        clue.setAttribute('aria-haspopup','dialog');
+        clue.innerHTML=`<svg viewBox="-32 -23 64 46" aria-hidden="true">
+            <circle r="20" fill="#0e2942" stroke="#8deedc" stroke-dasharray="2 3"/>
+            <path d="M-14 7q7-4 14 0t14 0M-8 12q4-2 8 0t8 0" stroke="#8deedc"/>
+            ${star(0,-4,10)}${star(10,-11,3)}${star(-10,-8,2)}</svg>
+            <span>별빛 여울</span><small>${beacon.key?'열쇠 쓰기':'단서 보기'} ›</small>`;
+        map.append(clue);
+    }
     box.append(describe,map,tour,throttle,grid,deck);
+    return showBook;
 }

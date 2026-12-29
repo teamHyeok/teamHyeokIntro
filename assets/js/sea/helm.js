@@ -1,5 +1,6 @@
-import { mapControls } from './atlas.js?v=tides1';
+import { mapControls } from './atlas.js?v=trail1';
 import { M } from './geom.js';
+import { beacon } from './beacon.js?v=tides1';
 
 const lines={
     anchor:'M12 8v13M7 11h10M3 15c1 4 5 6 9 6s8-2 9-6M2 18l1-4 4 2m10 0 4-2 1 4M15 5a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
@@ -35,7 +36,7 @@ export function skyButtons(root,current,next){
 }
 const compass=['N','NE','E','SE','S','SW','W','NW'];
 const landmarks=['giant','snobs','root','frog','yusulga','whale','jelly'];
-const recommendations=['frog','whale','jelly','snobs','giant','root'];
+const recommendations=['shoal','frog','whale','jelly','snobs','giant','root'];
 lines.camera='M3 7h4l2-3h6l2 3h4v13H3z M16 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0';
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const key='sea.visited.v1';
@@ -46,7 +47,7 @@ export function visit(id){
     try { localStorage.setItem(key,JSON.stringify([...visited])); } catch {}
 }
 export function destinations(box,nav,places,name,actions){
-    mapControls(box,nav,places,name,visited,actions);
+    return mapControls(box,nav,places,name,visited,actions);
 }
 // A short drag can begin and end between two frames. Count only time
 // actually consumed by the boat, never a read for the wheel animation.
@@ -124,7 +125,7 @@ export function controls(root,boat,actions){
     // A single, optional first sail. Reuse the cat's recommendation slot
     // and never change the helm or start a route on a timer.
     function invite(focus=false){
-        if(suggestion||guide||visited.size||!tools.hidden||!actions.enabled())return;
+        if(suggestion||guide||visited.size||!tools.hidden||!actions.enabled()||root.querySelector('.sea-journal-tools:is(:focus-within,:hover)'))return;
         try{
             if(localStorage.getItem('sea.moon-invite.v1'))return;
             localStorage.setItem('sea.moon-invite.v1','1');
@@ -139,7 +140,7 @@ export function controls(root,boat,actions){
             .filter(k=>k!==boat.auto?.key);
         const id=choices.find(k=>!visited.has(k))||choices[0];
         guide=(recommendations.indexOf(id)+1)%recommendations.length;
-        suggestion={id,focus,until:performance.now()+5600};
+        suggestion={id,focus,clue:id==='shoal'&&!beacon.beam,until:performance.now()+5600};
     }
     function dismissSuggestion(){
         if(!suggestion)return false;
@@ -188,11 +189,12 @@ export function controls(root,boat,actions){
         if(marker.hidden!==hidden)marker.hidden=hidden;
         if(!pick)return;
         const {id,x,y,cat}=pick;
-        const label=(cat?'고양이 추천 · ':'')+name(id);
+        const clue=cat&&suggestion.clue;
+        const label=(cat?'고양이 추천 · ':'')+name(id)+(clue?' 단서':'');
         if(marker.dataset.label!==label){
             marker.querySelector('span').textContent=label;
             marker.dataset.label=label;
-            marker.setAttribute('aria-label',label+' 자동 항해');
+            marker.setAttribute('aria-label',label+(clue?' 보기':' 자동 항해'));
             marker.toggleAttribute('data-guide',!!cat);
             // A recommendation has no anchor in the world. Dock it below
             // the course instead of laying it across the sail.
