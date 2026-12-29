@@ -6,7 +6,7 @@
  */
 import { Builder, M, V, hex, rrect, circle } from './geom.js';
 import { rigPetrel, planks } from './petrel.js?v=port10';
-import { memories, plots } from './memories.js?v=tides1';
+import { memories, plots } from './memories.js?v=scenic1';
 import { buildHarbor } from './harbor.js?v=port10';
 import { seaStacks } from './sea-stacks.js?v=swell1';
 import { buildCast } from './cast.js?v=tides1';

@@ -7,6 +7,14 @@ export const distance = (a,b) => Math.hypot(b.x-a.x,b.z-a.z);
 const clamp = (x,l,h) => Math.min(h,Math.max(l,x));
 const forward = (p,h,d) => ({x:p.x+Math.sin(h)*d, z:p.z-Math.cos(h)*d});
 const rates = [0,3.8,15];
+// Automatic courses only. Keep the water, wildlife and manual helm on real time.
+const autoTurn=1.6,accelerateSeconds=1.2,brakeSeconds=1.5;
+function cruisePace(metres){
+    // Allow a clear view after the controls fade. Short approaches never
+    // crawl below the first sailing speed or wait on an arrival timer.
+    const seconds=Math.min(16,9+metres/40);
+    return clamp(metres/seconds,rates[1],80);
+}
 // Distance for a deliberate visit, minimum hull clearance on a plotted
 // course, then the more generous stand-off while cruising freely.
 // A null arrival radius means scenery. It still obstructs a plotted route.
@@ -115,7 +123,7 @@ export function voyage(places,still=false){
         if(!points.length)return null;
         const radius=key==='harbor'?0:Math.min(dest.reach,distance(points.at(-2)||boat,dest));
         const total=remaining(boat,points,radius);
-        return {key,points,total,remaining:total,pace:clamp(total/4.6,26,280),radius};
+        return {key,points,total,remaining:total,pace:cruisePace(total),radius};
     }
     function sail(key){
         const route=course(key);
@@ -209,10 +217,14 @@ export function voyage(places,still=false){
             }
             // Turn in place before making way. The exact heading lock prevents
             // overshooting small islands on slower devices and short last legs.
-            boat.heading=wrap(boat.heading+clamp(error,-2.25*dt,2.25*dt));
+            const turnStep=autoTurn*dt;
+            boat.heading=wrap(boat.heading+clamp(error,-turnStep,turnStep));
             boat.turn=clamp(error,-1,1);
-            boat.speed=Math.abs(error)>2.25*dt?0:Math.min(pace,boat.speed+dt*pace*1.65,Math.sqrt(2*pace*left));
-            if(Math.abs(error)<=2.25*dt){
+            if(Math.abs(error)>turnStep){
+                boat.speed=0;
+            }else{
+                const brakingSpeed=Math.sqrt(2*(pace/brakeSeconds)*left);
+                boat.speed=Math.min(pace,boat.speed+dt*pace/accelerateSeconds,brakingSpeed);
                 const step=Math.min(boat.speed*dt,left);
                 Object.assign(boat,forward(boat,boat.heading,step));
             }

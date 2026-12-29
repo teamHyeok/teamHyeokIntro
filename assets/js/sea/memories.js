@@ -1,6 +1,6 @@
 import { M } from './geom.js';
 import { growth } from './progress.js?v=port10';
-import { wrap } from './navigation.js?v=look3';
+import { wrap } from './navigation.js?v=scenic1';
 
 const day = 86400000;
 const clamp = n => Math.min(1,Math.max(0,n));

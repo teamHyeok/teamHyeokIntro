@@ -16,6 +16,43 @@ function advance(sim,seconds,helm=0,hz=60){
     }
 }
 
+const legLimit=26;
+
+test('a moonlight cruise has about a minute of sailing, independent of frame rate',()=>{
+    for(const hz of [15,30,60,120]){
+        const sim=voyage(coast());
+        let total=0;
+        for(const key of ['frog','whale','jelly']){
+            assert.ok(sim.sail(key));
+            const route=sim.boat.auto;
+            let frames=0,arrival;
+            while(!arrival&&frames<legLimit*hz){
+                arrival=sim.tick(1/hz);
+                frames++;
+                // The first stretch should still be travelling across open
+                // water once the controls are gone, not waiting at the stop.
+                if(key==='frog'&&frames===8*hz){
+                    assert.ok(sim.boat.speed>0);
+                    assert.ok(route.remaining>route.total*.35&&route.remaining<route.total*.65);
+                }
+            }
+            assert.equal(arrival,key);
+            assert.ok(frames/hz>=14);
+            total+=frames/hz;
+        }
+        assert.ok(total>56&&total<64);
+    }
+});
+
+test('short trips have time to look around and arriving nearby has no artificial wait',()=>{
+    const sim=voyage(coast());
+    sim.sail('snobs');
+    assert.equal(advance(sim,7),undefined);
+    assert.equal(advance(sim,3),'snobs');
+    sim.sail('snobs');
+    assert.equal(sim.tick(1/60),'snobs');
+});
+
 test('every pair of destinations can be sailed or skipped on either layout',()=>{
     for(const wide of [true,false]){
         const places=coast(wide);
@@ -25,7 +62,7 @@ test('every pair of destinations can be sailed or skipped on either layout',()=>
             const sim=voyage(places);
             sim.finish(from);sim.depart(from);
             assert.ok(sim.sail(to),from+' → '+to);
-            const arrival=hz?advance(sim,14,0,hz):sim.skip();
+            const arrival=hz?advance(sim,legLimit,0,hz):sim.skip();
             assert.equal(arrival,to);
             assert.ok(distance(places[to],sim.boat)<=places[to].reach+.01);
             assert.equal(sim.boat.auto,null);
@@ -73,7 +110,7 @@ test('distance to a stop follows the current position, including on the frame of
             assert.ok(sim.sail(key));
             const route=sim.boat.auto;
             bends+=route.points.length-1;
-            for(let i=0;i<hz*15&&sim.boat.auto;i++){
+            for(let i=0;i<hz*legLimit&&sim.boat.auto;i++){
                 if(sim.tick(1/hz))break;
                 const left=route.points.reduce((n,p,i)=>n+distance(route.points[i-1]||sim.boat,p),0);
                 assert.ok(Math.abs(route.remaining-Math.max(0,left-route.radius))<1e-8);
@@ -155,7 +192,7 @@ test('looking around on a plotted trip cannot replace a pending turn on the orig
     sim.sail('whale');
     sim.face(-1.2);
     assert.equal(sim.boat.targetHeading,null);
-    assert.equal(advance(sim,14),'whale');
+    assert.equal(advance(sim,legLimit),'whale');
     sim.depart();
     assert.equal(sim.boat.targetHeading,.8);
     advance(sim,2);
@@ -207,7 +244,7 @@ test('a detour including multiple visits resumes the saved position, heading, th
         const before=structuredClone(sim.boat);
         for(const id of ['root','frog','whale','jelly','giant']){
             assert.ok(sim.sail(id));
-            assert.equal(skip?sim.skip():advance(sim,14),id);
+            assert.equal(skip?sim.skip():advance(sim,legLimit),id);
             assert.ok(distance(places.root,sim.boat)>=154-.001);
         }
         sim.depart();
