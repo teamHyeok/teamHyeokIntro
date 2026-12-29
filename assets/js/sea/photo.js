@@ -63,7 +63,7 @@ export function cameraTools(root,canvas,actions){
             const meta=actions.meta(),suffix=attempt?'&retry='+attempt:'';
             const [{openPrint},art]=await Promise.all([
                 import('./sea-postcard.js?v=tides1'+suffix),
-                meta.badges.length?import('./pass-art.js?v=trail1'+suffix).catch(()=>null):null
+                meta.badges.length?import('./pass-art.js?v=quiet1'+suffix).catch(()=>null):null
             ]);
             if(shot!==session)return;
             meta.plates=art?.plates.filter(p=>meta.badges.includes(p.id))??[];

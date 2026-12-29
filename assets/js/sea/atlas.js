@@ -1,6 +1,4 @@
 import { moonStops as stops } from './moonlight.js?v=tides1';
-import { passportButton } from './passport.js?v=trail1';
-import { beacon } from './beacon.js?v=tides1';
 import { bearing, wrap } from './navigation.js?v=look3';
 
 // Distort long stretches of open water so the chart stays readable on a phone.
@@ -110,7 +108,7 @@ export function startMoonlight(sail,resume){
     const leg=Math.max(0,stops.indexOf(resume));
     sail(stops[leg],stops.slice(leg+1));
 }
-const uncharted={...islands,
+const drawings={...islands,
     shoal:`<circle stroke-dasharray="1.5 3" stroke="#94ffe4" r="20"/>
       <path d="M-26-8Q-15-8-5-4L0-7L5-4Q15-8 26-8Q19 1 10 2L0 11L-10 2Q-19 1-26-8Z" fill="#268da4" stroke="#a2fffc"/>
       <path d="M0 10Q0 19 10 17M-16-4L-5 0M16-4L5 0"/>${star(0,-2,6)}`
@@ -120,10 +118,8 @@ function place(b,[x,y]){
     b.style.top=y/height*100+'%';
     return b;
 }
-export function mapControls(box,nav,places,name,visited,{touch,sail,release,photo,celebrate,followTrail,chartSpeed,beginMoonlight,moonStop,touring}){
+export function mapControls(box,nav,places,name,visited,{touch,sail,release,photo,chartSpeed,beginMoonlight,moonStop,touring}){
     const {boat}=nav,active=boat.auto;
-    const unlocked=beacon.beam;
-    const drawings=unlocked?uncharted:islands;
     const destinations=[...Object.keys(drawings),...Object.keys(icons)];
     const plans=Object.fromEntries(destinations.map(id=>[id,id===active?.key?active:nav.course(id)]));
     const pin=active&&icons[active.key]?project(places[active.key]):null;
@@ -132,9 +128,7 @@ export function mapControls(box,nav,places,name,visited,{touch,sail,release,phot
     if(pin&&active.key==='frog')pin[1]=68;
     const map=document.createElement('div');
     map.className='atlas';
-    // Reserve the same patch of chart for the clue and the actual cove.
-    // Until the beacon is lit it has no route, distance or visit checkmark.
-    map.innerHTML=chartArt(boat,plans,visited,places,pin,uncharted);
+    map.innerHTML=chartArt(boat,plans,visited,places,pin,drawings);
     for(const [id,path] of Object.entries(drawings)){
         const b=place(button('',()=>sail(id)),project(places[id]));
         b.dataset.to=id;
@@ -167,7 +161,6 @@ export function mapControls(box,nav,places,name,visited,{touch,sail,release,phot
         const d=current?Math.ceil(active.remaining):Math.round(plan.total);
         if(current)b.setAttribute('aria-current','step');
         b.insertAdjacentHTML('beforeend',`<small><i aria-hidden="true" style="transform:rotate(${angle}rad)">↑</i> ${d} m</small>`);
-        if(seen)b.insertAdjacentHTML('beforeend','<em aria-hidden="true">✓</em>');
         b.setAttribute('aria-label',name(id)+', '+d+'미터'+(seen?', 다녀온 곳':'')+(current?', 항해 계속하기':', 자동 항해'));
     }
     if(pin){
@@ -202,29 +195,5 @@ export function mapControls(box,nav,places,name,visited,{touch,sail,release,phot
     const title=box.querySelector('h2'),head=document.createElement('div');
     head.className='atlas-heading';
     title.replaceWith(head);head.append(title);
-    const found=destinations.filter(id=>visited.has(id)).length;
-    if(found){
-        const count=document.createElement('span');
-        count.textContent=`다녀온 곳 ${found}/${destinations.length}`;
-        head.append(count);
-    }
-    const showBook=passportButton(head,(id,detail)=>{
-        if(id==='festival')return celebrate(detail);
-        if(id==='harbor'&&detail)return followTrail(detail);
-        if(id==='sea')chartSpeed(boat.throttle);
-        else sail(id);
-    },release);
-    if(!unlocked){
-        const clue=place(button('',()=>showBook('ray')),project(places.shoal));
-        clue.className='atlas-cove';
-        clue.setAttribute('aria-haspopup','dialog');
-        clue.innerHTML=`<svg viewBox="-32 -23 64 46" aria-hidden="true">
-            <circle r="20" fill="#0e2942" stroke="#8deedc" stroke-dasharray="2 3"/>
-            <path d="M-14 7q7-4 14 0t14 0M-8 12q4-2 8 0t8 0" stroke="#8deedc"/>
-            ${star(0,-4,10)}${star(10,-11,3)}${star(-10,-8,2)}</svg>
-            <span>별빛 여울</span><small>${beacon.key?'열쇠 쓰기':'단서 보기'} ›</small>`;
-        map.append(clue);
-    }
     box.append(describe,map,tour,throttle,grid,deck);
-    return showBook;
 }
