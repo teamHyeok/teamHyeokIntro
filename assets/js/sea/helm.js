@@ -1,4 +1,4 @@
-import { mapControls } from './atlas.js?v=scenic1';
+import { mapControls } from './atlas.js?v=voyage1';
 import { M } from './geom.js';
 
 const lines={
@@ -299,17 +299,34 @@ export function controls(root,boat,actions){
         helm.setAttribute('aria-expanded',String(open));
     }
     function toggleTools(){showTools(tools.hidden);}
-    function outside(e){
+    function interact(){
+        actions.activity();
         idle.wake();
+    }
+    // A touch browser can keep :active after the finger lifts. Track the
+    // actual press, even when it ends outside the original button.
+    let contact=null;
+    function releaseContact(e){
+        if(contact!==e.pointerId)return;
+        contact=null;
+        interact();
+    }
+    function outside(e){
+        if(e.type==='pointerdown'&&e.isPrimary)contact=e.pointerId;
+        interact();
         if(!tools.hidden&&!tools.contains(e.target)&&!helm.contains(e.target))showTools(false);
     }
     root.addEventListener('pointerdown',outside);
     root.addEventListener('focusin',outside);
     root.addEventListener('pointermove',e=>{
-        if(e.pointerType==='mouse'&&(e.movementX||e.movementY))idle.move();
+        if(e.pointerType==='mouse'&&(e.movementX||e.movementY)){
+            actions.activity();
+            idle.move();
+        }
     });
-    root.addEventListener('pointerup',idle.wake);
-    root.addEventListener('wheel',idle.wake,{passive:true});
+    addEventListener('pointerup',releaseContact,true);
+    addEventListener('pointercancel',releaseContact,true);
+    root.addEventListener('wheel',interact,{passive:true});
 
     for(const button of tools.querySelectorAll('[data-turn]')){
         const dir=Number(button.dataset.turn);
@@ -393,14 +410,14 @@ export function controls(root,boat,actions){
     marker.onclick=()=>{suggestion=null;actions.touch(lastKey);};
     dial.onclick=actions.center;
     nav.querySelector('button').onclick=actions.skip;
-    const releaseInput=()=>{drop();endPress(true);keys.clear();arrows.clear();turnTime=0;};
+    const releaseInput=()=>{contact=null;drop();endPress(true);keys.clear();arrows.clear();turnTime=0;};
     const reset=()=>{idle.wake();releaseInput();suggestion=null;markerPress=null;showTools(false);};
     // Use the same physical shortcuts with a Korean keyboard layout.
     const keyName=e=>/^Key[ADWSMHPLR]$/.test(e.code)?e.code[3].toLowerCase():e.key.toLowerCase();
     addEventListener('blur',reset);
     addEventListener('pagehide',reset);
     addEventListener('keydown',e=>{
-        idle.wake();
+        interact();
         if(e.key==='Meta'){keys.clear();arrows.clear();}
         if(e.defaultPrevented||e.metaKey||e.altKey||e.ctrlKey||e.isComposing)return;
         const code=keyName(e);
@@ -473,9 +490,9 @@ export function controls(root,boat,actions){
         const left=route?Math.ceil(route.remaining)+' m':'';
         if(left!==metres){nav.children[1].textContent=left;metres=left;}
         landmark(R,view,name,world,status||watching);
-        idle.update(actions.driving()&&tools.hidden&&!active&&!press&&!keys.size&&
+        idle.update(actions.canFade()&&contact===null&&tools.hidden&&!active&&!press&&!keys.size&&
             markerPress===null&&!suggestion,performance.now());
     }
     return {update,reset,wake:idle.wake,releaseInput,suggest,invite,get inviting(){return suggestion?.id==='moonlight';},dismissSuggestion,panTime,get panning(){return !!(keys.size||arrows.size);},
-        get holdingTurn(){return !!press;},steer,cancelPulse,toggleTools};
+        get pressing(){return contact!==null;},get holdingTurn(){return !!press;},steer,cancelPulse,toggleTools};
 }

@@ -1,4 +1,4 @@
-import { moonStops as stops } from './moonlight.js?v=tides1';
+import { moonStops as stops } from './moonlight.js?v=voyage1';
 import { bearing, wrap } from './navigation.js?v=scenic1';
 
 // Distort long stretches of open water so the chart stays readable on a phone.

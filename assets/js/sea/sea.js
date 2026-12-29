@@ -24,9 +24,9 @@ import { fitDeck, cameraPath, followFrame, bowFrame } from './deck.js?v=helm1';
 import { cameraTools } from './photo.js?v=quiet1';
 import { directory, restorePanelFocus } from './directory.js?v=quay1';
 import { ports } from './port.js?v=20270309';
-import { controls, destinations, skyButtons, visit } from './helm.js?v=scenic1';
-import { startMoonlight } from './atlas.js?v=scenic1';
-import { moonStops, moonJourney, moonlightEffects, frogView, whaleView, jellyView, frameJellies, bellAt, jellyBird } from './moonlight.js?v=tides1';
+import { controls, destinations, skyButtons, visit } from './helm.js?v=voyage1';
+import { startMoonlight } from './atlas.js?v=voyage1';
+import { moonStops, moonStopover, moonJourney, moonlightEffects, frogView, whaleView, jellyView, frameJellies, bellAt, jellyBird } from './moonlight.js?v=voyage1';
 import { highlights, threshold, stages } from './stages.js?v=harborStats1';
 import { harborFrame } from './harbor.js?v=port10';
 import { crossing, sternView } from './passage.js?v=1';
@@ -68,9 +68,14 @@ let browser,courseView=null,savedView=null,tour=null,whaleRide=false,jellyLight=
 const journey=moonJourney(),fireflies=moonlightEffects();
 let tourSky=null,skyChosen=qs.has('sky');
 const continuation=el('button','sea-btn sea-next');
+const nextLabel=el('span'),countdown=el('small');
+countdown.setAttribute('aria-hidden','true');
+continuation.append(nextLabel,countdown);
+const stopover=moonStopover(seconds=>{countdown.textContent=seconds+'초 뒤 자동 출발';},continueTour);
+continuation.setAttribute('aria-description',stopover.duration+'초 동안 조작하지 않으면 자동으로 출발합니다.');
 continuation.hidden=true;
 $('.sea__foot').append(continuation);
-continuation.onclick=()=>{if(tour?.length)sail(tour[0],tour.slice(1));};
+continuation.onclick=stopover.leave;
 let state='intro',focus=null,focusT=0,t=0,elapsed=0,last=0,yaw=0,pitch=0,zoom=1,wheelA=0;
 let bird=null,ripple=null;
 let fish=null,schoolReady,fishTap,fishAttempts=0,fishUntil=-1;
@@ -546,7 +551,7 @@ function endPhoto(event){
         panel.scrollTop=savedView.chartScroll;
         restorePanelFocus($('.atlas-photo'));
     }
-    savedView=null;helm.reset();
+    savedView=null;helm.reset();linger();
     syncMotion();
     if(boat.auto||state==='focus'){
         if(event?.type==='popstate')remember();
@@ -557,7 +562,8 @@ function mode(s){
     state=s;
     root.classList.toggle('is-free',s==='free');
     root.classList.toggle('is-away',s==='focus');
-    if(s==='focus'&&panel.hidden&&!(focus==='harbor'&&document.activeElement===document.body))$('.sea__back').focus({preventScroll:true});
+    const watching=(focus==='harbor'||atMoonStop())&&document.activeElement===document.body;
+    if(s==='focus'&&panel.hidden&&!watching)$('.sea__back').focus({preventScroll:true});
 }
 // At most one history entry per trip. Reopening a sheet while back() is
 // pending must not make that delayed popstate dismiss the new sheet.
@@ -588,7 +594,7 @@ function clearScene(){
     fireflies.reset(elapsed);
     endComparison();
     brake.reset();coast=null;
-    root.classList.remove('is-learning','is-harbor','is-shoal');
+    root.classList.remove('is-learning','is-harbor','is-shoal','is-moon-stop');
     if(focus==='snobs'){
         aim.close();lastIslandHit=-Infinity;flipped=false;
         canvas.style.cursor='grab';
@@ -601,7 +607,7 @@ function clearScene(){
     ripple=fishTap=null;fish?.clear();fishUntil=-1;
     if(!boat.auto)boarding=0;
     launch=0;hot=0;hideTip();silence();hideCard();
-    continuation.hidden=true;whaleRide=false;jellyLight=-10;
+    stopover.cancel();continuation.hidden=true;whaleRide=false;jellyLight=-10;
     if(!panel.hidden)closePanel();
     focus=null;ball=null;W.shot.hide=true;
     dialogue.reset();lastCue=null;delete flash.root;delete flash.snobs;
@@ -739,6 +745,16 @@ function chartSpeed(gear){
     boat.throttle=gear;
     steering=!!gear;
     if(boat.auto)takeOver();
+}
+// Only the itinerary has a next leg. A standalone visit or the final
+// jellyfish scene can stay on screen indefinitely.
+const atMoonStop=()=>tour!==null&&!boat.auto&&moonStops.includes(focus);
+function continueTour(){
+    if(!tour?.length||continuation.hidden||!atMoonStop()||photo.view)return;
+    sail(tour[0],tour.slice(1));
+}
+function linger(){
+    if(!continuation.hidden)stopover.wait(elapsed);
 }
 function beginMoonlight(){
     if(tour!==null&&boat.auto){
@@ -947,9 +963,13 @@ function arrive(id){
         showCard(MONS[id][0],line,action);
         if(id==='snobs')aim.open();
     }
-    if(tour?.length&&!boat.auto&&moonStops.includes(id)&&panel.hidden){
-        continuation.textContent='다음 · '+name(tour[0])+' ›';
-        continuation.hidden=false;
+    if(atMoonStop()&&panel.hidden){
+        root.classList.add('is-moon-stop');
+        if(tour.length){
+            nextLabel.textContent='다음 · '+name(tour[0])+' ›';
+            continuation.hidden=false;
+            linger();
+        }
     }
     mode('focus');
 }
@@ -1204,6 +1224,7 @@ function recoverScene(){
 // A tab can finish loading in the background with its first frame still
 // pending. Startup, tab changes and directory visits share one frame request.
 function syncPlayback(){
+    linger();
     cancelAnimationFrame(raf);
     clearTimeout(restoreTimer);
     const away=document.hidden||browser.active||writing||guide.open;
@@ -1813,6 +1834,8 @@ function advanceTime(dt){
     if(photo.view||walker)return;
     elapsed+=dt;
     if(!still)t+=dt;
+    // Use visible scene time, including when reduced motion stops the waves.
+    if(!continuation.hidden)stopover.step(elapsed,drag||helm.pressing);
     if(fishUntil>=0&&elapsed>=fishUntil){
         fishUntil=-1;fishTap=null;
         fish?.clear();refreshFrame();
@@ -1922,8 +1945,10 @@ export async function start(){
         name,touch,skip,release,takeOver,canZoom,stepZoom,sky:nextSky,
         center:()=>{steering=false;nav.face(null);center();},
         enabled:()=>state==='free'&&!browser.active&&!guide.open&&!R.retired,
-        // An automatic leg is under way even if it began with the throttle stopped.
-        driving:()=>state==='free'&&!launch&&!photo.view&&!drag&&(!!boat.auto||steering&&boat.throttle),
+        activity:linger,
+        // A cruise can start from rest and pause at each destination.
+        canFade:()=>!photo.view&&!drag&&(atMoonStop()||
+            (state==='free'&&!launch&&(!!boat.auto||steering&&boat.throttle))),
         audible:()=>sound.on,
         sound:()=>{
             sound.unlock();sound.set(!sound.on);
