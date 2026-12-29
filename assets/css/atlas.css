@@ -75,3 +75,144 @@
     .sea .atlas-tour { gap:6px; padding:0 8px; font-size:14px; }
     .atlas-tour small { font-size:12px; }
 }
+
+/* A visitor's pocket passport lives inside the chart. */
+.sea .atlas-book {
+    display:flex; align-items:center; justify-content:center; margin-left:auto; gap:5px;
+    min-height:44px; color:#523819; font-size:14px; background:transparent; font-weight:740;
+    border:0; cursor:pointer; padding:0 5px; position:relative; white-space:nowrap;
+}
+.sea .atlas-book svg { width:20px; height:20px; stroke-width:1.6; }
+.sea .atlas-book.is-fresh::after {
+    content:""; position:absolute; top:6px; right:0; width:7px; height:7px;
+    border-radius:50%; background:#b94e2e; box-shadow:0 0 0 2px var(--chart-paper);
+}
+.sea .atlas-book:is(:hover,:focus-visible) { color:#a43e20; }
+.sea .atlas-book[aria-busy] { opacity:.6; }
+@media(max-width:374px){
+    .atlas-heading { gap:4px; }
+    .atlas-heading span { font-size:12px; }
+    .atlas-heading span::before { display:none; }
+    .sea .atlas-book { padding:0 2px; font-size:13px; gap:3px; }
+}
+.sea-book::backdrop { background:#050b20a8; backdrop-filter:blur(4px); }
+.sea-book[open] {
+    display:grid; grid-template-columns:1fr 1fr; width:min(780px,94vw); max-width:none;
+    height:min(525px,92dvh); max-height:none; padding:7px; margin:auto; inset:0; border-radius:22px;
+    background:#13323f; border:2px solid #315164; color:#233142;
+    box-shadow:inset 0 0 0 2px #102233,inset 0 0 0 3px #987f58,0 28px 80px #0108178c;
+    overscroll-behavior:contain;
+}
+.sea-book section {
+    position:relative; display:grid; min-width:0; min-height:0;
+    padding:12px 21px; background-color:#fff1d4; border-radius:14px 4px 4px 14px;
+    background-image:linear-gradient(to left,#70401a33,transparent 8%),radial-gradient(ellipse at 14% 37%,#fff9e5 15%,#f1ddbb);
+    box-shadow:0 1px 0 #c09663,0 3px 0 #e1cca7;
+}
+.sea-book .passport-page { grid-template-rows:auto minmax(0,1fr) auto; gap:9px; }
+.sea-book .passport-note {
+    text-align:center; grid-template-rows:minmax(0,1fr) auto auto; align-items:center; justify-items:center;
+    gap:16px; padding:23px 30px; border-radius:4px 14px 14px 4px;
+    background-image:linear-gradient(to right,#69330930,transparent 8%),
+        repeating-radial-gradient(circle at 50% 31%,#8858290e 0 1px,transparent 1px 8px),
+        linear-gradient(112deg,#edd7b6,#fff7df 34%,#f6e6ca);
+}
+.sea-book header { display:flex; gap:11px; align-items:center; border-bottom:3px double #bd9f70; }
+.sea-book header button {
+    display:grid; place-items:center; margin-left:auto; border:none;
+    cursor:pointer; background:transparent; color:#4b3424; margin-right:-8px;
+}
+.sea-book h2,.sea-book h3 {
+    color:#182939; font-size:22px; font-weight:800; margin:0; line-height:1.35; letter-spacing:.04em;
+}
+.sea-book h3 { font-size:17px; letter-spacing:.01em; }
+.sea-book header span { font:700 16px Georgia,serif; color:#80502a; }
+.sea-book p { margin:7px 0 0; line-height:1.5; font-size:15px; font-weight:550; word-break:keep-all; }
+.sea-book small { color:#624b34; font-weight:570; text-align:center; font-size:12px; }
+.sea-book .passport-grid { display:grid; grid-template:repeat(3,minmax(0,1fr))/repeat(3,minmax(0,1fr)); gap:4px; }
+.sea-book .passport-grid button {
+    cursor:pointer; color:#685747; border:1px solid transparent; background:none; border-radius:10px;
+    display:grid; grid-template-rows:minmax(0,1fr) auto; place-items:center; min-width:0;
+    padding:5px 3px; gap:3px; font-weight:660; font-size:13px; line-height:1.17;
+}
+.sea-book .passport-grid svg,.sea-book .passport-ink svg {
+    width:100%; height:100%; max-height:102px; max-width:98px; color:#978165;
+    transform:rotate(var(--tilt)); opacity:.51; stroke-width:1.6;
+}
+.sea-book .passport-grid .stamped svg,.sea-book .passport-ink svg {
+    opacity:.98; mix-blend-mode:multiply; filter:drop-shadow(1px 1px 0 #fffbcd);
+}
+.sea-book .passport-grid .stamped { color:#18263a; }
+.sea-book .passport-grid button:is(:hover,[aria-pressed="true"]) { border-color:#a98251; background:#fffdf694; }
+.sea-book .passport-grid button[aria-pressed="true"] { box-shadow:inset 0 0 0 2px #faf0d8,inset 0 0 0 3px #c5a56d88; }
+.sea-book .passport-grid button span { white-space:nowrap; }
+.sea-book .passport-note [data-go] {
+    padding:0 24px; font-size:15px; font-weight:700; color:#ffe7ac; background:#173146;
+    border-radius:9px; border:1px solid #283e4f; cursor:pointer;
+}
+.sea-book .passport-ink { height:100%; width:100%; min-height:0; color:#aa8b65; }
+.sea-book .passport-ink svg { max-width:204px; max-height:100%; }
+@media(prefers-reduced-motion:no-preference){
+    .sea-book[open] { animation:unfold-book .26s ease-out; }
+    .sea-book .passport-ink svg { animation:stamp-press .3s ease-out; }
+    @keyframes stamp-press { from { opacity:0; scale:1.25; } 65% { opacity:1; scale:.94; } }
+    @keyframes unfold-book { from { transform:perspective(850px) rotateX(10deg) translateY(13px); opacity:0; } }
+}
+@media(max-width:650px) and (orientation:portrait), (max-width:509px) {
+    .sea-book[open] { width:min(93vw,440px); height:min(720px,94dvh); grid-template:minmax(306px,1fr) auto / 1fr; }
+    .sea-book .passport-page { padding:6px 16px 10px; gap:6px; border-radius:13px 13px 2px 2px;
+        background-image:linear-gradient(to top,#79471f20,transparent 8%),radial-gradient(ellipse at 15% 35%,#fff9e5,#f3e3c6); }
+    .sea-book .passport-note { display:grid; grid-template:auto auto / auto; gap:9px; border-radius:2px 2px 13px 13px;
+        padding:13px 18px; background-image:linear-gradient(to bottom,#79563533,transparent 12%),linear-gradient(112deg,#ede0c5,#fff7df 40%,#f5e5c7); }
+    .sea-book .passport-ink { display:none; }
+    .sea-book p { margin-top:4px; min-height:2.9em; font-size:14px; line-height:1.45; }
+    .sea-book .passport-grid button { font-size:13px; padding:5px 1px; }
+}
+@media (max-width:354px) and (orientation:portrait), (max-height:590px) and (orientation:portrait){
+    .sea-book .passport-page { padding:4px 9px 7px; }
+    .sea-book .passport-grid button { font-size:12px; }
+    .sea-book .passport-note { padding:10px; gap:7px; }
+    .sea-book p { font-size:13px; }
+    .sea-book h2 { font-size:19px; }
+    .sea-book h3 { font-size:15px; }
+}
+@media (max-height:480px) and (min-width:510px){
+    .sea-book[open] { height:96dvh; grid-template-rows:minmax(260px,1fr); }
+    .sea-book .passport-page { padding:1px 13px 6px; gap:4px; }
+    .sea-book .passport-grid { gap:2px; }
+    .sea-book .passport-grid button { font-size:12px; padding:1px; }
+    .sea-book .passport-note { padding:10px 17px; gap:10px; }
+    .sea-book h2 { font-size:18px; }
+    .sea-book p { font-size:13px; }
+}
+
+.sea-book header [data-festival] {
+    min-height:44px; margin-left:auto; padding:0 7px; color:#8a3022; font-size:14px;
+    font-weight:750; white-space:nowrap; text-decoration:underline; text-underline-offset:4px;
+}
+.sea-book header [data-festival]:not([hidden]) + button { margin-left:0; }
+@media(max-width:640px),(max-height:430px){
+    .sea-book header { gap:6px; }
+    .sea-book header [data-festival] { font-size:13px; padding:0 5px; }
+    .sea-book header span { font-size:14px; }
+}
+.sea.is-festival > :not(.sea__canvas,.sea-festival),.sea.is-festival::before,.sea.is-festival::after {
+    visibility:hidden!important;
+}
+.sea-festival::backdrop,.is-festival .sea-book::backdrop { background:transparent; backdrop-filter:none; }
+.sea-festival[open] {
+    display:block; inset:0; width:100%; height:100%; max-width:none; max-height:none; box-sizing:border-box;
+    padding:0; border:0; margin:0; background:transparent; color:#ffedd2; touch-action:none; overflow:hidden;
+}
+.sea-festival header,.sea-festival footer {
+    position:absolute; display:flex; align-items:center; justify-content:space-between; z-index:1;
+    left:max(14px,env(safe-area-inset-left)); right:max(14px,env(safe-area-inset-right)); pointer-events:none;
+}
+.sea-festival header { top:max(12px,env(safe-area-inset-top)); }
+.sea-festival footer { bottom:max(18px,env(safe-area-inset-bottom)); justify-content:center; }
+.sea-festival :is(header,footer) button {
+    min-height:44px; padding:0 15px; border-radius:24px; font-size:14px; font-weight:680;
+    border:1px solid #ffe6bd5c; background:#090c29ab; cursor:pointer; pointer-events:auto;
+}
+.sea-festival [data-skyfire] { position:absolute; inset:0 0 auto; width:100%; height:57%; cursor:crosshair; background:none; border:none; }
+.sea-festival footer span { font-size:14px; font-weight:600; text-shadow:0 1px 4px #020819,0 0 14px #000; }

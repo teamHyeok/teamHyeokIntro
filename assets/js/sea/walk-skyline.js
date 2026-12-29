@@ -443,13 +443,13 @@ export function skyline(add,tier) {
         }
         if(tier>=5)skyGate(b,edge,tier);
         if(tier>=9)starCourt(b,edge);
-        lighthouse(b,-width-8);
         if(tier>=4){
             b.push().at(width+11.2,20,-9).ry(-1.16);
             supports(b);
             b.pop();
         }
     });
+    add(b=>lighthouse(b,-width-8),{pick:48});
     if(tier<4)return ()=>{};
     const wheel=add(rim);
     const sphere=tier>=5?add(armillary):null;

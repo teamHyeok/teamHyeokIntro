@@ -2,13 +2,14 @@
 // sample the WebGL scene once, then every preview works from that snapshot.
 const views=[
     ['항구',{eye:[0,3.3,10],yaw:0,pitch:.07}],
-    ['분수',{eye:[0,3.15,-13],yaw:0,pitch:.12}],
+    ['분수',{eye:[0,2.92,-16.85],yaw:0,pitch:.062}],
     ['범선',{eye:[0,3.1,14],yaw:-1.9,pitch:0}],
-    ['실내',undefined]
+    ['실내',undefined],
+    ['벤치',{eye:[8,2.73,5.31],yaw:-2.41,pitch:.166,square:.99}]
 ];
 const action=(id,text,cls='')=>`<button type="button" class="${cls}" data-ts="${id}">${text}</button>`;
 const choices=(names,group)=>`<div class="ts-pills" role="group" aria-label="${group}">${names.map((n,i)=>action(i,n)).join('')}</div>`;
-const places=()=>choices(views.map(v=>v[0]),'촬영 장소');
+const places=cocoa=>choices((cocoa?views:views.slice(0,-1)).map(v=>v[0]),'촬영 장소');
 const message='<div class="ts-status" role="status"></div>';
 const canvas=(w,h)=>{
     const el=document.createElement('canvas');
@@ -98,10 +99,10 @@ function stamp(image,s){
 
 function camera(env){
     const {capture,state:s,fx,finish}=env;
-    s.location??=0;s.lens??=0;
+    s.location??=env.flowers?1:0;s.lens??=0;
     let raw,image,postcard;
     const {$,press,note}=display(env,'snap',`
-        <div class="ts-locations">${places()}</div>
+        <div class="ts-locations">${places(env.cocoa)}</div>
         <div class="ts-glass"><div class="ts-image"></div><span class="ts-focus"></span><small></small></div>
         <div class="ts-presets">${choices(lenses,'디지털 효과')}</div>
         <div class="ts-tools">${action('snap','찰칵','primary ts-shutter')}${action('save','엽서 저장')}</div>${message}`);
@@ -113,7 +114,8 @@ function camera(env){
         $('.ts-glass small').textContent=['픽셀 모드','중앙 플래시','5색 인쇄'][s.lens];
         $('.ts-glass').classList.remove('ts-shot');
         press('.ts-locations',s.location);press('.ts-presets',s.lens);
-        saveButton.disabled=true;postcard=null;note('');
+        saveButton.disabled=true;postcard=null;
+        note(s.location===1&&env.flowers?'습관 정원에서 피운 꽃도 함께 찍혀요.':'');
         $('[data-ts=snap]').textContent='찰칵';
     }
     function point(i){
@@ -256,7 +258,7 @@ function logbook(env){
         <div class="ts-cinema"><canvas width="864" height="416" aria-label="세 장면 미리보기"></canvas>
             <small class="ts-time"></small><div class="ts-progress"></div></div>
         <div class="ts-strip">${[1,2,3].map(i=>action(i-1,'＋ '+i+'초')).join('')}</div>
-        <div class="ts-locations">${places()}</div>
+        <div class="ts-locations">${places(env.cocoa)}</div>
         <div class="ts-tools"><input type="text" maxlength="20" placeholder="오늘 내가 해낸 일" autocomplete="off" aria-label="영상 제목">${action('play','▶ 재생','primary')}</div>
         ${message}`);
     const screen=$('canvas'),w=screen.width,h=screen.height,c=screen.getContext('2d');
@@ -276,12 +278,16 @@ function logbook(env){
             c.fillStyle='#ffe3a2';c.textAlign='center';c.font='bold 146px serif';
             c.fillText(i+1,w/2,245);
         }else{
-            if(!cache.has(view))cache.set(view,fit(capture(views[view][1]),864));
+            // The wide film strip trims the top and bottom of a phone's
+            // view. Aim lower for subjects on the rail or fountain rim.
+            const closeup=view===4||view===1&&env.flowers;
+            const shot=views[view][1];
+            if(!cache.has(view))cache.set(view,fit(capture(closeup?{...shot,pitch:-.106,square:.94}:shot),864));
             const image=cache.get(view);
             const motion=still?0:i===1?1-k:k;
             const scale=Math.max(w/image.width,h/image.height)*(1+.112*motion);
             const dw=image.width*scale,dh=image.height*scale;
-            c.drawImage(image,(w-dw)*(.46+.08*motion),(h-dh)*.46,dw,dh);
+            c.drawImage(image,(w-dw)*(.46+.08*motion),(h-dh)*(closeup?.5:.46),dw,dh);
             const veil=c.createLinearGradient(0,h*.48,0,h);
             veil.addColorStop(0,'#100a2300');veil.addColorStop(1,'#100a23cc');
             c.fillStyle=veil;c.fillRect(0,0,w,h);

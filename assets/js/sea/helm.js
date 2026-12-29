@@ -1,4 +1,4 @@
-import { mapControls } from './atlas.js?v=look3';
+import { mapControls } from './atlas.js?v=tides1';
 import { M } from './geom.js';
 
 const lines={
@@ -121,6 +121,17 @@ export function controls(root,boat,actions){
     marker.onpointerleave=marker.onpointerup=marker.onpointercancel=marker.onlostpointercapture=e=>{
         if(e.pointerId===markerPress)markerPress=null;
     };
+    // A single, optional first sail. Reuse the cat's recommendation slot
+    // and never change the helm or start a route on a timer.
+    function invite(focus=false){
+        if(suggestion||guide||visited.size||!tools.hidden||!actions.enabled())return;
+        try{
+            if(localStorage.getItem('sea.moon-invite.v1'))return;
+            localStorage.setItem('sea.moon-invite.v1','1');
+        }catch{}
+        suggestion={id:'moonlight',focus,until:performance.now()+8200};
+        return true;
+    }
     function suggest(focus){
         // Prefer places the visitor has yet to find. Asking again can offer
         // a different stop without redirecting a voyage already in progress.
@@ -163,6 +174,13 @@ export function controls(root,boat,actions){
                 const score=Math.abs(x)+(id===lastKey?-.06:0);
                 if(depth<12||Math.abs(x)>.70||y<-.17||y>.48||score>=best)continue;
                 pick={id,x,y};best=score;
+            }
+        }
+        const signal=world.signal;
+        if(!busy&&!suggestion&&signal&&!signal.star.hide&&(!pinned||lastKey==='shoal')){
+            const [x,y,,depth]=M.pt(R.VP,signal.pos);
+            if(depth>6&&Math.abs(x)<.74&&y>-.24&&y<.59&&(!pick||Math.abs(x)<=Math.abs(pick.x)+.12)){
+                pick={id:'shoal',x,y};
             }
         }
         const hidden=!pick;
@@ -390,7 +408,7 @@ export function controls(root,boat,actions){
     });
     addEventListener('keyup',e=>keys.delete(keyName(e)));
     let dialOffset,wheelAngle,steering=false;
-    function update(R,view,name,world){
+    function update(R,view,name,world,watching=false){
         if(!tools.hidden)reflectSpeed();
         const bearing=Math.round(boat.heading/(Math.PI/4))+8;
         if(last!==bearing){
@@ -420,8 +438,8 @@ export function controls(root,boat,actions){
         }
         const left=route?Math.ceil(route.remaining)+' m':'';
         if(left!==metres){nav.children[1].textContent=left;metres=left;}
-        landmark(R,view,name,world,status);
+        landmark(R,view,name,world,status||watching);
     }
-    return {update,reset,releaseInput,suggest,dismissSuggestion,panTime,get panning(){return !!(keys.size||arrows.size);},
+    return {update,reset,releaseInput,suggest,invite,get inviting(){return suggestion?.id==='moonlight';},dismissSuggestion,panTime,get panning(){return !!(keys.size||arrows.size);},
         get holdingTurn(){return !!press;},steer,cancelPulse,toggleTools};
 }

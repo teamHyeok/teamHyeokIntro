@@ -50,11 +50,16 @@ export function townPlan(tier,apps){
     block(13,6.9,1.65,.67);
     const fountain={x:0,z:-22.6};
     block(0,fountain.z,3.55,3.55);
+    // The tower lies beyond the sea wall. Its keyed lens controls are
+    // on the quay, just off the centre line of the lane between shops.
+    const consoleAt={x:-18.12,z:-9};
+    const lighthouse={name:'등대 산책길',x:-14.74,z:-9,yaw:-1.555,pitch:.28};
+    block(consoleAt.x,consoleAt.z,.97,1.32);
     places.push({name:'달빛 부두',x:0,z:14,yaw:0,pitch:.13},
         {name:'바다 벤치',...benches[1].stop,seat:benches[1]},
         {name:'등불 골목',x:0,z:-8.8,yaw:tier>=4?1.57:-1.57,pitch:.19},
-        {name:'분수 광장',x:0,z:-18.42,yaw:0,pitch:.16});
-    if(tier>=1)places.push({name:'등대 산책길',x:-15.55,z:-9,yaw:-1.53,pitch:.535});
+        {name:'분수 광장',x:0,z:-17.57,yaw:0,pitch:0});
+    if(tier>=1)places.push(lighthouse);
     if(tier>=2)places.push({name:'시계탑 정원',x:1.6,z:Math.min(-25.5,back+7),yaw:-.12,pitch:.79});
     if(tier>=3)places.push({name:'노을 해안',x:-width+3,z:5,yaw:-2.97,pitch:.14});
     if(tier>=4)places.push({name:'관람차 길',x:19,z:-9,yaw:1.57,pitch:.65});
@@ -68,7 +73,67 @@ export function townPlan(tier,apps){
         for(const b of blocks)if(x>b[0]&&x<b[2]&&z>b[1]&&z<b[3])return false;
         return true;
     }
-    return {width,back,tier,arbors,shops,blocks,benches,places,trees,lamps,fountain,...paths(width,back,20,free,2)};
+    return {width,back,tier,arbors,shops,blocks,benches,places,trees,lamps,fountain,flowers:0,consoleAt,lighthouse,...paths(width,back,20,free,2)};
+}
+
+// Draw the harbour to scale, in the same metres used for taps and steering.
+// Only the arrow and the dotted route change when the chart is reopened.
+export function harbourChart(svg,plan){
+    const {width:w,back}=plan;
+    svg.setAttribute('viewBox',[-w-1,back-2,2*w+2,24-back].join(' '));
+    const use=(name,x,z)=>`<use href="#walk-${name}" transform="translate(${x} ${z})"/>`;
+    const place=(list,draw)=>list.map(draw).join('');
+    const shore=`M-${w} ${back+3}q0-3 3-3H${w-3}q3 0 3 3V4q0 3-3 3H-${w-3}q-3 0-3-3Z`;
+    const roofs=['#d87457','#339998','#906298','#be5269'];
+    svg.innerHTML=`<defs>
+        <linearGradient id="walk-stone" x2=".25" y2="1">
+          <stop stop-color="#875164"/><stop offset=".67" stop-color="#cc906f"/><stop offset="1" stop-color="#f0b777"/>
+        </linearGradient>
+        <pattern id="walk-tide" width="18" height="14" patternUnits="userSpaceOnUse" fill="none" stroke="#7bd6db" stroke-width=".3" stroke-linecap="round">
+          <path d="M3 4q1.5-1 3 0t3 0M6 5.4h2M12 11q1.1-.7 2 0t2 0" opacity=".44"/>
+        </pattern>
+        <g id="walk-tree">
+          <circle cy=".33" r="1.42" fill="#634557"/>
+          <circle r="1.31" fill="#277772"/>
+          <circle cx="-.29" cy="-.29" r=".86" fill="#74cb9a"/>
+        </g>
+        <g id="walk-roof" stroke-linejoin="round">
+          <rect x="-2.84" y="-1.3" rx=".5" width="5.68" height="2.97" fill="#5a364a"/>
+          <path d="M-2.9.54l.54-1.99h4.72L2.9.54Z" stroke="#ffe7a7" stroke-width=".24"/>
+          <path d="M-1.9.62h1.3v.78h-1.3zm2.7 0H2v.78H.8Z" fill="#ffdf8c"/>
+        </g>
+        <g id="walk-pin">
+          <circle r="1.84" fill="#372246" stroke="#ffdd88" stroke-width=".32"/>
+          <path d="M0-2.6.56-.54 2.6 0 .56.54 0 2.6-.56.54-2.6 0-.56-.54Z" fill="#ffeaa6"/>
+        </g>
+      </defs>
+      <rect x="-150" y="-100" width="300" height="150" fill="url(#walk-tide)"/>
+      <path d="${shore}" fill="none" stroke="#3997a5" stroke-width="3.2"/>
+      <path d="${shore}" fill="url(#walk-stone)" stroke="#f6c68c" stroke-width=".63"/>
+      <path fill="none" stroke="#fdd496" stroke-width="2.8" d="M0-22.6V7M-21 3H21M-21-9H21M-16-21H16" opacity=".63"/>
+      <path d="M0 7v13" stroke="#815342" stroke-width="4.8"/>
+      <path d="M0 7v13" stroke="#dd995d" stroke-width="4.3" stroke-dasharray=".93 .17"/>
+      <path d="M-5 10Q-9 16-6.5 20H-3.5Q-1 16-5 10" fill="#572b48" stroke="#f8c579" stroke-width=".4"/>
+      <path d="M-5 11.6V18H-7ZM-4.6 14V18H-3Z" fill="#fff0ca"/>
+      ${place(plan.arbors,a=>`<rect x="${a.x-2}" y="${a.z-2.5}" width="4" height="5" rx=".64" fill="#714968" stroke="#ffa4ad" stroke-width=".53"/>`)}
+      ${place(plan.shops,s=>`<g fill="${roofs[s.i%4]}" transform="translate(${s.x} ${s.z-1.5*s.face}) scale(1 ${s.face})">${use('roof',0,0)}</g>`)}
+      ${place(plan.trees,p=>use('tree',p.x,p.z))}
+      <circle cx="0" cy="-22.6" r="2.18" fill="#2698bd" stroke="#fce7bc" stroke-width=".53"/>
+      <circle cx="0" cy="-22.6" r="1.24" fill="#7ae3f2"/>
+      ${place(plan.places,p=>`<circle cx="${p.x}" cy="${p.z}" r=".81" fill="#fff8d3" stroke="#7d435c" stroke-width=".32"/>`)}
+      ${use('pin',plan.consoleAt.x,plan.consoleAt.z)}
+      <path class="walk-track" fill="none" stroke="#563041" stroke-width=".96" stroke-linecap="round" stroke-dasharray=".28 1.47"/>
+      <g class="walk-target"><circle r="3.5" stroke-width=".42" fill="none" stroke="#ffeaa6"/>${use('pin',0,0)}</g>
+      <path class="walk-loc" d="M0-3L2.1 2 0 1-2.1 2Z" fill="white" stroke="#442238" stroke-width=".48"/>`;
+    const pointer=svg.querySelector('.walk-loc'),track=svg.querySelector('.walk-track'),pin=svg.querySelector('.walk-target');
+    return (player,destination)=>{
+        pointer.setAttribute('transform',`translate(${player.x} ${player.z}) rotate(${player.yaw*180/Math.PI})`);
+        const path=destination?plan.route(player,destination):[];
+        track.setAttribute('d',path.length?'M'+[player,...path].map(p=>p.x+' '+p.z).join('L'):'');
+        pin.setAttribute('display',destination?'inline':'none');
+        const marker=destination===plan.lighthouse?plan.consoleAt:destination;
+        if(marker)pin.setAttribute('transform',`translate(${marker.x} ${marker.z})`);
+    };
 }
 
 // Shop fronts are six metres across, but each handle is off centre. Keep

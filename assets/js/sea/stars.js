@@ -25,6 +25,19 @@ export function skyBird(ray,fov,aspect,time){
     return {ray,time,dx:V.mul(right,span),dy:V.mul(up,span)};
 }
 
+// A light earned at sea follows the same outline and timing as the
+// expanding constellation, up to its wingtip. No second silhouette.
+const spreadAt=.08,beat=.135;
+const wings=[-1,1].map(side=>
+    [[0,0],[.18,.13],[.40,.16],[.73,.38],[1,.43],
+        [.72,.17],[.44,.02],[.25,.008],[.08,-.105],[0,0]]
+        .map(([x,y])=>[x*side,y+x*side*.07]));
+export function wingLight(side,age,out){
+    const wing=wings[side<0?0:1],phase=Math.max(0,(age-spreadAt)/beat);
+    const i=Math.min(3,Math.floor(phase)),u=Math.min(1,phase-i);
+    for(let j=0;j<2;j++)out[j]=wing[i][j]*(1-u)+wing[i+1][j]*u;
+}
+
 // Each instance is a segment or a star. Both wings unfold from the same
 // heartbeat. Allocate once, with no texture updates or per-frame buffers.
 export function starField(gl){
@@ -39,11 +52,8 @@ export function starField(gl){
     }
     const heart=[0,0];
     star(heart,0,1.6);
-    for(const side of [-1,1]){
-        const wing=[[0,0],[.18,.13],[.40,.16],[.73,.38],[1,.43],
-                    [.72,.17],[.44,.02],[.25,.008],[.08,-.105],[0,0]]
-            .map(([x,y])=>[x*side,y+x*side*.07]);
-        trace(wing,.08,.135,[.69,1.18,.77,1.41,.72,.88,.46,.69,0]);
+    for(const wing of wings){
+        trace(wing,spreadAt,beat,[.69,1.18,.77,1.41,.72,.88,.46,.69,0]);
         trace([wing[2],wing[5]],1.24,.2,[]);
     }
     trace([heart,[.025,.21],[.135,.29],[.225,.27]],.3,.14,[.68,1.1,.5]);

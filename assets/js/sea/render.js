@@ -10,7 +10,7 @@ import { WAKE_SIZE } from './wake.js?v=20270228';
 import { STRIDE, M, V } from './geom.js';
 
 import { radiance, illumination, secondary, shafts, develop } from './atmosphere.js?v=swell1';
-import { starField, STAR_VS, STAR_FS } from './stars.js?v=20270217';
+import { starField, STAR_VS, STAR_FS } from './stars.js?v=tides1';
 
 /* ---------- shared GLSL ---------- */
 const COMMON = `
@@ -422,7 +422,7 @@ uniform mat4 uVP;
 uniform vec2 uBreaker;
 uniform float uBio,uPodActive;
 uniform vec4 uPod[3];
-uniform vec2 uGo; uniform vec3 uSeaA, uSeaB, uSeaC; uniform vec4 uShip[3]; uniform vec4 uShipS[3]; uniform float uMoonR; uniform vec4 uWarm, uVort, uRipple;
+uniform vec2 uGo; uniform vec3 uSeaA, uSeaB, uSeaC; uniform vec4 uShip[3]; uniform vec4 uShipS[3]; uniform float uMoonR; uniform vec4 uWarm, uVort, uRipple, uStrand;
 uniform sampler2D uTrail, uCapillary; uniform vec3 uWake;
 void main(){
   vec2 q=vP.xz+uGo; vec3 D=vP-uEye; float dist=length(D); vec3 V=-D/dist; float near=exp(-dist*.02), midd=exp(-dist*.006);
@@ -662,6 +662,20 @@ void main(){
     spark=max(spark,foam);
   }
   // the whirlpool: the sea wound into itself, darker and faster towards the middle
+  if(uStrand.w>0.){
+    // A broken swash line set into the sea instead of a flat decal.
+    vec2 rel=vP.xz-uStrand.xy;
+    float d=length(rel)-uStrand.z;
+    if(d<8.){
+      float edge=d-1.49*(A+B-1.)-.71*sin(1.86*uT+rel.x*.97+rel.y*.46)-.46*vW.x;
+      float wet=1.-smoothstep(-.4,6.1,edge);
+      float lace=1.-smoothstep(.13,.86,abs(edge-.66));
+      float crestlet=1.-smoothstep(.06,.41,abs(edge-2.32));
+      float surf=(lace+.57*crestlet+.38*wet)*smoothstep(.21,.72,chips+.1*B);
+      c=mix(c,vec3(.052,.53,.56),wet*.37);
+      c=mix(c,foam,min(.89,surf));
+    }
+  }
   vec2 vq=vP.xz-uVort.xy; float vr=length(vq)/uVort.z;
   // Short-lived rings of light from a touch. Reuse the water's own
   // noise and slope so the edges break up on the moving wave crests.
@@ -1263,7 +1277,7 @@ export class Renderer {
     // One readback for the entire fingertip. Empty water and noninteractive
     // hull planks cannot mask a nearby thin object such as a guitar neck.
     pick(x,y,radius=0,ignore=0,hit=null){
-        if(hit)hit.surface=null;
+        if(hit){hit.surface=null;hit.behind=null;hit.gap=Infinity;}
         if(!this.w)return 0;
         const g=this.g,r=this.c.getBoundingClientRect(),scale=this.w/r.width;
         if(!r.width||!r.height||x<r.left||x>r.right||y<r.top||y>r.bottom)return 0;
@@ -1284,8 +1298,11 @@ export class Renderer {
             const d=(i+x0-px)**2+(j+y0-py)**2;
             if(d<best){best=d;id=candidate;}
         }
-        if(hit&&!id){
-            hit.surface=sampleSurface(this.read,4*((py-y0)*w+px-x0),px,py,this.w,this.h);
+        if(hit){
+            // The centre can be open water even when a nearby control is
+            // inside the thumb's search radius. Keep both from this read.
+            hit.gap=id?Math.sqrt(best)/scale:Infinity;
+            hit[id?'behind':'surface']=sampleSurface(this.read,4*((py-y0)*w+px-x0),px,py,this.w,this.h);
         }
         return id;
     }
@@ -1329,7 +1346,7 @@ export class Renderer {
         const g=this.g, {pal,cam,hull}=S;
         const white=this.white.t;
         const light={uOutdoors:0,uShadowStep:[0,0],uDome:{tex:white},uShadeMap:{tex:white}};
-        if(!hull)return light;
+        if(!hull&&!S.shoal)return light;
         light.uOutdoors=1;
         // Refresh on a new sun angle / palette or after a small interval.
         // Use encoded HDR skylight even on integrated mobile GPUs.
@@ -1352,15 +1369,19 @@ export class Renderer {
                 uWind:S.still?0:S.t,uMirror:mirror?1:0,uShade:pal.shade,uSun:pal.sun,uL:pal.L,uHorF:pal.horF});
             clipPlanes(matrix,this.planes);
             let last=null;
-            for(const q of this.parts){
+            for(const q of S.shoal?.port.pieces??this.parts){
                 if(q.hide||q.alpha)continue;
                 if(mirror){
-                    if(!q.reflect && q.key!=='frog' && q.key!=='yusulga' && q.key!=='giant' &&
+                    if(!S.shoal && !q.reflect && q.key!=='frog' && q.key!=='yusulga' && q.key!=='giant' &&
                         q.key!=='snobs' && !(q.on===hull&&q.key==='me'))continue;
                 }else if(q.on!==hull)continue;
                 if(outside(this.planes,q))continue;
                 this.drawPart(q,last,p.u);
                 last=q;
+            }
+            if(mirror){
+                S.shoal?.swim(matrix,cam,true);
+                S.shoaling?.bodies(matrix,cam,true);
             }
         };
         const centre=[S.ships[0],4,S.ships[1]];
@@ -1380,10 +1401,10 @@ export class Renderer {
     }
     film(S,vp,near,far){
         const {pal}=S;
-        const film={uCinema:S.hull?1:0,uHour:pal.night,uZ:[near,far],
+        const film={uCinema:S.hull||S.shoal?1:0,uHour:pal.night,uZ:[near,far],
             uDepth:{tex:this.fb.dep},uIds:{tex:this.fb.id},uShafts:{tex:this.white.t},
             uRays:0,uTint:pal.moon,uTravel:this.noTrack};
-        if(!S.hull)return film;
+        if(!S.hull&&!S.shoal)return film;
         const sun=M.pt(vp,V.add(S.cam.eye,V.mul(pal.L,2000)));
         const edge=Math.max(Math.abs(sun[0]),Math.abs(sun[1]));
         if(sun[3]>0&&edge<1.14){
@@ -1480,9 +1501,11 @@ export class Renderer {
                 last = q;
             }
         }
+        S.shoal?.swim(VP,cam);
+        S.shoaling?.bodies(VP,cam);
         // The reverse shot faces the coast. Keep the buildings front-lit,
         // and move the sky and its reflected light to the far headland.
-        if(S.port)sky.uL=V.norm(S.walk?[-.46,.29,.86]:[-.36,.17,.92]);
+        if(S.port&&!S.shoal)sky.uL=V.norm(S.walk?[-.46,.29,.86]:[-.36,.17,.92]);
         // sea, then the sky behind everything
         const sp = this.use('sea', {
             ...sky, ...weather, ...lighting, uCapillary:{tex:this.capillary},
@@ -1490,7 +1513,7 @@ export class Renderer {
             uBio:ev?.bio || 0, uBreaker:breaker, uPodActive:pod?1:0,
             uVP:VP, uGo:S.go, uSea:pal.sea, uSeaA:pal.seaA, uSeaB:pal.seaB, uSeaC:pal.seaC,
             uRipple:S.ripple||this.noWave, uWake:track?.offset||this.noTrack, uTrail:{tex:this.trail},
-            uMoonR:pal.moonR, uWarm:S.warm, uVort:S.vortex || [0,0,1,0]
+            uMoonR:pal.moonR, uWarm:S.warm, uStrand:S.strand||this.noWave, uVort:S.vortex || [0,0,1,0]
         });
         if(pod)g.uniform4fv(this.u(sp,'uPod[0]'),ev.wakes);
         g.uniform4fv(this.u(sp, 'uShip[0]'), S.ships); g.uniform4fv(this.u(sp, 'uShipS[0]'), S.shipSizes); g.bindVertexArray(this.seaVao); g.drawElements(g.TRIANGLES, this.seaN, g.UNSIGNED_SHORT, 0);
@@ -1518,6 +1541,11 @@ export class Renderer {
             g.activeTexture(g.TEXTURE3);
             for (let i = 0; i < soft.length; i++) this.drawPart(soft[i], soft[i - 1]);
         }
+        S.shoal?.draw(this,VP,cam);
+        S.shoaling?.draw(this,VP,cam);
+        S.moonlight?.draw(this,VP,cam);
+        S.partingLight?.draw(this,VP,cam);
+        S.signature?.draw(this,VP,cam);
         if(S.bird){
             const {ray,dx,dy,time}=S.bird;
             this.use('stars',{uVP:VP,uEye:cam.eye,uRay:ray,uDx:dx,uDy:dy,uAge:S.still?2.5:elapsed-time});

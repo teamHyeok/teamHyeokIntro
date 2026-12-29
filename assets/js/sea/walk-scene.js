@@ -17,6 +17,9 @@ export function createScene(R){
         return {
             set hide(v){q.hide=v;},
             set tex(v){q.tex=v;},
+            // Draw a prefix of a static mesh without rebuilding it for
+            // every flower. Indexed and non-indexed draws share this count.
+            set vertices(v){q.g.n=v;q.hide=!v;},
             get m(){return local;},
             set m(v){local=v;q.m=v.slice();q.m[13]+=1.5;}
         };

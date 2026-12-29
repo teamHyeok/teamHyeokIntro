@@ -292,12 +292,16 @@ function mirror({body,state,fx,finish}){
 }
 
 const gardenKey='teamhyeok:walk:garden:v1';
-function readGarden(){
-    const d=JSON.parse(localStorage.getItem(gardenKey)||'null');
+function readGarden(storage){
+    const d=JSON.parse((storage??localStorage).getItem(gardenKey)||'null');
     if(!d||typeof d.habit!=='string'||!Array.isArray(d.days))return null;
     return {habit:d.habit.slice(0,26),days:[...new Set(d.days.filter(s=>typeof s==='string'&&/^\d{4}-\d\d-\d\d$/.test(s)))].slice(0,30)};
 }
-function garden({body,state,fx,finish,signal}){
+// Only a count crosses from the visitor's private notebook into the square.
+export function flowerCount(storage){
+    try{return readGarden(storage)?.days.length??0;}catch{return 0;}
+}
+function garden({body,state,fx,finish,signal,bloom,walkTo}){
     const $=layout(body,'garden',`
       <div class="td-row td-sow">
         <input class="td-input" maxlength="26" placeholder="매일 해낼 일 한 가지" aria-label="내 습관" autocomplete="off">
@@ -307,6 +311,7 @@ function garden({body,state,fx,finish,signal}){
       <div class="td-beds"></div>
       <div class="td-row td-counter"><span></span><b></b></div>
       <div class="td-plant"><button class="primary">오늘 해냈어요</button></div>
+      <button class="td-square" hidden>분수 광장에 핀 꽃 보러 가기</button>
       <div class="td-confirm">
         <div class="td-note">현재 정원과 도장을 지우고 다시 시작할까요?</div>
         <div class="td-row"><button>취소</button><button>지우고 시작</button></div>
@@ -314,7 +319,8 @@ function garden({body,state,fx,finish,signal}){
       <small class="td-store" role="status"></small>`);
     const input=$('input'), sow=$('.td-sow button'), stamp=$('.td-plant button');
     let local=!state.memoryOnly,today='';
-    function restore(){        if(!local)return;
+    function restore(){
+        if(!local)return;
         try{state.garden=readGarden();}catch{local=false;state.memoryOnly=true;}
     }
     function save(data){
@@ -327,6 +333,8 @@ function garden({body,state,fx,finish,signal}){
     }
     function paint(){
         const d=state.garden, days=d?.days||[];
+        bloom(days.length);
+        $('.td-square').hidden=!days.length;
         today=dateKey(new Date());
         $('.td-sow').hidden=!!d;
         $('.td-crop').hidden=!d;
@@ -349,6 +357,7 @@ function garden({body,state,fx,finish,signal}){
         stamp.textContent=days.length===30?'서른 송이 완성':stamp.disabled?'오늘 도장 완료':'오늘 해냈어요';
         sow.disabled=!input.value.trim();
     }
+    $('.td-square').onclick=()=>walkTo('fountain');
     input.oninput=()=>{sow.disabled=!input.value.trim();};
     input.onkeydown=e=>{if(!e.isComposing&&e.key==='Enter'){e.preventDefault();sow.click();}};
     sow.onclick=()=>{
@@ -364,6 +373,7 @@ function garden({body,state,fx,finish,signal}){
     };
     $('.td-crop button').onclick=()=>{
         $('.td-plant').hidden=true;$('.td-confirm').hidden=false;
+        $('.td-square').hidden=true;
         $('.td-confirm button').focus({preventScroll:true});
     };
     $('.td-confirm button').onclick=paint;
@@ -382,5 +392,5 @@ export const activities={
     'study-timer':{title:'집중 시작하기',hint:'짧은 시간을 정하고 초침이 멈출 때까지 한 가지에 집중하세요.',mount:timer},
     'please-sleep':{title:'달빛 알람 맞추기',hint:'잠들 시각을 조절해 기상 시각에 맞춰 배를 도착시키세요.',mount:bedtime},
     'self-affirm':{title:'거울에 다짐 남기기',hint:'내가 쓴 한 문장을 세 번 읽으며 거울을 밝혀 보세요.',mount:mirror},
-    dare30:{title:'습관 정원 가꾸기',hint:'습관을 정하고 해낸 날마다 도장을 찍어 꽃을 피워 보세요.',mount:garden}
+    dare30:{title:'습관 정원 가꾸기',hint:'해낸 날마다 도장을 찍으면 분수 광장에도 한 송이씩 피어요. 습관 내용은 여기에서만 보여요.',mount:garden}
 };

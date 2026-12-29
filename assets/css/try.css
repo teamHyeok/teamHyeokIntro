@@ -96,6 +96,9 @@
 .tc-file span { color:var(--gold); letter-spacing:.06em; font-size:12px; }
 .tc-file b { font-size:18px; }
 .try-body .tc-help { margin-left:auto; padding:2px 11px; background:transparent; font-size:13px; }
+.try-body .tc-help[aria-expanded=true] { border-color:var(--gold); color:var(--gold); }
+.tc-clue { margin:0 0 12px; padding-left:10px; border-left:2px solid var(--gold); font-size:14px; color:var(--gold); scroll-margin-bottom:12px; }
+.try-scroll:has(.tc-help[hidden]) #try-hint { display:none; }
 .tc-story { margin:3px 0 12px; }
 .tc-row { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:9px; }
 .try-body .tc-row button { flex-direction:column; padding:9px 6px; gap:5px; border:1px solid transparent; align-items:stretch; }
@@ -114,8 +117,20 @@
 .try-body .tc-row [aria-pressed=true] { border-color:#fff4c7; outline:2px solid #ffcf7b; outline-offset:1px; }
 .try-body .tc-people [aria-pressed=true] { background:#ffdd971a; }
 .try-body .tc-row button:disabled { opacity:1; }
-.tc-status { margin:12px 0 9px; font-size:14px; color:#f6d49e; }
-.tc-check { width:100%; }
+.tc-status { margin:12px 0 9px; font-size:14px; color:#f6d49e; scroll-margin-block:12px; }
+.tc-check { width:100%; scroll-margin-bottom:12px; }
+.try-body .tc-walk {
+    width:100%; padding:8px 15px; gap:14px; background:linear-gradient(119deg,#fff1c3,#ffc477 60%,#ffe5aa);
+    border:1px solid #ffe2a7; color:#442336; text-align:left; font-size:16px; margin-bottom:9px;
+}
+.tc-walk::after { content:''; width:8px; height:8px; border:solid currentColor; border-width:2px 2px 0 0; transform:rotate(45deg); }
+.try-body .tc-walk svg { flex:none; width:46px; color:#8a4723; }
+.try-body .tc-bench svg { stroke:currentColor; stroke-width:3; fill:none; }
+.tc-walk small { display:block; margin-bottom:2px; font-size:12px; font-weight:500; }
+@media(max-width:360px){
+    .try-body .tc-walk { gap:8px; padding-inline:8px; }
+    .try-body .tc-walk svg { width:36px; }
+}
 @media(max-width:480px){
     .tc-file b { font-size:16px; }
     .tc-file { gap:6px; }
