@@ -93,3 +93,28 @@ test('presses, keyboard focus and leaving manual control protect the interface',
     assert.equal(hidden,false);
     assert.equal(idle.wake(),false);
 });
+
+test('a vertical thumb swipe never starts steering even if it later drifts sideways',()=>{
+    for(const dir of [-1,1]){
+        const grip=wheelDrag(280,393,false);
+        grip.move(284,dir*12);
+        assert.equal(grip.cancelled,false);
+        grip.move(289,dir*18);
+        grip.move(340,dir*90);
+        assert.equal(grip.cancelled,true);
+        assert.equal(grip.active,false);
+        assert.equal(grip.read(.1),0);
+    }
+});
+
+test('a horizontal turn remains in charge through vertical drift',()=>{
+    const grip=wheelDrag(280,393,false);
+    grip.move(296,15);
+    assert.equal(grip.active,true);
+    grip.move(324,100);
+    assert.equal(grip.cancelled,false);
+    assert.equal(grip.read(),1);
+    const mouse=wheelDrag(280,393,true);
+    mouse.move(336,110);
+    assert.equal(mouse.read(),1);
+});

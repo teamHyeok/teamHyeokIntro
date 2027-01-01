@@ -1,4 +1,4 @@
-import { moonStops as stops } from './moonlight.js?v=voyage1';
+import { moonStops as stops } from './moonlight.js?v=jan1';
 import { bearing, wrap } from './navigation.js?v=scenic1';
 
 // Distort long stretches of open water so the chart stays readable on a phone.
@@ -140,11 +140,21 @@ export function mapControls(box,nav,places,name,visited,{touch,sail,release,phot
     const resume=leg>=0?leg:stops.indexOf(moonStop);
     const tour=button('',()=>leg>=0?release():beginMoonlight());
     tour.className='atlas-tour';
+    const tourRow=document.createElement('div');
+    tourRow.className='atlas-cruise';
     const labels=['개구리 해적단','고래','해파리'];
     const itinerary=resume<0?labels.join(' → '):
         `${resume+1}/${stops.length} · ${name(stops[resume])}`;
-    tour.innerHTML=`<span>${resume<0?'달빛 유람':'유람 이어가기'}</span><small>${itinerary}</small><b aria-hidden="true">›</b>`;
+    tour.innerHTML=`<span>${resume<0?'달빛 유람':'유람 이어가기'}${resume<0?'<em>자동 항해 · 약 1분 20초</em>':''}</span>
+        <small>${itinerary}</small><b aria-hidden="true">›</b>`;
     if(resume>=0)tour.setAttribute('aria-label',`달빛 유람 이어가기, ${stops.length}곳 중 ${resume+1}번째, ${name(stops[resume])}`);
+    tourRow.append(tour);
+    if(resume>0){
+        const restart=button('처음부터',()=>startMoonlight(sail));
+        restart.className='atlas-restart';
+        restart.setAttribute('aria-label','달빛 유람 처음부터 다시 시작');
+        tourRow.append(restart);
+    }
     const grid=document.createElement('div');
     grid.className='atlas-list';
     for(const id of Object.keys(icons)){
@@ -194,6 +204,6 @@ export function mapControls(box,nav,places,name,visited,{touch,sail,release,phot
     describe.textContent=active?`${status} · ${name(active.key)}까지 ${Math.ceil(active.remaining)} m`:'장소를 누르면 자동으로 항해해요';
     const title=box.querySelector('h2'),head=document.createElement('div');
     head.className='atlas-heading';
-    title.replaceWith(head);head.append(title);
-    box.append(describe,map,tour,throttle,grid,deck);
+    title.replaceWith(head);head.append(title,describe);
+    box.append(tourRow,map,throttle,grid,deck);
 }

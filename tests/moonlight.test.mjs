@@ -41,6 +41,48 @@ test('holding, taking time at a stop, departing early and cancelling have separa
     assert.equal(departures,1);
 });
 
+test('pause survives incidental activity, resume offers ten seconds and Next still works',()=>{
+    const labels=[];
+    let departures=0;
+    const stop=moonStopover(n=>labels.push(n),()=>departures++);
+    stop.wait(0);
+    stop.step(8.3);
+    stop.toggle(9);
+    stop.wait(31);
+    stop.step(60,true);
+    stop.step(90);
+    assert.deepEqual(labels,[10,2,null]);
+    assert.equal(departures,0);
+    stop.toggle(90);
+    stop.step(99.9);
+    assert.equal(departures,0);
+    stop.step(100);
+    assert.equal(departures,1);
+    stop.wait(104);
+    stop.toggle(105);
+    stop.leave();
+    stop.step(140);
+    assert.equal(departures,2);
+    stop.wait(170);
+    stop.step(180);
+    assert.equal(departures,3);
+});
+
+test('the final light is a one-shot that manual lighting or leaving can cancel',()=>{
+    let lights=0;
+    const finale=moonStopover(()=>{},()=>lights++,6);
+    finale.wait(0);
+    finale.step(5.9);
+    assert.equal(lights,0);
+    finale.step(6);
+    finale.step(60);
+    assert.equal(lights,1);
+    finale.wait(60);
+    finale.cancel();
+    finale.step(70);
+    assert.equal(lights,1);
+});
+
 function tab(initial){
     let value=initial;
     return ()=>({

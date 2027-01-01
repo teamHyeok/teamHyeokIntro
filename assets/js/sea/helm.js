@@ -1,4 +1,4 @@
-import { mapControls } from './atlas.js?v=voyage1';
+import { mapControls } from './atlas.js?v=jan1';
 import { M } from './geom.js';
 
 const lines={
@@ -51,9 +51,16 @@ export function destinations(box,nav,places,name,actions){
 // A short drag can begin and end between two frames. Count only time
 // actually consumed by the boat, never a read for the wheel animation.
 export function wheelDrag(origin,width,mouse){
-    let power=0,active=false,remaining=.115;
-    function move(x){
+    let power=0,active=false,cancelled=false,remaining=.115;
+    function move(x,dy=0){
+        if(cancelled)return;
         const dx=x-origin;
+        // An upward swipe can start on the wheel. Lock out the rest of
+        // that swipe before lateral drift can take over an automatic trip.
+        if(!mouse&&!active&&Math.abs(dy)>=14&&Math.abs(dy)>1.5*Math.abs(dx)){
+            cancelled=true;
+            return;
+        }
         if(!active&&Math.abs(dx)<(mouse?4:8))return;
         // Leave room for a full turn even when grabbing the outer edge.
         const edge=dx>0?width-origin:origin;
@@ -64,7 +71,7 @@ export function wheelDrag(origin,width,mouse){
         power=next;active=true;
     }
     return {
-        move,get active(){return active;},get remaining(){return remaining;},
+        move,get active(){return active;},get cancelled(){return cancelled;},get remaining(){return remaining;},
         read(dt=0){
             if(active)remaining=Math.max(0,remaining-dt);
             return power;
@@ -116,7 +123,7 @@ export function controls(root,boat,actions){
           <div id="helm-tools" role="group" aria-label="항해 조작" hidden>
             <div>
               <button data-turn="-1" aria-label="배를 왼쪽으로 돌리기" aria-describedby="turn-help">${icon('port')}</button>
-              <button data-speed>멈춤</button>
+              <button data-speed aria-keyshortcuts="Space" title="자유 항해 멈춤·출발 (스페이스바)">멈춤</button>
               <button data-turn="1" aria-label="배를 오른쪽으로 돌리기" aria-describedby="turn-help">${icon('starboard')}</button>
             </div>
             <div>
@@ -125,7 +132,7 @@ export function controls(root,boat,actions){
             </div>
           </div>
         </div>
-        <span id="helm-help" hidden>자유 항해 중 화면을 좌우로 끌거나 좌우 방향키를 누르면 배가 시선을 따라 돌아요. 키를 누르면 조작 버튼이 열려요. A와 D 키로 직접 조종하고, 두 손가락이나 더하기와 빼기 키로 확대하고 축소해요.</span>
+        <span id="helm-help" hidden>자유 항해 중 화면을 좌우로 끌거나 좌우 방향키를 누르면 배가 시선을 따라 돌아요. 키를 누르면 조작 버튼이 열려요. A와 D 키로 직접 조종하고, 스페이스바로 멈추거나 원래 속도로 출발해요. 두 손가락이나 더하기와 빼기 키로 확대하고 축소해요.</span>
         <span id="turn-help" hidden>짧게 누르면 조금 돌고, 길게 누르면 손을 뗄 때까지 돌아요.</span>
         <div class="sea-pulse" hidden></div>`;
     const helm=$('.sea-helm'),marker=$('.sea-marker'),nav=$('.sea-route'),dial=$('.sea-compass');
@@ -353,27 +360,29 @@ export function controls(root,boat,actions){
             pulse(dir,Math.min(.56,.28+(turnPower===dir?turnTime:0)));
         };
     }
-    speed.onclick=()=>{
-        const moving=boat.auto||boat.throttle;
+    function changeSpeed(gear){
         if(boat.throttle)cruise=boat.throttle;
         actions.takeOver();
-        turnTime=0;
-        boat.throttle=moving?0:cruise;
+        if(!gear)turnTime=0;
+        boat.throttle=gear;
         reflectSpeed();
-    };
+    }
+    const toggleSpeed=()=>changeSpeed(boat.auto||boat.throttle?0:cruise);
+    speed.onclick=toggleSpeed;
     for(const button of tools.querySelectorAll('[data-zoom]'))button.onclick=()=>actions.stepZoom(Number(button.dataset.zoom));
     helm.onpointerdown=e=>{
         if(hold||e.button!==0||!actions.enabled()||(e.pointerType==='touch'&&!e.isPrimary))return;
         root.classList.remove('is-learning');
         // The point the thumb lands on is neutral. Ignore vertical drift.
-        hold={id:e.pointerId,drag:wheelDrag(e.clientX,innerWidth,e.pointerType==='mouse')};
+        hold={id:e.pointerId,y:e.clientY,drag:wheelDrag(e.clientX,innerWidth,e.pointerType==='mouse')};
         dragged=false;
         helm.setPointerCapture(hold.id);
     };
     helm.onpointermove=e=>{
         if(hold?.id!==e.pointerId)return;
         if(e.pointerType==='mouse'&&!(e.buttons&1))return drop();
-        hold.drag.move(e.clientX);
+        hold.drag.move(e.clientX,e.clientY-hold.y);
+        if(hold.drag.cancelled){dragged=true;return drop();}
         if(hold.drag.active&&!dragged){
             dragged=true;turnTime=0;
             showTools(false);
@@ -438,6 +447,13 @@ export function controls(root,boat,actions){
             return;
         }
         if(actions.camera())return;
+        // Only a bare deck owns Space. Leave focused controls and all
+        // automatic courses alone, including a held key across transitions.
+        if(code===' '&&!e.shiftKey&&e.target===document.body&&!boat.auto&&actions.enabled()){
+            e.preventDefault();
+            if(!e.repeat)toggleSpeed();
+            return;
+        }
         if(code==='p'&&!e.repeat&&actions.canShoot())return actions.photo();
         if(actions.enabled()&&!e.repeat){
             if(code==='m')return actions.touch('map');
@@ -449,13 +465,10 @@ export function controls(root,boat,actions){
         e.preventDefault();
         if(e.repeat)return;
         keys.add(code);
+        if(code==='w'||code==='s')return changeSpeed(code==='w'?2:0);
         actions.takeOver();
-        if(code==='w'||code==='s'){
-            boat.throttle=code==='w'?2:0;
-        }else{
-            // A short key press can begin and end between two frames.
-            pulse(Number(keys.has('d'))-Number(keys.has('a')),.115);
-        }
+        // A short key press can begin and end between two frames.
+        pulse(Number(keys.has('d'))-Number(keys.has('a')),.115);
     });
     addEventListener('keyup',e=>keys.delete(keyName(e)));
     let dialOffset,wheelAngle,steering=false;

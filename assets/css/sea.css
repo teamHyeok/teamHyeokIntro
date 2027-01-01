@@ -386,11 +386,19 @@
 .sea.is-away .sea__bar .sea-dock { margin-left:0; }
 .sea.is-camera::after,.sea.is-camera::before,.sea.is-camera :is(.sea__bar,.sea__tags,.sea__card,.sea__says,.sea__foot,.sea__tip) { display:none; }
 .sea-camera { position:absolute; inset:0; z-index:5; pointer-events:none; color:#fff; }
+.sea-camera.has-grid::before,.sea-camera.has-grid::after {
+    content:""; position:absolute; inset:0 33.333%; border-inline:1px solid #fff8;
+    filter:drop-shadow(0 1px 1px #0b132e66); z-index:-1;
+}
+.sea-camera.has-grid::after { inset:33.333% 0; border-inline:none; border-block:1px solid #fff8; }
 .sea-camera-top,.sea-camera-bottom { position:absolute; left:var(--pad); right:var(--pad); display:flex; align-items:center; justify-content:space-between; }
 .sea-camera-top { top:var(--top); }
 .sea-camera-bottom { bottom:var(--bottom); flex-wrap:wrap; justify-content:center; gap:8px 12px; }
 .sea-camera button,.sea-camera [role=status] { padding:0 15px; font-size:15px; font-weight:700; background:var(--glass); color:white; border:var(--edge); border-radius:24px; }
 .sea-camera button { pointer-events:auto; cursor:pointer; }
+.sea-camera button[aria-disabled=true] { opacity:.6; cursor:progress; }
+.sea-camera-top :is([data-grid],[data-share]) { display:grid; place-items:center; padding:0; }
+.sea-camera [data-grid][aria-pressed=true] { color:var(--gold); border-color:var(--gold); }
 .sea-camera [data-time] { display:flex; align-items:center; gap:7px; }
 .sea :is(.sea-sky,[data-time]) svg { color:var(--gold); }
 .sea[data-sky=day] :is(.sea-sky,[data-time]) svg { color:#ffb899; }
@@ -412,6 +420,8 @@
     .sea-camera [role=status],.sea-camera-lens[hidden]+.sea-camera-capture { grid-column:1/-1; justify-self:center; }
 }
 @media(max-width:479px) {
+    .sea-camera-top [data-time] { padding:0; justify-content:center; }
+    .sea-camera-top [data-time] span { display:none; }
     .sea-camera-bottom { column-gap:8px; }
     .sea-camera-lens button { padding:0 5px; font-size:14px; }
     .sea-camera-capture [data-save] { padding:0 8px; font-size:15px; }
@@ -421,8 +431,18 @@
     .sea-camera-capture [data-save] span { display:none; }
     .sea-camera-lens button { padding:0 2px; }
 }
-.sea__foot:has(.sea-next:not([hidden])) { flex-direction:row; justify-content:center; gap:6px; }
 .sea .sea-next { flex-direction:column; gap:2px; }
+.sea.is-moon-stop .sea__foot { flex-direction:row; justify-content:center; gap:6px; }
+.sea.is-moon-stop .sea-replay { background:var(--gold); color:#18172c; border-radius:24px; }
+.sea.is-moon-stop .sea-pause {
+    width:46px; color:#fff2d3; background:#101330dc; border:1px solid #ffe7b663; border-radius:50%;
+}
+.sea-pause::before { content:''; width:5px; height:14px; border-inline:3px solid; box-sizing:content-box; }
+.sea-pause.is-paused::before { width:0; height:0; border:8px solid transparent; border-right:0; border-left:12px solid; margin-left:3px; }
+@media(max-width:359px),(max-height:480px) and (max-width:599px) {
+    .sea.is-moon-stop .sea__back span { display:none; }
+    .sea.is-moon-stop .sea__foot button { padding:0 10px; font-size:14px; }
+}
 .sea-next small { font-size:12px; line-height:1.15; color:#64421c; font-weight:600; font-variant-numeric:tabular-nums; }
 .sea.is-moon-stop :is(.sea__bar,.sea__card,.sea__foot) { transition:opacity .16s ease-out; }
 .sea.is-moon-stop.is-helm-idle :is(.sea__bar,.sea__card,.sea__foot) {
@@ -440,13 +460,13 @@
     .sea .sea-compass small { display:none; }
 }
 @media(max-height:480px) {
-    .sea__foot:has(.sea-next:not([hidden])) { left:auto; right:var(--pad); }
+    .sea.is-moon-stop .sea__foot { left:auto; right:var(--pad); }
 }
-/* Short portrait windows cannot fit a scene action and both tour buttons
-   in one row. Keep the action beside the return and onward choices. */
+/* Short windows need a separate column for the cruise controls. */
 @media(max-height:480px) and (max-width:459px) {
     .sea:not(.is-harbor) .sea__foot { left:auto; right:var(--pad); }
-    .sea__foot:has(.sea-next:not([hidden])) { flex-direction:column; align-items:stretch; gap:9px; }
+    .sea.is-moon-stop .sea__foot { flex-direction:column; align-items:stretch; gap:6px; }
+    .sea.is-moon-stop .sea-pause { align-self:center; }
     .sea__card { max-width:calc(50% - var(--pad) - 6px); }
     .sea__card h2 { font-size:clamp(22px,6.5vw,28px); }
     .sea__card p { font-size:14px; line-height:1.4; }
@@ -553,7 +573,6 @@
     .sea.is-harbor .sea__foot { gap:5px; }
     .sea.is-harbor .sea__foot .sea-btn { padding:0 12px; font-size:14px; }
     .sea.is-harbor .harbor-wide { min-width:66px; }
-    .sea.is-harbor .sea__foot:has(.sea-next:not([hidden])) { flex-wrap:wrap; }
 }
 @media(max-width:360px), (max-height:450px) {
     .sea.is-harbor:not(.is-focus,.is-camera) .harbor-title { font-size:13px; gap:7px; padding:0 9px; }

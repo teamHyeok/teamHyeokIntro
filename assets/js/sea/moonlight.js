@@ -8,33 +8,42 @@ function smooth(x){
 }
 const {sin,cos,PI}=Math;
 const key='sea.moonlight.v1',gold=1,blue=2;
-// Only a tour with another destination starts a countdown. Use scene time
-// so a paused photograph or a background tab cannot advance the itinerary.
-export function moonStopover(display,depart){
-    const duration=10;
-    let due=null,shown=0;
+// Scene time freezes for photos and background tabs. A visitor can also
+// pause a departure explicitly, independently of other activity at the stop.
+export function moonStopover(display,depart,duration=10){
+    let due=null,shown=0,paused=false;
     function show(seconds){
         if(shown===seconds)return;
         shown=seconds;
         display(seconds);
     }
     function wait(now){
+        if(paused)return;
         due=now+duration;
         show(duration);
     }
+    function toggle(now){
+        if(due===null)return;
+        paused=!paused;
+        if(paused)show(null);
+        else wait(now);
+    }
+    function cancel(){
+        due=null;paused=false;shown=0;
+    }
     function leave(){
         if(due===null)return;
-        due=null;
+        cancel();
         depart();
     }
     function step(now,held){
-        if(due===null)return;
+        if(due===null||paused)return;
         if(held)return wait(now);
         const seconds=Math.ceil(due-now);
         if(seconds<=0)return leave();
         show(seconds);
     }
-    return {duration,wait,leave,step,cancel(){due=null;}};
+    return {duration,wait,leave,step,cancel,toggle};
 }
 
 export const moonStops=Object.freeze(['frog','whale','jelly']);
