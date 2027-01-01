@@ -1,7 +1,7 @@
 .sea .sea__panel[data-kind=map] {
     --chart-paper:#fff9eb;
     padding:0 15px max(17px,env(safe-area-inset-bottom)); max-height:85%; background:var(--chart-paper); color:#1e2137;
-    scroll-padding-block:67px 9px;
+    scroll-padding-block:96px 9px;
 }
 .sea .sea__panel[data-kind=map] > .sea__close {
     top:10px; margin:10px -7px -54px 0;
@@ -9,14 +9,20 @@
 .sea__panel[data-kind=map] .sea__name { margin-left:5px; font-size:23px; }
 .atlas-heading {
     display:flex; align-items:center; gap:4px 11px; flex-wrap:wrap;
-    position:sticky; top:0; z-index:2; margin:0 -15px; padding:18px 62px 6px 15px;
+    position:sticky; top:0; z-index:2; margin:0 -15px; padding:18px 62px 12px 15px;
     min-height:58px; background:var(--chart-paper);
 }
 @media(max-width:859px) and (min-height:481px) {
     .atlas-heading::before { content:""; position:absolute; top:9px; width:42px; height:4px; border-radius:5px; left:calc(50% - 21px); background:#cdc7c3; }
 }
 .sea .atlas-heading .sea__name { margin-right:0; }
-.sea .atlas-legend { font-size:14px; color:#575567; margin:0 4px 12px; line-height:1.4; }
+.sea .atlas-legend { flex-basis:100%; font-size:14px; color:#575567; margin:0 4px; line-height:1.4; }
+@media(max-height:480px) {
+    .atlas-heading { padding-block:10px 4px; gap:4px; }
+    .sea__panel[data-kind=map] .atlas-heading .sea__name { font-size:19px; }
+    .sea .atlas-legend { flex:1; font-size:12px; word-break:keep-all; }
+    .sea .sea__panel[data-kind=map] { scroll-padding-top:67px; }
+}
 .atlas { position:relative; isolation:isolate; width:100%; aspect-ratio:340/238; min-height:235px; }
 .sea .atlas-art { position:absolute; z-index:-1; inset:0; width:100%; height:100%; border-radius:16px; stroke:none; }
 .sea .atlas button {
@@ -36,15 +42,24 @@
     .atlas-leg { animation:atlas-bearing 1.8s ease-out; }
     @keyframes atlas-bearing { from { stroke-dashoffset:27; } }
 }
+.atlas-cruise { display:flex; gap:7px; margin-bottom:10px; }
 .sea .atlas-tour {
-    display:flex; position:relative; align-items:center; text-align:left; padding:0 13px; gap:10px;
-    min-height:50px; width:100%; background:#ffdd92; color:#221e33; border:none; cursor:pointer; font-size:16px;
-    border-radius:13px; margin-top:9px; font-weight:800;
+    display:grid; grid-template-columns:1fr auto; align-content:center; align-items:center; text-align:left;
+    flex:1; padding:7px 13px; gap:2px 5px; min-height:56px; background:#ffdd92; color:#221e33;
+    border:none; cursor:pointer; font-size:16px; border-radius:13px; font-weight:800; line-height:1.25; word-break:keep-all;
 }
-.atlas-tour small { font-size:13px; font-weight:600; }
-.atlas-tour strong { text-decoration:underline; text-decoration-thickness:2px; text-underline-offset:4px; }
-.atlas-tour span,.atlas-tour small { word-break:keep-all; }
-.atlas-tour b { margin-left:auto; font-size:24px; }
+.atlas-tour span { display:flex; flex-wrap:wrap; gap:2px 10px; align-items:baseline; }
+.atlas-tour small,.atlas-tour em { font-size:13px; color:#584328; font-weight:600; font-style:normal; }
+.atlas-tour b { grid-area:1 / 2 / 3; font-size:24px; }
+.sea .atlas-restart {
+    cursor:pointer; padding:0 13px; border-radius:13px; border:1px solid #ccb997; background:none;
+    font-size:14px; font-weight:700; white-space:nowrap;
+}
+.sea .atlas-cruise button:hover { outline:2px solid #b68d4b; }
+@media(prefers-reduced-motion:reduce) {
+    /* These trips skip travel time. */
+    .atlas-tour em { display:none; }
+}
 .atlas-speed,.atlas-deck,.atlas-list { display:grid; gap:6px; margin-top:13px; grid-template-columns:repeat(3,minmax(0,1fr)); }
 .sea .atlas-speed { background:#e7decd; padding:3px; border-radius:14px; gap:3px; }
 .sea .atlas-speed:has(span) { grid-template-columns:repeat(4,minmax(0,1fr)); }
@@ -68,8 +83,8 @@
 @media(max-width:360px) {
     .sea .atlas button { min-width:48px; font-size:14px; }
     .sea .atlas button svg:not(.atlas-art) { width:46px; }
-    .sea .atlas-tour { gap:6px; padding:0 8px; font-size:14px; }
-    .atlas-tour small { font-size:12px; }
+    .sea .atlas-tour { padding:6px 10px; font-size:15px; }
+    .atlas-tour small,.atlas-tour em { font-size:12px; }
 }
 
 /* Keyboard equivalent of tapping the harbour sky, outside the toolbar flow. */

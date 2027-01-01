@@ -21,12 +21,12 @@ import { sound } from './sound.js?v=glow1';
 import { chart, voyage, bearing } from './navigation.js?v=scenic1';
 import { wildlife } from './wildlife.js?v=20270211';
 import { fitDeck, cameraPath, followFrame, bowFrame } from './deck.js?v=helm1';
-import { cameraTools } from './photo.js?v=quiet1';
+import { cameraTools } from './photo.js?v=jan1';
 import { directory, restorePanelFocus } from './directory.js?v=quay1';
 import { ports } from './port.js?v=20270309';
-import { controls, destinations, skyButtons, visit } from './helm.js?v=voyage1';
-import { startMoonlight } from './atlas.js?v=voyage1';
-import { moonStops, moonStopover, moonJourney, moonlightEffects, frogView, whaleView, jellyView, frameJellies, bellAt, jellyBird } from './moonlight.js?v=voyage1';
+import { controls, destinations, skyButtons, visit } from './helm.js?v=jan1';
+import { startMoonlight } from './atlas.js?v=jan1';
+import { moonStops, moonStopover, moonJourney, moonlightEffects, frogView, whaleView, jellyView, frameJellies, bellAt, jellyBird } from './moonlight.js?v=jan1';
 import { highlights, threshold, stages } from './stages.js?v=harborStats1';
 import { harborFrame } from './harbor.js?v=port10';
 import { crossing, sternView } from './passage.js?v=1';
@@ -71,11 +71,22 @@ const continuation=el('button','sea-btn sea-next');
 const nextLabel=el('span'),countdown=el('small');
 countdown.setAttribute('aria-hidden','true');
 continuation.append(nextLabel,countdown);
-const stopover=moonStopover(seconds=>{countdown.textContent=seconds+'초 뒤 자동 출발';},continueTour);
-continuation.setAttribute('aria-description',stopover.duration+'초 동안 조작하지 않으면 자동으로 출발합니다.');
-continuation.hidden=true;
-$('.sea__foot').append(continuation);
+const pause=el('button','sea-btn sea-pause');
+const replay=el('button','sea-btn sea-replay','처음부터 다시');
+const stopover=moonStopover(seconds=>{
+    const paused=seconds===null;
+    countdown.textContent=paused?'자동 출발 멈춤':seconds+'초 뒤 자동 출발';
+    pause.title=paused?'자동 출발 재개':'자동 출발 잠시 멈추기';
+    pause.setAttribute('aria-label',pause.title);
+    pause.classList.toggle('is-paused',paused);
+    continuation.setAttribute('aria-description',paused?'지금 출발합니다.':stopover.duration+'초 동안 조작하지 않으면 자동으로 출발합니다.');
+},continueTour);
+const finale=moonStopover(()=>{},()=>lightJelly(0,true),6);
+pause.hidden=continuation.hidden=replay.hidden=true;
+$('.sea__foot').append(pause,continuation,replay);
+pause.onclick=()=>stopover.toggle(elapsed);
 continuation.onclick=stopover.leave;
+replay.onclick=()=>startMoonlight(sail,null);
 let state='intro',focus=null,focusT=0,t=0,elapsed=0,last=0,yaw=0,pitch=0,zoom=1,wheelA=0;
 let bird=null,ripple=null;
 let fish=null,schoolReady,fishTap,fishAttempts=0,fishUntil=-1;
@@ -607,7 +618,9 @@ function clearScene(){
     ripple=fishTap=null;fish?.clear();fishUntil=-1;
     if(!boat.auto)boarding=0;
     launch=0;hot=0;hideTip();silence();hideCard();
-    stopover.cancel();continuation.hidden=true;whaleRide=false;jellyLight=-10;
+    stopover.cancel();finale.cancel();
+    pause.hidden=continuation.hidden=replay.hidden=true;
+    whaleRide=false;jellyLight=-10;
     if(!panel.hidden)closePanel();
     focus=null;ball=null;W.shot.hide=true;
     dialogue.reset();lastCue=null;delete flash.root;delete flash.snobs;
@@ -967,15 +980,20 @@ function arrive(id){
         root.classList.add('is-moon-stop');
         if(tour.length){
             nextLabel.textContent='다음 · '+name(tour[0])+' ›';
-            continuation.hidden=false;
+            pause.hidden=continuation.hidden=false;
             linger();
+        }else if(id==='jelly'){
+            replay.hidden=false;
+            finale.wait(elapsed);
         }
     }
     mode('focus');
 }
-function lightJelly(index){
+function lightJelly(index,automatic=false){
     if(index<0||elapsed-jellyLight<.16)return;
-    stamps.collect('bird');
+    finale.cancel();
+    // End the itinerary for spectators too, but reserve the stamp for a tap.
+    if(!automatic)stamps.collect('bird');
     jellyLight=elapsed;
     fireflies.light(elapsed,index,tour!==null?journey.lamps:journey.roaming);
     journey.light('jelly',tour!==null);
@@ -1836,6 +1854,7 @@ function advanceTime(dt){
     if(!still)t+=dt;
     // Use visible scene time, including when reduced motion stops the waves.
     if(!continuation.hidden)stopover.step(elapsed,drag||helm.pressing);
+    else if(!replay.hidden)finale.step(elapsed,drag||helm.pressing);
     if(fishUntil>=0&&elapsed>=fishUntil){
         fishUntil=-1;fishTap=null;
         fish?.clear();refreshFrame();
