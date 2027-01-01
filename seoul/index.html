@@ -1,0 +1,912 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#fffdf7">
+<link rel="manifest" href="./app.webmanifest">
+<link rel="apple-touch-icon" href="../shoot/192.png">
+<link rel="icon" href="../shoot/192.png">
+<title>골목노트 · 서울에서 직접 해볼 스물한 가지</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#202e27;--muted:#525e57;--paper:#fffdf7;--green:#174c3b;--rust:#a04126;--line:#d5dcd1}
+body{margin:0;background:#e6e9df;font:1rem/1.66 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;color:var(--ink);word-break:keep-all;overflow-wrap:anywhere;letter-spacing:-.02em}
+main{max-width:35rem;margin:auto;background:var(--paper);min-height:100vh}
+section,article{padding:0 clamp(17px,5vw,30px) 32px}
+article,.print,main:has(article:target) section{display:none}
+article:target{display:block}
+h1,h2,h3,p,blockquote{margin:0}
+h1,h2{font-size:clamp(1.6rem,7vw,2.1rem);letter-spacing:-.05em;line-height:1.27;text-wrap:balance}
+h1{font-size:2.15rem;margin-bottom:14px}
+h3,.label,blockquote span{font-size:.875rem;display:block;font-weight:700;margin:21px 0 5px;color:var(--rust)}
+a{color:var(--green);text-underline-offset:.22em}
+header,footer,.area,aside,.maps,.mark,.times,.route{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header,footer{font-size:.9rem;font-weight:650;min-height:56px;border-bottom:1.5px solid var(--green)}
+header b{font-size:1.1rem}
+header span,.num,footer span{color:var(--rust);letter-spacing:.04em;font-weight:700;font-variant-numeric:tabular-nums}
+header a,footer a,.area,.maps a{text-decoration:none;padding:12px 0}
+.intro{padding:28px 0;border-bottom:1px solid var(--line)}
+.intro p,.address,.small,.mark span,.route{color:var(--muted);font-size:.9375rem}
+.area{font-size:.94rem;border-bottom:1px solid var(--line);color:var(--ink);line-height:1.5;min-height:76px}
+.area b{font-size:1.1rem}
+.area span:nth-child(2){flex:1}
+.area small{margin-left:5px;color:var(--rust);font-weight:600;font-size:.83rem}
+.area:first-child .num{background:var(--green);color:white}
+.num{align-self:flex-start;padding:3px 5px;font-size:.85rem}
+aside{margin:24px 0}.small{margin-top:12px}
+button,input,textarea{font:inherit;letter-spacing:inherit;border:1px solid #a2aba2;border-radius:7px;padding:9px;background:white;color:var(--ink)}
+button,.maps a{background:var(--green);color:white;text-align:center;font-weight:650;border:0;border-radius:8px;padding:11px 8px;font-size:.94rem}
+button{cursor:pointer;padding-inline:16px}
+.maps{margin:16px 0}.maps a{flex:1}
+.maps a+a{color:var(--green);background:#e4eee4}
+.address{margin-top:7px}
+.plan,blockquote{background:#f4efe3;padding:15px 16px;font-size:.95rem;border-radius:9px;}
+.plan b{display:block;font-size:.88rem;margin-bottom:4px}
+blockquote{margin-top:19px;background:#e6efe5;font-size:1.24rem;line-height:1.5;font-weight:650;letter-spacing:-.036em}
+blockquote span{margin:0 0 6px;color:var(--green);font-size:.82rem}
+.refs{display:flex;gap:0 16px;flex-wrap:wrap;margin:6px 0}.refs a{font-size:.86rem;padding:11px 0}
+.field,footer{border-top:1px solid var(--line)}.field h3{margin-top:14px}
+.times{margin:16px 0 9px}.times label{font-size:.84rem;min-width:0}
+input:not([type=checkbox]),textarea{width:100%;display:block;font-size:1rem}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--green);vertical-align:middle;margin-right:5px}
+.mark{min-height:60px}.mark label{padding:10px 0;flex-shrink:0}
+footer{border-bottom:0}footer a:last-child{text-align:right;max-width:63%}
+.route{align-items:stretch;gap:6px;margin-top:14px}.route a{flex:1;font-weight:600;text-align:center;font-size:.82rem;background:#f4efe3;padding:10px 5px;text-decoration:none;display:grid;place-items:center}
+.route a[aria-current]{background:var(--green);color:white}
+@page{size:448px 908px;margin:0}
+@media print{
+  body{print-color-adjust:exact;-webkit-print-color-adjust:exact;font-size:15px;line-height:1.55;background:var(--paper)}
+  .screen,.route{display:none!important}.print{display:block}
+  main{max-width:none}
+  section,article,article:target,main:has(article:target) section{display:flex;flex-direction:column;min-height:907px;break-before:page;padding:0 24px 14px}
+  section{break-before:auto}
+  header,footer{min-height:49px;font-size:14px}
+  h1{font-size:34px;margin-bottom:11px}h2{font-size:26px}
+  .area{font-size:15px;min-height:77px}.area b{font-size:17px}
+  .area .print{font-size:13px;color:var(--muted)}
+  .intro{padding:20px 0}.intro p,.address,.small{font-size:14px}.small{margin-top:18px}
+  h3,.label{font-size:14px;margin:14px 0 4px}
+  .maps{margin:13px 0 5px}.maps a{padding:10px 5px;font-size:15px}
+  .plan{margin-top:7px;font-size:14px;padding:11px 13px}
+  blockquote{font-size:18px;padding:12px 14px;margin-top:15px}
+  .refs{gap:0 12px;margin:6px 0}.refs a{font-size:13px;padding:5px 0}
+  .rule{color:var(--muted);padding:10px 0 7px;border-bottom:1px dotted var(--muted);font-size:14px}
+  footer{margin-top:auto}
+}
+.pocket{margin:15px 0 -10px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:.875rem;line-height:1.5;color:var(--muted)}
+.pocket a{padding:10px 0;font-weight:650}
+#network[data-ready]{color:var(--green)}
+#network[data-ready]::before{display:inline-block;content:"";width:7px;height:7px;border-radius:50%;background:#348057;vertical-align:2px;margin-right:6px}
+article:focus{outline:none}
+#resume{display:block;padding:10px 0;font-size:.94rem}
+#resume[hidden]{display:none}
+</style></head>
+<body><main><section id="index" aria-label="동네 선택">
+  <header><b>골목노트</b> <span>SEOUL &nbsp; / &nbsp; 2027.01.01</span></header>
+  <div class="intro">
+  <h1>서울에서 직접 해볼<br>스물한 가지</h1>
+  <p>동네 하나를 골라 세 곳을 이어 가세요. <br>순서는 제안이에요. 현장 검증 전입니다.</p>
+  <div class="pocket screen">
+    <span id="network" role="status">오프라인 준비 중…</span>
+    <a href="./seoul.pdf" target="_blank" rel="noreferrer">PDF 열기 ↗</a>
+  </div>
+  <div class="screen"><a id="resume" hidden></a></div>
+  </div>
+  <nav aria-label="동네별 추천 순서">
+    <a class="area" href="#info">
+      <span class="num">01</span>
+      <span><b>청계천</b> <small>1월 첫 답사</small><br>혼자 뮤직비디오 찍고 밤에는 한지등 보기</span>
+      <span class="print">p.02</span><span class="screen" aria-hidden="true">→</span>
+    </a>
+    <a class="area" href="#kimchi">
+      <span class="num">02</span>
+      <span><b>인사동</b> <small>기념품</small><br>김치 속을 들여다보고 한글 도장 새기기</span>
+      <span class="print">p.05</span><span class="screen" aria-hidden="true">→</span>
+    </a>
+    <a class="area" href="#market">
+      <span class="num">03</span>
+      <span><b>망원</b> <small>혼자 먹기</small><br>시장 간식 한 봉지 들고 한강으로</span>
+      <span class="print">p.08</span><span class="screen" aria-hidden="true">→</span>
+    </a>
+    <a class="area" href="#glass">
+      <span class="num">04</span>
+      <span><b>성수</b> <small>뷰티·향</small><br>온실의 초록을 보고 나만의 향과 색 고르기</span>
+      <span class="print">p.11</span><span class="screen" aria-hidden="true">→</span>
+    </a>
+    <a class="area" href="#rail">
+      <span class="num">05</span>
+      <span><b>연남·홍대</b> <small>공연·데이트</small><br>숲길 따라 걷고 말 없이 즐기는 공연 보기</span>
+      <span class="print">p.14</span><span class="screen" aria-hidden="true">→</span>
+    </a>
+    <a class="area" href="#herb">
+      <span class="num">06</span>
+      <span><b>제기동</b> <small>시장·혼밥</small><br>약재를 찾아보고 옛 극장에서 커피 마시기</span>
+      <span class="print">p.17</span><span class="screen" aria-hidden="true">→</span>
+    </a>
+    <a class="area" href="#fabric">
+      <span class="num">07</span>
+      <span><b>안국·북촌</b> <small>공예·건축</small><br>보자기 무늬를 따라 한옥 공방까지</span>
+      <span class="print">p.20</span><span class="screen" aria-hidden="true">→</span>
+    </a></nav>
+    <aside class="screen"><b id="count" aria-live="polite">답사 0 / 21</b>
+    <button type="button" id="save">기록 내려받기</button></aside>
+    <p class="small">운영처·관광 안내와 공개 인스타 캡션 9건을 참고했어요. 휴일 운영과 예약은 출발 전에 확인하세요. 지도는 검색 결과이니 주소를 대조하세요.</p>
+    <p class="screen small">지도와 외부 링크는 인터넷이 필요해요. 메모는 이 브라우저에만 저장돼요. 기기를 옮기거나 비공개 창을 닫기 전에 내려받으세요.</p>
+    </section><article id="info" aria-labelledby="info-title" tabindex="-1">
+    <header><a href="#index">← 동네 목록</a><span>01 &nbsp; 청계천 &nbsp; / &nbsp; 1 of 3</span></header>
+    <nav class="route" aria-label="이 동네의 답사 순서"><a href="#info" aria-current="step">1. 관광안내</a><a href="#hikr" >2. 하이커</a><a href="#lantern" >3. 빛초롱</a></nav>
+    <div class="place">
+      <div class="label">일본어로 길 묻기</div>
+      <h2 id="info-title">서울관광플라자 관광정보센터</h2>
+      <p class="address">종로구 청계천로 85 삼일빌딩 1층</p>
+      <div class="maps"><a href="https://map.naver.com/p/search/%EC%84%9C%EC%9A%B8%EA%B4%80%EA%B4%91%ED%94%8C%EB%9D%BC%EC%9E%90" rel="noreferrer" target="_blank">네이버 지도 ↗</a><a href="https://www.google.com/maps/search/?api=1&amp;query=%EC%84%9C%EC%9A%B8%EA%B4%80%EA%B4%91%ED%94%8C%EB%9D%BC%EC%9E%90" rel="noreferrer" target="_blank">Google 지도 ↗</a></div>
+    </div>
+    <div class="plan"><b>출발 · 종각역 4번 출구</b><p>오후 4시 출발을 권해요. 하이커가 붐비면 촬영은 건너뛰고 저녁 6시부터 청계광장 입구를 확인하세요.</p></div>
+    <h3>여기서 해볼 일</h3>
+    <p>종각역 4번 출구에서 삼일빌딩을 찾으세요. 일본어로 청계천 입구를 물어보고 받은 답만으로 길을 찾아봐요.</p>
+    <h3>가기 전에</h3>
+    <p>매일 09:00–18:00. 설·추석 당일 휴무. 일본어·영어 안내가 있어요. 늦게 도착하면 바로 하이커로 가세요.</p>
+    <blockquote><span>이 문장을 보여 주세요</span>일본어로 안내받을 수 있을까요? 하이커까지 가는 길을 알려 주세요.</blockquote>
+    <div class="refs"><a href="https://english.visitseoul.net/attractions/Tourist-Information-Center/ENP037583" rel="noreferrer" target="_blank">서울관광 안내 ↗</a></div>
+    <div class="field">
+      <h3>현장 메모</h3><p>역에서 건물 입구까지 일본어·영어 표지가 어디서 끊기나요?</p>
+      <div class="print rule">도보 &nbsp; &nbsp; &nbsp; &nbsp; 분 &nbsp; / &nbsp; 대기 &nbsp; &nbsp; &nbsp; &nbsp; 분 &nbsp; / &nbsp; 지출 &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; 원</div>
+      <div class="screen">
+        <div class="times">
+        <label>도보(분)<input name="walk" type="number" inputmode="numeric" min="0" placeholder="미측정"></label>
+        <label>대기(분)<input name="wait" type="number" inputmode="numeric" min="0" placeholder="미측정"></label>
+        <label>지출(원)<input name="spent" type="number" inputmode="numeric" min="0" placeholder="미확인"></label></div>
+        <textarea name="memo" aria-label="답사 메모" rows="3" placeholder="출발점 · 방문일 · 외국인에게 추천할 이유나 걸림돌"></textarea>
+        <div class="mark"><label><input type="checkbox" name="done"> 방문 완료</label><span role="status"></span></div>
+      </div>
+    </div>
+    <footer>
+      <a href="#index">← 목록</a>
+      <span>02</span>
+      <a href="#hikr">하이커 그라운드 →</a>
+    </footer>
+  </article><article id="hikr" aria-labelledby="hikr-title" tabindex="-1">
+    <header><a href="#index">← 동네 목록</a><span>01 &nbsp; 청계천 &nbsp; / &nbsp; 2 of 3</span></header>
+    <nav class="route" aria-label="이 동네의 답사 순서"><a href="#info" >1. 관광안내</a><a href="#hikr" aria-current="step">2. 하이커</a><a href="#lantern" >3. 빛초롱</a></nav>
+    <div class="place">
+      <div class="label">2층 K팝 세트에서 촬영</div>
+      <h2 id="hikr-title">하이커 그라운드</h2>
+      <p class="address">중구 청계천로 40 한국관광공사 서울센터</p>
+      <div class="maps"><a href="https://map.naver.com/p/search/%ED%95%98%EC%9D%B4%EC%BB%A4%20%EA%B7%B8%EB%9D%BC%EC%9A%B4%EB%93%9C" rel="noreferrer" target="_blank">네이버 지도 ↗</a><a href="https://www.google.com/maps/search/?api=1&amp;query=%ED%95%98%EC%9D%B4%EC%BB%A4%20%EA%B7%B8%EB%9D%BC%EC%9A%B4%EB%93%9C" rel="noreferrer" target="_blank">Google 지도 ↗</a></div>
+    </div>
+
+    <h3>여기서 해볼 일</h3>
+    <p>휴대폰을 세로로 들고 세트 하나를 골라 같은 포즈로 배경을 바꿔 찍어 보세요. 혼자서도 영상을 남길 수 있는지가 관건이에요.</p>
+    <h3>가기 전에</h3>
+    <p>화–일 10:00–20:00. 월요일 체험층 휴관. 입장 무료, 일부 프로그램 별도. 공휴일 운영과 세트 접수는 02-729-9498에 확인하세요.</p>
+    <blockquote><span>이 문장을 보여 주세요</span>혼자 왔어요. 이 세트에서 제 휴대폰으로 찍을 수 있나요?</blockquote>
+    <div class="refs"><a href="https://english.visitkorea.or.kr/svc/sp/hikr" rel="noreferrer" target="_blank">한국관광공사 ↗</a> <a href="https://korean.visitseoul.net/area/HIKR-GROUND/KOPitng4e" rel="noreferrer" target="_blank">입장 안내 ↗</a> <a href="https://www.instagram.com/reel/DgwrRBMh5ow/" rel="noreferrer" target="_blank">인스타 · 촬영 ↗</a></div>
+    <div class="field">
+      <h3>현장 메모</h3><p>접수부터 촬영까지 한국 번호나 동행이 필요한 순간이 있나요?</p>
+      <div class="print rule">도보 &nbsp; &nbsp; &nbsp; &nbsp; 분 &nbsp; / &nbsp; 대기 &nbsp; &nbsp; &nbsp; &nbsp; 분 &nbsp; / &nbsp; 지출 &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; 원</div>
+      <div class="screen">
+        <div class="times">
+        <label>도보(분)<input name="walk" type="number" inputmode="numeric" min="0" placeholder="미측정"></label>
+        <label>대기(분)<input name="wait" type="number" inputmode="numeric" min="0" placeholder="미측정"></label>
+        <label>지출(원)<input name="spent" type="number" inputmode="numeric" min="0" placeholder="미확인"></label></div>
+        <textarea name="memo" aria-label="답사 메모" rows="3" placeholder="출발점 · 방문일 · 외국인에게 추천할 이유나 걸림돌"></textarea>
+        <div class="mark"><label><input type="checkbox" name="done"> 방문 완료</label><span role="status"></span></div>
+      </div>
+    </div>
+    <footer>
+      <a href="#info">← 이전</a>
+      <span>03</span>
+      <a href="#lantern">청계광장 →</a>
+    </footer>
+  </article><article id="lantern" aria-labelledby="lantern-title" tabindex="-1">
+    <header><a href="#index">← 동네 목록</a><span>01 &nbsp; 청계천 &nbsp; / &nbsp; 3 of 3</span></header>
+    <nav class="route" aria-label="이 동네의 답사 순서"><a href="#info" >1. 관광안내</a><a href="#hikr" >2. 하이커</a><a href="#lantern" aria-current="step">3. 빛초롱</a></nav>
+    <div class="place">
+      <div class="label">물 위에 비치는 한지등</div>
+      <h2 id="lantern-title">청계광장 · 서울빛초롱축제</h2>
+      <p class="address">청계천 청계광장 → 삼일교 일대</p>
+      <div class="maps"><a href="https://map.naver.com/p/search/%EC%B2%AD%EA%B3%84%EA%B4%91%EC%9E%A5" rel="noreferrer" target="_blank">네이버 지도 ↗</a><a href="https://www.google.com/maps/search/?api=1&amp;query=%EC%B2%AD%EA%B3%84%EA%B4%91%EC%9E%A5" rel="noreferrer" target="_blank">Google 지도 ↗</a></div>
+    </div>
+
+    <h3>여기서 해볼 일</h3>
+    <p>청계광장에서 진입 표지를 먼저 찾아요. 다리 위에서 본 등 하나를 물가에서도 찾아 두 장을 나란히 남겨 보세요.</p>
+    <h3>가기 전에</h3>
+    <p>2026.12.11–2027.1.31 매일 18:00–23:00 무료. 통제 시 현장 안내를 따르세요. 기간이 지나면 일반 청계천 산책만 가능해요.</p>
+    <blockquote><span>이 문장을 보여 주세요</span>지금 청계천으로 내려갈 수 있는 입구가 어디예요?</blockquote>
+    <div class="refs"><a href="https://festival.seoul.go.kr/festival/main/festivalView.do?festacode=983&amp;hl=ko-KR" rel="noreferrer" target="_blank">축제 일정 ↗</a> <a href="https://korean.visitseoul.net/attractions/%EC%B2%AD%EA%B3%84%EC%B2%9C/KOP000034" rel="noreferrer" target="_blank">청계천 안내 ↗</a></div>
+    <div class="field">
+      <h3>현장 메모</h3><p>어느 다리에서 내려가고 나와야 덜 헤매나요? 출구 이름을 적어요.</p>
+      <div class="print rule">도보 &nbsp; &nbsp; &nbsp; &nbsp; 분 &nbsp; / &nbsp; 대기 &nbsp; &nbsp; &nbsp; &nbsp; 분 &nbsp; / &nbsp; 지출 &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; 원</div>
+      <div class="screen">
+        <div class="times">
+        <label>도보(분)<input name="walk" type="number" inputmode="numeric" min="0" placeholder="미측정"></label>
+        <label>대기(분)<input name="wait" type="number" inputmode="numeric" min="0" placeholder="미측정"></label>
+        <label>지출(원)<input name="spent" type="number" inputmode="numeric" min="0" placeholder="미확인"></label></div>
+        <textarea name="memo" aria-label="답사 메모" rows="3" placeholder="출발점 · 방문일 · 외국인에게 추천할 이유나 걸림돌"></textarea>
+        <div class="mark"><label><input type="checkbox" name="done"> 방문 완료</label><span role="status"></span></div>
+      </div>
+    </div>
+    <footer>
+      <a href="#hikr">← 이전</a>
+      <span>04</span>
+      <a href="#index">동네 목록 →</a>
+    </footer>
+  </article><article id="kimchi" aria-labelledby="kimchi-title" tabindex="-1">
+    <header><a href="#index">← 동네 목록</a><span>02 &nbsp; 인사동 &nbsp; / &nbsp; 1 of 3</span></header>
+    <nav class="route" aria-label="이 동네의 답사 순서"><a href="#kimchi" aria-current="step">1. 김치간</a><a href="#seal" >2. 도장</a><a href="#ssam" >3. 쌈지길</a></nav>
+    <div class="place">
+      <div class="label">일본어로 듣는 김치 이야기</div>
+      <h2 id="kimchi-title">뮤지엄김치간</h2>
+      <p class="address">종로구 인사동길 35-4</p>
+      <div class="maps"><a href="https://map.naver.com/p/search/%EB%AE%A4%EC%A7%80%EC%97%84%EA%B9%80%EC%B9%98%EA%B0%84" rel="noreferrer" target="_blank">네이버 지도 ↗</a><a href="https://www.google.com/maps/search/?api=1&amp;query=%EB%AE%A4%EC%A7%80%EC%97%84%EA%B9%80%EC%B9%98%EA%B0%84" rel="noreferrer" target="_blank">Google 지도 ↗</a></div>
+    </div>
+    <div class="plan"><b>출발 · 인사동길</b><p>도장을 먼저 문의하세요. 자리가 없으면 쌈지길에서 바로 가져갈 작품을 골라요. 두 공방 중 한 곳이면 충분해요.</p></div>
+    <h3>여기서 해볼 일</h3>
+    <p>이어폰을 챙겨 일본어 QR 해설을 켜고 현미경으로 김치 유산균을 찾아보세요. 만드는 수업과 자유 관람은 별개예요.</p>
+    <h3>가기 전에</h3>
+    <p>화–일 10:00–18:00, 입장 17:30까지. 성인 5,000원. 월·1/1·설과 추석 연휴·12/25 휴관. 만들기는 일정과 예약을 먼저 확인하세요.</p>
+    <blockquote><span>이 문장을 보여 주세요</span>일본어 오디오 가이드는 어디에서 켜나요?</blockquote>
+    <div class="refs"><a href="https://kimchikan.com/visit/info" rel="noreferrer" target="_blank">관람 안내 ↗</a> <a href="https://english.visitseoul.net/attractions/Museum-Kimchikan/ENP019924" rel="noreferrer" target="_blank">전시 소개 ↗</a> <a href="https://www.instagram.com/reel/Db50V_WN4nY/" rel="noreferrer" target="_blank">인스타 · 전시 ↗</a> <a href="https://instagram.com/reel/DHPdFWQhGZM" rel="noreferrer" target="_blank">인스타 · 체험 ↗</a></div>
+    <div class="field">
+      <h3>현장 메모</h3><p>입장권만으로 해본 것과 추가 예약이 필요한 것을 나눠 적어요.</p>
+      <div class="print rule">도보 &nbsp; &nbsp; &nbsp; &nbsp; 분 &nbsp; / &nbsp; 대기 &nbsp; &nbsp; &nbsp; &nbsp; 분 &nbsp; / &nbsp; 지출 &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; 원</div>
+      <div class="screen">
+        <div class="times">
+        <label>도보(분)<input name="walk" type="number" inputmode="numeric" min="0" placeholder="미측정"></label>
+        <label>대기(분)<input name="wait" type="number" inputmode="numeric" min="0" placeholder="미측정"></label>
+        <label>지출(원)<input name="spent" type="number" inputmode="numeric" min="0" placeholder="미확인"></label></div>
+        <textarea name="memo" aria-label="답사 메모" rows="3" placeholder="출발점 · 방문일 · 외국인에게 추천할 이유나 걸림돌"></textarea>
+        <div class="mark"><label><input type="checkbox" name="done"> 방문 완료</label><span role="status"></span></div>
+      </div>
+    </div>
+    <footer>
+      <a href="#index">← 목록</a>
+      <span>05</span>
+      <a href="#seal">어라연 전각체험관 →</a>
+    </footer>
+  </article><article id="seal" aria-labelledby="seal-title" tabindex="-1">
+    <header><a href="#index">← 동네 목록</a><span>02 &nbsp; 인사동 &nbsp; / &nbsp; 2 of 3</span></header>
+    <nav class="route" aria-label="이 동네의 답사 순서"><a href="#kimchi" >1. 김치간</a><a href="#seal" aria-current="step">2. 도장</a><a href="#ssam" >3. 쌈지길</a></nav>
+    <div class="place">
+      <div class="label">내 이름을 한글 도장으로</div>
+      <h2 id="seal-title">어라연 전각체험관</h2>
+      <p class="address">종로구 인사동길 34 2층 202호</p>
+      <div class="maps"><a href="https://map.naver.com/p/search/%EC%96%B4%EB%9D%BC%EC%97%B0%20%EC%A0%84%EA%B0%81%EC%B2%B4%ED%97%98%EA%B4%80%20%EC%9D%B8%EC%82%AC%EB%8F%99" rel="noreferrer" target="_blank">네이버 지도 ↗</a><a href="https://www.google.com/maps/search/?api=1&amp;query=%EC%96%B4%EB%9D%BC%EC%97%B0%20%EC%A0%84%EA%B0%81%EC%B2%B4%ED%97%98%EA%B4%80%20%EC%9D%B8%EC%82%AC%EB%8F%99" rel="noreferrer" target="_blank">Google 지도 ↗</a></div>
+    </div>
+
+    <h3>여기서 해볼 일</h3>
+    <p>이름을 소리 나는 대로 한글로 써 가세요. 글자 배치를 정한 뒤 직접 새기고 책갈피에 처음 찍은 도장을 기념으로 남겨요.</p>
+    <h3>가기 전에</h3>
+    <p>10:00–18:00 안내. 방문일 휴무·1인 비용·시작 시각은 공방에 문의하세요. 영문 안내가 있어요. 인스타는 동네 체험 예시예요.</p>
+    <blockquote><span>이 문장을 보여 주세요</span>제 이름을 한글로 써 주실 수 있나요? 혼자서도 도장을 만들 수 있나요?</blockquote>
+    <div class="refs"><a href="https://korea-jeongak.com/index.html" rel="noreferrer" target="_blank">공방 안내 ↗</a> <a href="https://www.instagram.com/reel/DCJ6PiQS8rG/" rel="noreferrer" target="_blank">인스타 · 인사동 사례 ↗</a></div>
+    <div class="field">
+      <h3>현장 메모</h3><p>한글을 못 써도 안내만 보고 완성품을 받아 갈 수 있나요?</p>
+      <div class="print rule">도보 &nbsp; &nbsp; &nbsp; &nbsp; 분 &nbsp; / &nbsp; 대기 &nbsp; &nbsp; &nbsp; &nbsp; 분 &nbsp; / &nbsp; 지출 &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; 원</div>
+      <div class="screen">
+        <div class="times">
+        <label>도보(분)<input name="walk" type="number" inputmode="numeric" min="0" placeholder="미측정"></label>
+        <label>대기(분)<input name="wait" type="number" inputmode="numeric" min="0" placeholder="미측정"></label>
+        <label>지출(원)<input name="spent" type="number" inputmode="numeric" min="0" placeholder="미확인"></label></div>
+        <textarea name="memo" aria-label="답사 메모" rows="3" placeholder="출발점 · 방문일 · 외국인에게 추천할 이유나 걸림돌"></textarea>
+        <div class="mark"><label><input type="checkbox" name="done"> 방문 완료</label><span role="status"></span></div>
+      </div>
+    </div>
+    <footer>
+      <a href="#kimchi">← 이전</a>
+      <span>06</span>
+      <a href="#ssam">쌈지길 체험공방 →</a>
+    </footer>
+  </article><article id="ssam" aria-labelledby="ssam-title" tabindex="-1">
+    <header><a href="#index">← 동네 목록</a><span>02 &nbsp; 인사동 &nbsp; / &nbsp; 3 of 3</span></header>
+    <nav class="route" aria-label="이 동네의 답사 순서"><a href="#kimchi" >1. 김치간</a><a href="#seal" >2. 도장</a><a href="#ssam" aria-current="step">3. 쌈지길</a></nav>
+    <div class="place">
+      <div class="label">비누 또는 그릇 꾸미기</div>
+      <h2 id="ssam-title">쌈지길 체험공방</h2>
+      <p class="address">종로구 인사동길 44 지하 1층</p>
+      <div class="maps"><a href="https://map.naver.com/p/search/%EC%9D%B8%EC%82%AC%EB%8F%99%20%EC%8C%88%EC%A7%80%EA%B8%B8" rel="noreferrer" target="_blank">네이버 지도 ↗</a><a href="https://www.google.com/maps/search/?api=1&amp;query=%EC%9D%B8%EC%82%AC%EB%8F%99%20%EC%8C%88%EC%A7%80%EA%B8%B8" rel="noreferrer" target="_blank">Google 지도 ↗</a></div>
+    </div>
+
+    <h3>여기서 해볼 일</h3>
+    <p>지하에서 완성품부터 보고 고르세요. 비누 만들기와 도자기 그림 그리기 중 귀국 전에 가져갈 수 있는 쪽을 골라요.</p>
+    <h3>가기 전에</h3>
+    <p>시설 안내 10:30–20:30. 설·추석 당일 휴무. 공방별 접수 마감·비용과 가마에 구운 뒤 수령하는지 먼저 확인하세요.</p>
+    <blockquote><span>이 문장을 보여 주세요</span>오늘 만들어서 바로 가져갈 수 있는 건 어떤 거예요?</blockquote>
+    <div class="refs"><a href="https://korean.visitseoul.net/attractions/%EC%8C%88%EC%A7%80%EA%B8%B8-%EC%B2%B4%ED%97%98%EA%B3%B5%EB%B0%A9/KOP006364" rel="noreferrer" target="_blank">서울관광 안내 ↗</a></div>
+    <div class="field">
+      <h3>현장 메모</h3><p>샘플 옆에 총액과 수령 날짜가 외국어로 적혀 있나요?</p>
+      <div class="print rule">도보 &nbsp; &nbsp; &nbsp; &nbsp; 분 &nbsp; / &nbsp; 대기 &nbsp; &nbsp; &nbsp; &nbsp; 분 &nbsp; / &nbsp; 지출 &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; 원</div>
+      <div class="screen">
+        <div class="times">
+        <label>도보(분)<input name="walk" type="number" inputmode="numeric" min="0" placeholder="미측정"></label>
+        <label>대기(분)<input name="wait" type="number" inputmode="numeric" min="0" placeholder="미측정"></label>
+        <label>지출(원)<input name="spent" type="number" inputmode="numeric" min="0" placeholder="미확인"></label></div>
+        <textarea name="memo" aria-label="답사 메모" rows="3" placeholder="출발점 · 방문일 · 외국인에게 추천할 이유나 걸림돌"></textarea>
+        <div class="mark"><label><input type="checkbox" name="done"> 방문 완료</label><span role="status"></span></div>
+      </div>
+    </div>
+    <footer>
+      <a href="#seal">← 이전</a>
+      <span>07</span>
+      <a href="#index">동네 목록 →</a>
+    </footer>
+  </article><article id="market" aria-labelledby="market-title" tabindex="-1">
+    <header><a href="#index">← 동네 목록</a><span>03 &nbsp; 망원 &nbsp; / &nbsp; 1 of 3</span></header>
+    <nav class="route" aria-label="이 동네의 답사 순서"><a href="#market" aria-current="step">1. 시장</a><a href="#ship" >2. 서울함</a><a href="#river" >3. 한강</a></nav>
+    <div class="place">
+      <div class="label">한 끼 대신 한 봉지</div>
+      <h2 id="market-title">망원시장</h2>
+      <p class="address">마포구 포은로6길 27</p>
+      <div class="maps"><a href="https://map.naver.com/p/search/%EB%A7%9D%EC%9B%90%EC%8B%9C%EC%9E%A5" rel="noreferrer" target="_blank">네이버 지도 ↗</a><a href="https://www.google.com/maps/search/?api=1&amp;query=%EB%A7%9D%EC%9B%90%EC%8B%9C%EC%9E%A5" rel="noreferrer" target="_blank">Google 지도 ↗</a></div>
+    </div>
+    <div class="plan"><b>출발 · 망원역 2번 출구</b><p>배를 보고 싶다면 서울함 입장부터 확인하세요. 강바람이 세면 시장에서 따뜻할 때 먹고 강변은 생략해요.</p></div>
+    <h3>여기서 해볼 일</h3>
+    <p>분홍색 간판의 큐스닭강정에서 작은 컵을 찾아보거나 코로케를 하나 골라 보세요. 일본 여행자가 소개한 한강 포장 코스를 따라가 봐요.</p>
+    <h3>가기 전에</h3>
+    <p>시장 안내 10:00–21:00. 가게마다 영업일과 가격이 달라요. 줄이 길면 두 번째 간식으로 바꿔요.</p>
+    <blockquote><span>이 문장을 보여 주세요</span>맵지 않은 걸로 제일 작은 사이즈 하나 포장해 주세요.</blockquote>
+    <div class="refs"><a href="https://korean.visitseoul.net/shopping/%EB%A7%9D%EC%9B%90%EC%8B%9C%EC%9E%A5_/37950" rel="noreferrer" target="_blank">시장 안내 ↗</a> <a href="https://instagram.com/reel/DME7cUvSDED" rel="noreferrer" target="_blank">인스타 · 포장 ↗</a></div>
+    <div class="field">
+      <h3>현장 메모</h3><p>혼자 먹을 양을 주문할 수 있나요? 실제 가격과 카드 결제 여부를 적어요.</p>
+      <div class="print rule">도보 &nbsp; &nbsp; &nbsp; &nbsp; 분 &nbsp; / &nbsp; 대기 &nbsp; &nbsp; &nbsp; &nbsp; 분 &nbsp; / &nbsp; 지출 &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; 원</div>
+      <div class="screen">
+        <div class="times">
+        <label>도보(분)<input name="walk" type="number" inputmode="numeric" min="0" placeholder="미측정"></label>
+        <label>대기(분)<input name="wait" type="number" inputmode="numeric" min="0" placeholder="미측정"></label>
+        <label>지출(원)<input name="spent" type="number" inputmode="numeric" min="0" placeholder="미확인"></label></div>
+        <textarea name="memo" aria-label="답사 메모" rows="3" placeholder="출발점 · 방문일 · 외국인에게 추천할 이유나 걸림돌"></textarea>
+        <div class="mark"><label><input type="checkbox" name="done"> 방문 완료</label><span role="status"></span></div>
+      </div>
+    </div>
+    <footer>
+      <a href="#index">← 목록</a>
+      <span>08</span>
+      <a href="#ship">서울함공원 →</a>
+    </footer>
+  </article><article id="ship" aria-labelledby="ship-title" tabindex="-1">
+    <header><a href="#index">← 동네 목록</a><span>03 &nbsp; 망원 &nbsp; / &nbsp; 2 of 3</span></header>
+    <nav class="route" aria-label="이 동네의 답사 순서"><a href="#market" >1. 시장</a><a href="#ship" aria-current="step">2. 서울함</a><a href="#river" >3. 한강</a></nav>
+    <div class="place">
+      <div class="label">군함 안에서 하루 상상하기</div>
+      <h2 id="ship-title">서울함공원</h2>
+      <p class="address">마포구 마포나루길 407</p>
+      <div class="maps"><a href="https://map.naver.com/p/search/%EC%84%9C%EC%9A%B8%ED%95%A8%EA%B3%B5%EC%9B%90" rel="noreferrer" target="_blank">네이버 지도 ↗</a><a href="https://www.google.com/maps/search/?api=1&amp;query=%EC%84%9C%EC%9A%B8%ED%95%A8%EA%B3%B5%EC%9B%90" rel="noreferrer" target="_blank">Google 지도 ↗</a></div>
+    </div>
+
+    <h3>여기서 해볼 일</h3>
+    <p>퇴역한 함정에 올라 생활 공간과 바깥 갑판이 어떻게 다른지 보세요. 말로 설명을 듣지 않아도 동선을 따라갈 수 있는지 살펴요.</p>
+    <h3>가기 전에</h3>
+    <p>11–2월 10:00–18:00. 3–10월 평일 19시, 주말 20시 종료. 월·1/1·설과 추석 당일 휴관. 성인 3,000원.</p>
+    <blockquote><span>이 문장을 보여 주세요</span>오늘 배 안에 들어갈 수 있나요? 마지막 입장은 몇 시예요?</blockquote>
+    <div class="refs"><a href="https://hangang.seoul.go.kr/www/contents/803.do?mid=527" rel="noreferrer" target="_blank">한강본부 ↗</a></div>
+    <div class="field">
+      <h3>현장 메모</h3><p>계단이나 좁은 통로를 피할 수 있나요? 돌아 나올 표지가 보이나요?</p>
+      <div class="print rule">도보 &nbsp; &nbsp; &nbsp; &nbsp; 분 &nbsp; / &nbsp; 대기 &nbsp; &nbsp; &nbsp; &nbsp; 분 &nbsp; / &nbsp; 지출 &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; 원</div>
+      <div class="screen">
+        <div class="times">
+        <label>도보(분)<input name="walk" type="number" inputmode="numeric" min="0" placeholder="미측정"></label>
+        <label>대기(분)<input name="wait" type="number" inputmode="numeric" min="0" placeholder="미측정"></label>
+        <label>지출(원)<input name="spent" type="number" inputmode="numeric" min="0" placeholder="미확인"></label></div>
+        <textarea name="memo" aria-label="답사 메모" rows="3" placeholder="출발점 · 방문일 · 외국인에게 추천할 이유나 걸림돌"></textarea>
+        <div class="mark"><label><input type="checkbox" name="done"> 방문 완료</label><span role="status"></span></div>
+      </div>
+    </div>
+    <footer>
+      <a href="#market">← 이전</a>
+      <span>09</span>
+      <a href="#river">망원한강공원 →</a>
+    </footer>
+  </article><article id="river" aria-labelledby="river-title" tabindex="-1">
+    <header><a href="#index">← 동네 목록</a><span>03 &nbsp; 망원 &nbsp; / &nbsp; 3 of 3</span></header>
+    <nav class="route" aria-label="이 동네의 답사 순서"><a href="#market" >1. 시장</a><a href="#ship" >2. 서울함</a><a href="#river" aria-current="step">3. 한강</a></nav>
+    <div class="place">
+      <div class="label">강변에서 간식 펼치기</div>
+      <h2 id="river-title">망원한강공원</h2>
+      <p class="address">마포구 마포나루길 467 안내센터 기준</p>
+      <div class="maps"><a href="https://map.naver.com/p/search/%EB%A7%9D%EC%9B%90%ED%95%9C%EA%B0%95%EA%B3%B5%EC%9B%90%20%EC%95%88%EB%82%B4%EC%84%BC%ED%84%B0" rel="noreferrer" target="_blank">네이버 지도 ↗</a><a href="https://www.google.com/maps/search/?api=1&amp;query=%EB%A7%9D%EC%9B%90%ED%95%9C%EA%B0%95%EA%B3%B5%EC%9B%90%20%EC%95%88%EB%82%B4%EC%84%BC%ED%84%B0" rel="noreferrer" target="_blank">Google 지도 ↗</a></div>
+    </div>
+
+    <h3>여기서 해볼 일</h3>
+    <p>안내센터를 지도 기준점으로 삼아 강이 보이는 자리를 찾으세요. 시장에서 산 간식을 열고 한 장 찍은 뒤 포장은 챙겨 나와요.</p>
+    <h3>가기 전에</h3>
+    <p>야외 공원 무료. 안내센터 운영과는 별개예요. 바람이 세거나 출입 통제가 있으면 강변을 생략하세요.</p>
+    <blockquote><span>이 문장을 보여 주세요</span>망원역으로 돌아가는 버스 정류장이 어디예요?</blockquote>
+    <div class="refs"><a href="https://korean.visitseoul.net/attractions/%EB%A7%9D%EC%9B%90-%ED%95%9C%EA%B0%95%EA%B3%B5%EC%9B%90/KOP002841" rel="noreferrer" target="_blank">공원 안내 ↗</a> <a href="https://instagram.com/reel/DME7cUvSDED" rel="noreferrer" target="_blank">인스타 · 포장 ↗</a></div>
+    <div class="field">
+      <h3>현장 메모</h3><p>강변에서 역으로 돌아갈 때 보이는 정류장 이름과 위치를 적어요.</p>
+      <div class="print rule">도보 &nbsp; &nbsp; &nbsp; &nbsp; 분 &nbsp; / &nbsp; 대기 &nbsp; &nbsp; &nbsp; &nbsp; 분 &nbsp; / &nbsp; 지출 &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; 원</div>
+      <div class="screen">
+        <div class="times">
+        <label>도보(분)<input name="walk" type="number" inputmode="numeric" min="0" placeholder="미측정"></label>
+        <label>대기(분)<input name="wait" type="number" inputmode="numeric" min="0" placeholder="미측정"></label>
+        <label>지출(원)<input name="spent" type="number" inputmode="numeric" min="0" placeholder="미확인"></label></div>
+        <textarea name="memo" aria-label="답사 메모" rows="3" placeholder="출발점 · 방문일 · 외국인에게 추천할 이유나 걸림돌"></textarea>
+        <div class="mark"><label><input type="checkbox" name="done"> 방문 완료</label><span role="status"></span></div>
+      </div>
+    </div>
+    <footer>
+      <a href="#ship">← 이전</a>
+      <span>10</span>
+      <a href="#index">동네 목록 →</a>
+    </footer>
+  </article><article id="glass" aria-labelledby="glass-title" tabindex="-1">
+    <header><a href="#index">← 동네 목록</a><span>04 &nbsp; 성수 &nbsp; / &nbsp; 1 of 3</span></header>
+    <nav class="route" aria-label="이 동네의 답사 순서"><a href="#glass" aria-current="step">1. 온실</a><a href="#classe" >2. 조향</a><a href="#amore" >3. 아모레</a></nav>
+    <div class="place">
+      <div class="label">겨울에 초록 찾기</div>
+      <h2 id="glass-title">서울숲 곤충식물원</h2>
+      <p class="address">성동구 뚝섬로 273 서울숲</p>
+      <div class="maps"><a href="https://map.naver.com/p/search/%EC%84%9C%EC%9A%B8%EC%88%B2%20%EA%B3%A4%EC%B6%A9%EC%8B%9D%EB%AC%BC%EC%9B%90" rel="noreferrer" target="_blank">네이버 지도 ↗</a><a href="https://www.google.com/maps/search/?api=1&amp;query=%EC%84%9C%EC%9A%B8%EC%88%B2%20%EA%B3%A4%EC%B6%A9%EC%8B%9D%EB%AC%BC%EC%9B%90" rel="noreferrer" target="_blank">Google 지도 ↗</a></div>
+    </div>
+    <div class="plan"><b>출발 · 서울숲 곤충식물원</b><p>겨울엔 온실부터 들러요. 예약한 조향 수업이 있다면 그 시간을 기준으로, 향수 시향은 수업이 끝난 뒤에 해요.</p></div>
+    <h3>여기서 해볼 일</h3>
+    <p>공원 입구에서 온실까지 외국어 표지만 따라가 보세요. 겨울 숲과 온실 안을 같은 구도로 찍으면 계절이 바뀌는 한 쌍이 돼요.</p>
+    <h3>가기 전에</h3>
+    <p>11–2월 10:00–16:00, 입장 15:30까지. 그 외 10:00–17:00, 입장 16:30까지. 월요일 휴관. 나비정원과 달라요.</p>
+    <blockquote><span>이 문장을 보여 주세요</span>곤충식물원으로 가려면 어느 길로 가야 하나요?</blockquote>
+    <div class="refs"><a href="https://parks.seoul.go.kr/park/detailView.do?key=2604070019&amp;pIdx=5&amp;tabTarget=2" rel="noreferrer" target="_blank">서울시 공원 ↗</a></div>
+    <div class="field">
+      <h3>현장 메모</h3><p>지도 핀과 실제 들어가는 문이 일치하나요? 가장 가까운 표지판을 찍어요.</p>
+      <div class="print rule">도보 &nbsp; &nbsp; &nbsp; &nbsp; 분 &nbsp; / &nbsp; 대기 &nbsp; &nbsp; &nbsp; &nbsp; 분 &nbsp; / &nbsp; 지출 &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; 원</div>
+      <div class="screen">
+        <div class="times">
+        <label>도보(분)<input name="walk" type="number" inputmode="numeric" min="0" placeholder="미측정"></label>
+        <label>대기(분)<input name="wait" type="number" inputmode="numeric" min="0" placeholder="미측정"></label>
+        <label>지출(원)<input name="spent" type="number" inputmode="numeric" min="0" placeholder="미확인"></label></div>
+        <textarea name="memo" aria-label="답사 메모" rows="3" placeholder="출발점 · 방문일 · 외국인에게 추천할 이유나 걸림돌"></textarea>
+        <div class="mark"><label><input type="checkbox" name="done"> 방문 완료</label><span role="status"></span></div>
+      </div>
+    </div>
+    <footer>
+      <a href="#index">← 목록</a>
+      <span>11</span>
+      <a href="#classe">클라쎄 향수공방 성수 →</a>
+    </footer>
+  </article><article id="classe" aria-labelledby="classe-title" tabindex="-1">
+    <header><a href="#index">← 동네 목록</a><span>04 &nbsp; 성수 &nbsp; / &nbsp; 2 of 3</span></header>
+    <nav class="route" aria-label="이 동네의 답사 순서"><a href="#glass" >1. 온실</a><a href="#classe" aria-current="step">2. 조향</a><a href="#amore" >3. 아모레</a></nav>
+    <div class="place">
+      <div class="label">숲에서 떠오른 향 만들기</div>
+      <h2 id="classe-title">클라쎄 향수공방 성수</h2>
+      <p class="address">성동구 연무장5가길 7 현대테라스타워 1층 130호</p>
+      <div class="maps"><a href="https://map.naver.com/p/search/%ED%81%B4%EB%9D%BC%EC%8E%84%20%ED%96%A5%EC%88%98%EA%B3%B5%EB%B0%A9%20%EC%84%B1%EC%88%98" rel="noreferrer" target="_blank">네이버 지도 ↗</a><a href="https://www.google.com/maps/search/?api=1&amp;query=%ED%81%B4%EB%9D%BC%EC%8E%84%20%ED%96%A5%EC%88%98%EA%B3%B5%EB%B0%A9%20%EC%84%B1%EC%88%98" rel="noreferrer" target="_blank">Google 지도 ↗</a></div>
+    </div>
+
+    <h3>여기서 해볼 일</h3>
+    <p>잎이나 나무처럼 떠오르는 냄새를 휴대폰 사진으로 보여 주세요. 두 향을 비교한 뒤 향수와 디퓨저 중 쓰고 싶은 것으로 골라요.</p>
+    <h3>가기 전에</h3>
+    <p>관광 안내 기준 13:00–20:00. 0507-1322-6879로 1인 수업·가격·언어·예약 수단 확인 필요. 어려우면 아모레성수로 이동해요.</p>
+    <blockquote><span>이 문장을 보여 주세요</span>한국어를 잘 못해요. 향을 맡아 보고 고를 수 있나요?</blockquote>
+    <div class="refs"><a href="https://korean.visitseoul.net/accessible-seoul/SeongsuCourse/KONysm1n0" rel="noreferrer" target="_blank">공방 소개 ↗</a></div>
+    <div class="field">
+      <h3>현장 메모</h3><p>한국 전화번호 없이 예약하고 수업을 따라갈 수 있나요?</p>
+      <div class="print rule">도보 &nbsp; &nbsp; &nbsp; &nbsp; 분 &nbsp; / &nbsp; 대기 &nbsp; &nbsp; &nbsp; &nbsp; 분 &nbsp; / &nbsp; 지출 &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; 원</div>
+      <div class="screen">
+        <div class="times">
+        <label>도보(분)<input name="walk" type="number" inputmode="numeric" min="0" placeholder="미측정"></label>
+        <label>대기(분)<input name="wait" type="number" inputmode="numeric" min="0" placeholder="미측정"></label>
+        <label>지출(원)<input name="spent" type="number" inputmode="numeric" min="0" placeholder="미확인"></label></div>
+        <textarea name="memo" aria-label="답사 메모" rows="3" placeholder="출발점 · 방문일 · 외국인에게 추천할 이유나 걸림돌"></textarea>
+        <div class="mark"><label><input type="checkbox" name="done"> 방문 완료</label><span role="status"></span></div>
+      </div>
+    </div>
+    <footer>
+      <a href="#glass">← 이전</a>
+      <span>12</span>
+      <a href="#amore">아모레성수 →</a>
+    </footer>
+  </article><article id="amore" aria-labelledby="amore-title" tabindex="-1">
+    <header><a href="#index">← 동네 목록</a><span>04 &nbsp; 성수 &nbsp; / &nbsp; 3 of 3</span></header>
+    <nav class="route" aria-label="이 동네의 답사 순서"><a href="#glass" >1. 온실</a><a href="#classe" >2. 조향</a><a href="#amore" aria-current="step">3. 아모레</a></nav>
+    <div class="place">
+      <div class="label">서울에서 어울리는 색 찾기</div>
+      <h2 id="amore-title">아모레성수</h2>
+      <p class="address">성동구 아차산로11길 7</p>
+      <div class="maps"><a href="https://map.naver.com/p/search/%EC%95%84%EB%AA%A8%EB%A0%88%EC%84%B1%EC%88%98" rel="noreferrer" target="_blank">네이버 지도 ↗</a><a href="https://www.google.com/maps/search/?api=1&amp;query=%EC%95%84%EB%AA%A8%EB%A0%88%EC%84%B1%EC%88%98" rel="noreferrer" target="_blank">Google 지도 ↗</a></div>
+    </div>
+
+    <h3>여기서 해볼 일</h3>
+    <p>뷰티 라이브러리에서 평소 쓰는 색과 한 번도 안 써 본 색을 손등에 나란히 발라 보세요. 조명을 바꿔 비교하고 색 번호를 찍어요.</p>
+    <h3>가기 전에</h3>
+    <p>화–일 10:30–20:30. 월·설·추석 휴무. 일본어 게시물의 맞춤 립은 과거 체험이에요. 현재 운영과 별도 예약 여부를 확인하세요.</p>
+    <blockquote><span>이 문장을 보여 주세요</span>예약 없이 테스트해 볼 수 있는 제품이 어디에 있나요?</blockquote>
+    <div class="refs"><a href="https://www.amoremall.com/kr/ko/store/display?storeCode=001" rel="noreferrer" target="_blank">운영 안내 ↗</a> <a href="https://global.amoremall.com/pages/about-amoreseongsu" rel="noreferrer" target="_blank">공간 소개 ↗</a> <a href="https://www.instagram.com/reel/DBY9an1Pntc/" rel="noreferrer" target="_blank">인스타 · 맞춤 립 ↗</a></div>
+    <div class="field">
+      <h3>현장 메모</h3><p>회원 가입이나 구매 없이 어디까지 해볼 수 있나요?</p>
+      <div class="print rule">도보 &nbsp; &nbsp; &nbsp; &nbsp; 분 &nbsp; / &nbsp; 대기 &nbsp; &nbsp; &nbsp; &nbsp; 분 &nbsp; / &nbsp; 지출 &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; 원</div>
+      <div class="screen">
+        <div class="times">
+        <label>도보(분)<input name="walk" type="number" inputmode="numeric" min="0" placeholder="미측정"></label>
+        <label>대기(분)<input name="wait" type="number" inputmode="numeric" min="0" placeholder="미측정"></label>
+        <label>지출(원)<input name="spent" type="number" inputmode="numeric" min="0" placeholder="미확인"></label></div>
+        <textarea name="memo" aria-label="답사 메모" rows="3" placeholder="출발점 · 방문일 · 외국인에게 추천할 이유나 걸림돌"></textarea>
+        <div class="mark"><label><input type="checkbox" name="done"> 방문 완료</label><span role="status"></span></div>
+      </div>
+    </div>
+    <footer>
+      <a href="#classe">← 이전</a>
+      <span>13</span>
+      <a href="#index">동네 목록 →</a>
+    </footer>
+  </article><article id="rail" aria-labelledby="rail-title" tabindex="-1">
+    <header><a href="#index">← 동네 목록</a><span>05 &nbsp; 연남·홍대 &nbsp; / &nbsp; 1 of 3</span></header>
+    <nav class="route" aria-label="이 동네의 답사 순서"><a href="#rail" aria-current="step">1. 숲길</a><a href="#dotnote" >2. 닷노트</a><a href="#nanta" >3. 난타</a></nav>
+    <div class="place">
+      <div class="label">옛 철길 따라 걷기</div>
+      <h2 id="rail-title">경의선숲길 연남동 구간</h2>
+      <p class="address">마포구 연남동 · 홍대입구역 3번 출구</p>
+      <div class="maps"><a href="https://map.naver.com/p/search/%ED%99%8D%EB%8C%80%EC%9E%85%EA%B5%AC%EC%97%AD%203%EB%B2%88%EC%B6%9C%EA%B5%AC" rel="noreferrer" target="_blank">네이버 지도 ↗</a><a href="https://www.google.com/maps/search/?api=1&amp;query=%ED%99%8D%EB%8C%80%EC%9E%85%EA%B5%AC%EC%97%AD%203%EB%B2%88%EC%B6%9C%EA%B5%AC" rel="noreferrer" target="_blank">Google 지도 ↗</a></div>
+    </div>
+    <div class="plan"><b>출발 · 홍대입구역 3번 출구</b><p>공연부터 예매하고 공방 종료 시각을 물어보세요. 시간이 빠듯하면 향수와 공연 중 하나만 골라요.</p></div>
+    <h3>여기서 해볼 일</h3>
+    <p>역에서 나오면 길쭉한 공원 축을 따라 걸어 보세요. 골목으로 한 번 빠졌다가 지도를 끄고 숲길을 다시 찾아봐요.</p>
+    <h3>가기 전에</h3>
+    <p>야외 산책. 약속이 있는 날은 돌아설 지점을 미리 정해요. 지도에서는 긴 공원 전체 대신 3번 출구를 검색하세요.</p>
+    <blockquote><span>이 문장을 보여 주세요</span>여기서 홍대입구역 3번 출구로 돌아가는 길이 맞나요?</blockquote>
+    <div class="refs"><a href="https://korean.visitseoul.net/nature/%EA%B2%BD%EC%9D%98%EC%84%A0-%EC%88%B2%EA%B8%B8_/37160" rel="noreferrer" target="_blank">서울관광 안내 ↗</a></div>
+    <div class="field">
+      <h3>현장 메모</h3><p>길을 잘못 들기 쉬운 갈림길에 어떤 간판이 보이나요?</p>
+      <div class="print rule">도보 &nbsp; &nbsp; &nbsp; &nbsp; 분 &nbsp; / &nbsp; 대기 &nbsp; &nbsp; &nbsp; &nbsp; 분 &nbsp; / &nbsp; 지출 &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; 원</div>
+      <div class="screen">
+        <div class="times">
+        <label>도보(분)<input name="walk" type="number" inputmode="numeric" min="0" placeholder="미측정"></label>
+        <label>대기(분)<input name="wait" type="number" inputmode="numeric" min="0" placeholder="미측정"></label>
+        <label>지출(원)<input name="spent" type="number" inputmode="numeric" min="0" placeholder="미확인"></label></div>
+        <textarea name="memo" aria-label="답사 메모" rows="3" placeholder="출발점 · 방문일 · 외국인에게 추천할 이유나 걸림돌"></textarea>
+        <div class="mark"><label><input type="checkbox" name="done"> 방문 완료</label><span role="status"></span></div>
+      </div>
+    </div>
+    <footer>
+      <a href="#index">← 목록</a>
+      <span>14</span>
+      <a href="#dotnote">닷노트 홍대점 →</a>
+    </footer>
+  </article><article id="dotnote" aria-labelledby="dotnote-title" tabindex="-1">
+    <header><a href="#index">← 동네 목록</a><span>05 &nbsp; 연남·홍대 &nbsp; / &nbsp; 2 of 3</span></header>
+    <nav class="route" aria-label="이 동네의 답사 순서"><a href="#rail" >1. 숲길</a><a href="#dotnote" aria-current="step">2. 닷노트</a><a href="#nanta" >3. 난타</a></nav>
+    <div class="place">
+      <div class="label">일본어 영상 따라 조향하기</div>
+      <h2 id="dotnote-title">닷노트 홍대점</h2>
+      <p class="address">마포구 신촌로4길 14 2층</p>
+      <div class="maps"><a href="https://map.naver.com/p/search/%EB%8B%B7%EB%85%B8%ED%8A%B8%20%ED%99%8D%EB%8C%80%EC%A0%90" rel="noreferrer" target="_blank">네이버 지도 ↗</a><a href="https://www.google.com/maps/search/?api=1&amp;query=%EB%8B%B7%EB%85%B8%ED%8A%B8%20%ED%99%8D%EB%8C%80%EC%A0%90" rel="noreferrer" target="_blank">Google 지도 ↗</a></div>
+    </div>
+
+    <h3>여기서 해볼 일</h3>
+    <p>단계별 영상을 일본어로 켜고 향을 직접 조합해 보세요. 선호하는 향 두 가지가 섞이기 전과 후를 비교해 봐요.</p>
+    <h3>가기 전에</h3>
+    <p>일본어·영어 영상은 외부 판매처 설명 기준. 홍대점의 실제 언어·비용·예약 가능일은 매장에 확인하세요. 인스타에 협업 표시가 있어요.</p>
+    <blockquote><span>이 문장을 보여 주세요</span>일본어 영상을 보면서 혼자 만들고 싶어요. 예약이 필요한가요?</blockquote>
+    <div class="refs"><a href="https://dotnote.co.kr/" rel="noreferrer" target="_blank">공방 홈페이지 ↗</a> <a href="https://creatrip.com/en/spot/14809" rel="noreferrer" target="_blank">판매처 언어 안내 ↗</a> <a href="https://instagram.com/reel/DZ7K6JhRZoF" rel="noreferrer" target="_blank">인스타 · 협업 ↗</a></div>
+    <div class="field">
+      <h3>현장 메모</h3><p>한국어 설명 없이 마지막 단계까지 가능한가요? 멈춘 화면을 기록해요.</p>
+      <div class="print rule">도보 &nbsp; &nbsp; &nbsp; &nbsp; 분 &nbsp; / &nbsp; 대기 &nbsp; &nbsp; &nbsp; &nbsp; 분 &nbsp; / &nbsp; 지출 &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; 원</div>
+      <div class="screen">
+        <div class="times">
+        <label>도보(분)<input name="walk" type="number" inputmode="numeric" min="0" placeholder="미측정"></label>
+        <label>대기(분)<input name="wait" type="number" inputmode="numeric" min="0" placeholder="미측정"></label>
+        <label>지출(원)<input name="spent" type="number" inputmode="numeric" min="0" placeholder="미확인"></label></div>
+        <textarea name="memo" aria-label="답사 메모" rows="3" placeholder="출발점 · 방문일 · 외국인에게 추천할 이유나 걸림돌"></textarea>
+        <div class="mark"><label><input type="checkbox" name="done"> 방문 완료</label><span role="status"></span></div>
+      </div>
+    </div>
+    <footer>
+      <a href="#rail">← 이전</a>
+      <span>15</span>
+      <a href="#nanta">홍대 난타극장 →</a>
+    </footer>
+  </article><article id="nanta" aria-labelledby="nanta-title" tabindex="-1">
+    <header><a href="#index">← 동네 목록</a><span>05 &nbsp; 연남·홍대 &nbsp; / &nbsp; 3 of 3</span></header>
+    <nav class="route" aria-label="이 동네의 답사 순서"><a href="#rail" >1. 숲길</a><a href="#dotnote" >2. 닷노트</a><a href="#nanta" aria-current="step">3. 난타</a></nav>
+    <div class="place">
+      <div class="label">말보다 리듬으로 보는 공연</div>
+      <h2 id="nanta-title">홍대 난타극장</h2>
+      <p class="address">마포구 양화로16길 29 지하 2층</p>
+      <div class="maps"><a href="https://map.naver.com/p/search/%ED%99%8D%EB%8C%80%EB%82%9C%ED%83%80%EA%B7%B9%EC%9E%A5" rel="noreferrer" target="_blank">네이버 지도 ↗</a><a href="https://www.google.com/maps/search/?api=1&amp;query=%ED%99%8D%EB%8C%80%EB%82%9C%ED%83%80%EA%B7%B9%EC%9E%A5" rel="noreferrer" target="_blank">Google 지도 ↗</a></div>
+    </div>
+
+    <h3>여기서 해볼 일</h3>
+    <p>주방 도구와 몸짓으로 이야기가 어떻게 전달되는지 지켜보세요. 끝나고 가장 기억에 남은 장면을 동행과 비교해 봐요.</p>
+    <h3>가기 전에</h3>
+    <p>공식 일반가 A 5만·S 6만·VIP 7만 원. 날짜별 공연과 잔여석 확인. 온라인 판매는 시작 2시간 전 마감. 홍대점인지 꼭 보세요.</p>
+    <blockquote><span>이 문장을 보여 주세요</span>홍대 공연을 예매했어요. 이 화면으로 표를 받을 수 있나요?</blockquote>
+    <div class="refs"><a href="https://nanta.co.kr/kr/show/detail.php?id=2" rel="noreferrer" target="_blank">공식 예매 일정 ↗</a></div>
+    <div class="field">
+      <h3>현장 메모</h3><p>해외 방문자가 예매한 화면만으로 매표소를 찾고 발권할 수 있나요?</p>
+      <div class="print rule">도보 &nbsp; &nbsp; &nbsp; &nbsp; 분 &nbsp; / &nbsp; 대기 &nbsp; &nbsp; &nbsp; &nbsp; 분 &nbsp; / &nbsp; 지출 &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; 원</div>
+      <div class="screen">
+        <div class="times">
+        <label>도보(분)<input name="walk" type="number" inputmode="numeric" min="0" placeholder="미측정"></label>
+        <label>대기(분)<input name="wait" type="number" inputmode="numeric" min="0" placeholder="미측정"></label>
+        <label>지출(원)<input name="spent" type="number" inputmode="numeric" min="0" placeholder="미확인"></label></div>
+        <textarea name="memo" aria-label="답사 메모" rows="3" placeholder="출발점 · 방문일 · 외국인에게 추천할 이유나 걸림돌"></textarea>
+        <div class="mark"><label><input type="checkbox" name="done"> 방문 완료</label><span role="status"></span></div>
+      </div>
+    </div>
+    <footer>
+      <a href="#dotnote">← 이전</a>
+      <span>16</span>
+      <a href="#index">동네 목록 →</a>
+    </footer>
+  </article><article id="herb" aria-labelledby="herb-title" tabindex="-1">
+    <header><a href="#index">← 동네 목록</a><span>06 &nbsp; 제기동 &nbsp; / &nbsp; 1 of 3</span></header>
+    <nav class="route" aria-label="이 동네의 답사 순서"><a href="#herb" aria-current="step">1. 박물관</a><a href="#noodles" >2. 칼국시</a><a href="#cinema" >3. 옛극장</a></nav>
+    <div class="place">
+      <div class="label">전시에서 본 약재를 시장에서 찾기</div>
+      <h2 id="herb-title">서울약령시 한의약박물관</h2>
+      <p class="address">동대문구 약령중앙로 26 서울한방진흥센터</p>
+      <div class="maps"><a href="https://map.naver.com/p/search/%EC%84%9C%EC%9A%B8%EC%95%BD%EB%A0%B9%EC%8B%9C%20%ED%95%9C%EC%9D%98%EC%95%BD%EB%B0%95%EB%AC%BC%EA%B4%80" rel="noreferrer" target="_blank">네이버 지도 ↗</a><a href="https://www.google.com/maps/search/?api=1&amp;query=%EC%84%9C%EC%9A%B8%EC%95%BD%EB%A0%B9%EC%8B%9C%20%ED%95%9C%EC%9D%98%EC%95%BD%EB%B0%95%EB%AC%BC%EA%B4%80" rel="noreferrer" target="_blank">Google 지도 ↗</a></div>
+    </div>
+    <div class="plan"><b>출발 · 서울약령시 한의약박물관</b><p>점심 전에 전시를 보고 시장 신관 지하로 가요. 약초족욕은 12/28부터 별도 공지까지 중단돼 뺐습니다.</p></div>
+    <h3>여기서 해볼 일</h3>
+    <p>실물 약재 중 모양을 기억하기 쉬운 것 하나를 고르세요. 이름을 적고 약령시 간판이나 진열대에서 같은 글자를 찾아봐요.</p>
+    <h3>가기 전에</h3>
+    <p>11–2월 10:00–17:00, 3–10월 18시 종료. 1시간 전 입장 마감. 성인 1,000원. 1/1·설·추석 휴관. 월요일은 안내가 달라 사전 확인하세요.</p>
+    <blockquote><span>이 문장을 보여 주세요</span>일본어로 된 전시 안내가 있을까요?</blockquote>
+    <div class="refs"><a href="https://kmedi.ddm.go.kr/guide/guide1.php" rel="noreferrer" target="_blank">이용 안내 ↗</a> <a href="https://korean.visitseoul.net/attractions/%ED%95%9C%EC%9D%98%EC%95%BD-%EB%B0%95%EB%AC%BC%EA%B4%80/KOP004632" rel="noreferrer" target="_blank">전시 소개 ↗</a> <a href="https://kmedi.ddm.go.kr/experience/experience1.php" rel="noreferrer" target="_blank">족욕 중단 공지 ↗</a> <a href="https://instagram.com/reel/DU4sOPaEtY7?hl=en" rel="noreferrer" target="_blank">인스타 · 족욕 과거 사례 ↗</a> <a href="https://www.instagram.com/reel/DfuRkG6SnBL/" rel="noreferrer" target="_blank">인스타 · 족욕 과거 사례 ↗</a></div>
+    <div class="field">
+      <h3>현장 메모</h3><p>전시 이름과 시장 표기를 대조할 수 있나요? 족욕은 재개 공지 전까지 제외해요.</p>
+      <div class="print rule">도보 &nbsp; &nbsp; &nbsp; &nbsp; 분 &nbsp; / &nbsp; 대기 &nbsp; &nbsp; &nbsp; &nbsp; 분 &nbsp; / &nbsp; 지출 &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; 원</div>
+      <div class="screen">
+        <div class="times">
+        <label>도보(분)<input name="walk" type="number" inputmode="numeric" min="0" placeholder="미측정"></label>
+        <label>대기(분)<input name="wait" type="number" inputmode="numeric" min="0" placeholder="미측정"></label>
+        <label>지출(원)<input name="spent" type="number" inputmode="numeric" min="0" placeholder="미확인"></label></div>
+        <textarea name="memo" aria-label="답사 메모" rows="3" placeholder="출발점 · 방문일 · 외국인에게 추천할 이유나 걸림돌"></textarea>
+        <div class="mark"><label><input type="checkbox" name="done"> 방문 완료</label><span role="status"></span></div>
+      </div>
+    </div>
+    <footer>
+      <a href="#index">← 목록</a>
+      <span>17</span>
+      <a href="#noodles">안동집 손칼국시 →</a>
+    </footer>
+  </article><article id="noodles" aria-labelledby="noodles-title" tabindex="-1">
+    <header><a href="#index">← 동네 목록</a><span>06 &nbsp; 제기동 &nbsp; / &nbsp; 2 of 3</span></header>
+    <nav class="route" aria-label="이 동네의 답사 순서"><a href="#herb" >1. 박물관</a><a href="#noodles" aria-current="step">2. 칼국시</a><a href="#cinema" >3. 옛극장</a></nav>
+    <div class="place">
+      <div class="label">시장 지하에서 혼자 한 그릇</div>
+      <h2 id="noodles-title">안동집 손칼국시</h2>
+      <p class="address">동대문구 고산자로36길 3 경동시장 신관 지하 1층</p>
+      <div class="maps"><a href="https://map.naver.com/p/search/%EA%B2%BD%EB%8F%99%EC%8B%9C%EC%9E%A5%20%EC%95%88%EB%8F%99%EC%A7%91%20%EC%86%90%EC%B9%BC%EA%B5%AD%EC%8B%9C" rel="noreferrer" target="_blank">네이버 지도 ↗</a><a href="https://www.google.com/maps/search/?api=1&amp;query=%EA%B2%BD%EB%8F%99%EC%8B%9C%EC%9E%A5%20%EC%95%88%EB%8F%99%EC%A7%91%20%EC%86%90%EC%B9%BC%EA%B5%AD%EC%8B%9C" rel="noreferrer" target="_blank">Google 지도 ↗</a></div>
+    </div>
+
+    <h3>여기서 해볼 일</h3>
+    <p>손칼국시를 주문해 콩가루가 든 면과 멸치 국물을 먼저 맛보세요. 고추와 간장 양념은 조금씩 넣어 차이를 느껴 봐요.</p>
+    <h3>가기 전에</h3>
+    <p>월–금 10:00–18:00, 토 10:00–17:00. 둘째·넷째 일요일 휴무. 그 외 일요일과 주문 마감은 확인하세요.</p>
+    <blockquote><span>이 문장을 보여 주세요</span>혼자 먹을 수 있을까요? 손칼국시 한 그릇 주세요.</blockquote>
+    <div class="refs"><a href="https://korean.visitseoul.net/restaurants/andongjip-sonkalguksi/KOP32dncy" rel="noreferrer" target="_blank">서울관광 안내 ↗</a></div>
+    <div class="field">
+      <h3>현장 메모</h3><p>신관에서 어느 계단을 썼나요? 혼자 줄 서는 방법과 대기 시간을 적어요.</p>
+      <div class="print rule">도보 &nbsp; &nbsp; &nbsp; &nbsp; 분 &nbsp; / &nbsp; 대기 &nbsp; &nbsp; &nbsp; &nbsp; 분 &nbsp; / &nbsp; 지출 &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; 원</div>
+      <div class="screen">
+        <div class="times">
+        <label>도보(분)<input name="walk" type="number" inputmode="numeric" min="0" placeholder="미측정"></label>
+        <label>대기(분)<input name="wait" type="number" inputmode="numeric" min="0" placeholder="미측정"></label>
+        <label>지출(원)<input name="spent" type="number" inputmode="numeric" min="0" placeholder="미확인"></label></div>
+        <textarea name="memo" aria-label="답사 메모" rows="3" placeholder="출발점 · 방문일 · 외국인에게 추천할 이유나 걸림돌"></textarea>
+        <div class="mark"><label><input type="checkbox" name="done"> 방문 완료</label><span role="status"></span></div>
+      </div>
+    </div>
+    <footer>
+      <a href="#herb">← 이전</a>
+      <span>18</span>
+      <a href="#cinema">스타벅스 경동1960점 →</a>
+    </footer>
+  </article><article id="cinema" aria-labelledby="cinema-title" tabindex="-1">
+    <header><a href="#index">← 동네 목록</a><span>06 &nbsp; 제기동 &nbsp; / &nbsp; 3 of 3</span></header>
+    <nav class="route" aria-label="이 동네의 답사 순서"><a href="#herb" >1. 박물관</a><a href="#noodles" >2. 칼국시</a><a href="#cinema" aria-current="step">3. 옛극장</a></nav>
+    <div class="place">
+      <div class="label">옛 극장에서 마시는 커피</div>
+      <h2 id="cinema-title">스타벅스 경동1960점</h2>
+      <p class="address">동대문구 고산자로36길 3 경동시장</p>
+      <div class="maps"><a href="https://map.naver.com/p/search/%EC%8A%A4%ED%83%80%EB%B2%85%EC%8A%A4%20%EA%B2%BD%EB%8F%991960%EC%A0%90" rel="noreferrer" target="_blank">네이버 지도 ↗</a><a href="https://www.google.com/maps/search/?api=1&amp;query=%EC%8A%A4%ED%83%80%EB%B2%85%EC%8A%A4%20%EA%B2%BD%EB%8F%991960%EC%A0%90" rel="noreferrer" target="_blank">Google 지도 ↗</a></div>
+    </div>
+
+    <h3>여기서 해볼 일</h3>
+    <p>칼국시집과 도로명 주소는 같아도 입구가 달라요. 경동1960 표시를 찾고 계단식 객석에서 스크린이 있었을 방향을 짐작해 봐요.</p>
+    <h3>가기 전에</h3>
+    <p>서울관광 안내 기준 매일 09:00–22:00. 매장 공지 우선. 자리가 없으면 무리해서 기다리지 말고 시장 구경으로 마쳐요.</p>
+    <blockquote><span>이 문장을 보여 주세요</span>경동1960점으로 가는 입구가 어디예요?</blockquote>
+    <div class="refs"><a href="https://korean.visitseoul.net/restaurants/starbucks-kyungdong/KOPn3hblb" rel="noreferrer" target="_blank">매장 안내 ↗</a> <a href="https://korean.visitseoul.net/editorspicks/2026-GyeongdongMarket/KONjd8ct2" rel="noreferrer" target="_blank">경동시장 소개 ↗</a></div>
+    <div class="field">
+      <h3>현장 메모</h3><p>시장 바깥에서 처음 보이는 안내판과 입구 사진을 남겨요. 다른 손님은 피해요.</p>
+      <div class="print rule">도보 &nbsp; &nbsp; &nbsp; &nbsp; 분 &nbsp; / &nbsp; 대기 &nbsp; &nbsp; &nbsp; &nbsp; 분 &nbsp; / &nbsp; 지출 &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; 원</div>
+      <div class="screen">
+        <div class="times">
+        <label>도보(분)<input name="walk" type="number" inputmode="numeric" min="0" placeholder="미측정"></label>
+        <label>대기(분)<input name="wait" type="number" inputmode="numeric" min="0" placeholder="미측정"></label>
+        <label>지출(원)<input name="spent" type="number" inputmode="numeric" min="0" placeholder="미확인"></label></div>
+        <textarea name="memo" aria-label="답사 메모" rows="3" placeholder="출발점 · 방문일 · 외국인에게 추천할 이유나 걸림돌"></textarea>
+        <div class="mark"><label><input type="checkbox" name="done"> 방문 완료</label><span role="status"></span></div>
+      </div>
+    </div>
+    <footer>
+      <a href="#noodles">← 이전</a>
+      <span>19</span>
+      <a href="#index">동네 목록 →</a>
+    </footer>
+  </article><article id="fabric" aria-labelledby="fabric-title" tabindex="-1">
+    <header><a href="#index">← 동네 목록</a><span>07 &nbsp; 안국·북촌 &nbsp; / &nbsp; 1 of 3</span></header>
+    <nav class="route" aria-label="이 동네의 답사 순서"><a href="#fabric" aria-current="step">1. 공예관</a><a href="#hanok" >2. 한옥</a><a href="#workshop" >3. 체험관</a></nav>
+    <div class="place">
+      <div class="label">작은 자수에서 큰 보자기까지</div>
+      <h2 id="fabric-title">서울공예박물관</h2>
+      <p class="address">종로구 율곡로3길 4 전시3동</p>
+      <div class="maps"><a href="https://map.naver.com/p/search/%EC%84%9C%EC%9A%B8%EA%B3%B5%EC%98%88%EB%B0%95%EB%AC%BC%EA%B4%80%20%EC%A0%84%EC%8B%9C3%EB%8F%99" rel="noreferrer" target="_blank">네이버 지도 ↗</a><a href="https://www.google.com/maps/search/?api=1&amp;query=%EC%84%9C%EC%9A%B8%EA%B3%B5%EC%98%88%EB%B0%95%EB%AC%BC%EA%B4%80%20%EC%A0%84%EC%8B%9C3%EB%8F%99" rel="noreferrer" target="_blank">Google 지도 ↗</a></div>
+    </div>
+    <div class="plan"><b>출발 · 안국역 일대</b><p>오전에 출발해 체험관은 오후 5시 전에 나와요. 북촌 레드존 관광은 10~17시만 가능해요. 민가 입구와 주민 촬영은 피해요.</p></div>
+    <h3>여기서 해볼 일</h3>
+    <p>전시3동 2층 자수에서 마음에 드는 무늬를 고른 뒤 3층 보자기에서 비슷한 색을 찾아보세요. 설명을 다 읽지 않아도 즐길 수 있어요.</p>
+    <h3>가기 전에</h3>
+    <p>전시3동 10:00–18:00, 17:30 입장 마감. 상설전 무료. 1/1과 월요일 휴관. 공휴일인 월요일은 예외예요.</p>
+    <blockquote><span>이 문장을 보여 주세요</span>보자기 전시가 있는 전시3동은 어디로 가면 돼요?</blockquote>
+    <div class="refs"><a href="https://craftmuseum.seoul.go.kr/preview/visit" rel="noreferrer" target="_blank">관람 안내 ↗</a> <a href="https://craftmuseum.seoul.go.kr/exhibit/permanent/list" rel="noreferrer" target="_blank">전시 목록 ↗</a></div>
+    <div class="field">
+      <h3>현장 메모</h3><p>처음 온 사람이 건물 번호만 보고 두 전시를 찾을 수 있나요?</p>
+      <div class="print rule">도보 &nbsp; &nbsp; &nbsp; &nbsp; 분 &nbsp; / &nbsp; 대기 &nbsp; &nbsp; &nbsp; &nbsp; 분 &nbsp; / &nbsp; 지출 &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; 원</div>
+      <div class="screen">
+        <div class="times">
+        <label>도보(분)<input name="walk" type="number" inputmode="numeric" min="0" placeholder="미측정"></label>
+        <label>대기(분)<input name="wait" type="number" inputmode="numeric" min="0" placeholder="미측정"></label>
+        <label>지출(원)<input name="spent" type="number" inputmode="numeric" min="0" placeholder="미확인"></label></div>
+        <textarea name="memo" aria-label="답사 메모" rows="3" placeholder="출발점 · 방문일 · 외국인에게 추천할 이유나 걸림돌"></textarea>
+        <div class="mark"><label><input type="checkbox" name="done"> 방문 완료</label><span role="status"></span></div>
+      </div>
+    </div>
+    <footer>
+      <a href="#index">← 목록</a>
+      <span>20</span>
+      <a href="#hanok">북촌문화센터 →</a>
+    </footer>
+  </article><article id="hanok" aria-labelledby="hanok-title" tabindex="-1">
+    <header><a href="#index">← 동네 목록</a><span>07 &nbsp; 안국·북촌 &nbsp; / &nbsp; 2 of 3</span></header>
+    <nav class="route" aria-label="이 동네의 답사 순서"><a href="#fabric" >1. 공예관</a><a href="#hanok" aria-current="step">2. 한옥</a><a href="#workshop" >3. 체험관</a></nav>
+    <div class="place">
+      <div class="label">공개 한옥에서 집 구조 읽기</div>
+      <h2 id="hanok-title">북촌문화센터</h2>
+      <p class="address">종로구 계동길 37</p>
+      <div class="maps"><a href="https://map.naver.com/p/search/%EB%B6%81%EC%B4%8C%EB%AC%B8%ED%99%94%EC%84%BC%ED%84%B0" rel="noreferrer" target="_blank">네이버 지도 ↗</a><a href="https://www.google.com/maps/search/?api=1&amp;query=%EB%B6%81%EC%B4%8C%EB%AC%B8%ED%99%94%EC%84%BC%ED%84%B0" rel="noreferrer" target="_blank">Google 지도 ↗</a></div>
+    </div>
+
+    <h3>여기서 해볼 일</h3>
+    <p>홍보전시관에서 북촌의 옛 모습을 보고 마당에서 지붕선을 따라 시선을 옮겨 보세요. 사는 집에 들어가지 않고도 한옥을 볼 수 있어요.</p>
+    <h3>가기 전에</h3>
+    <p>평일 09:00–18:00. 주말 개방 시각에 자료 차이가 있어 10:00–17:00 사이를 권해요. 공휴일은 02-2133-1371로 확인하세요.</p>
+    <blockquote><span>이 문장을 보여 주세요</span>둘러봐도 되는 공간과 촬영 가능한 곳을 알려 주세요.</blockquote>
+    <div class="refs"><a href="https://hanok.seoul.go.kr/m/kor/exp/expCenter.do?tab=1" rel="noreferrer" target="_blank">한옥 소개 ↗</a> <a href="https://hanok.seoul.go.kr/front/util/bcgTour03.do?lang=KOR" rel="noreferrer" target="_blank">시설 정보 ↗</a></div>
+    <div class="field">
+      <h3>현장 메모</h3><p>문 앞에 누구나 들어와도 된다는 안내가 있나요?</p>
+      <div class="print rule">도보 &nbsp; &nbsp; &nbsp; &nbsp; 분 &nbsp; / &nbsp; 대기 &nbsp; &nbsp; &nbsp; &nbsp; 분 &nbsp; / &nbsp; 지출 &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; 원</div>
+      <div class="screen">
+        <div class="times">
+        <label>도보(분)<input name="walk" type="number" inputmode="numeric" min="0" placeholder="미측정"></label>
+        <label>대기(분)<input name="wait" type="number" inputmode="numeric" min="0" placeholder="미측정"></label>
+        <label>지출(원)<input name="spent" type="number" inputmode="numeric" min="0" placeholder="미확인"></label></div>
+        <textarea name="memo" aria-label="답사 메모" rows="3" placeholder="출발점 · 방문일 · 외국인에게 추천할 이유나 걸림돌"></textarea>
+        <div class="mark"><label><input type="checkbox" name="done"> 방문 완료</label><span role="status"></span></div>
+      </div>
+    </div>
+    <footer>
+      <a href="#fabric">← 이전</a>
+      <span>21</span>
+      <a href="#workshop">북촌전통공예체험관 →</a>
+    </footer>
+  </article><article id="workshop" aria-labelledby="workshop-title" tabindex="-1">
+    <header><a href="#index">← 동네 목록</a><span>07 &nbsp; 안국·북촌 &nbsp; / &nbsp; 3 of 3</span></header>
+    <nav class="route" aria-label="이 동네의 답사 순서"><a href="#fabric" >1. 공예관</a><a href="#hanok" >2. 한옥</a><a href="#workshop" aria-current="step">3. 체험관</a></nav>
+    <div class="place">
+      <div class="label">오늘 열리는 공예 한 가지</div>
+      <h2 id="workshop-title">북촌전통공예체험관</h2>
+      <p class="address">종로구 북촌로12길 24-5</p>
+      <div class="maps"><a href="https://map.naver.com/p/search/%EB%B6%81%EC%B4%8C%EC%A0%84%ED%86%B5%EA%B3%B5%EC%98%88%EC%B2%B4%ED%97%98%EA%B4%80" rel="noreferrer" target="_blank">네이버 지도 ↗</a><a href="https://www.google.com/maps/search/?api=1&amp;query=%EB%B6%81%EC%B4%8C%EC%A0%84%ED%86%B5%EA%B3%B5%EC%98%88%EC%B2%B4%ED%97%98%EA%B4%80" rel="noreferrer" target="_blank">Google 지도 ↗</a></div>
+    </div>
+
+    <h3>여기서 해볼 일</h3>
+    <p>요일별 작품 샘플을 먼저 보세요. 재료를 고르는 단계부터 손동작만 보고 따라 해 봐요. 수업이 마감됐으면 전시를 둘러보세요.</p>
+    <h3>가기 전에</h3>
+    <p>11–2월 10:00–17:00, 3–10월 18시 종료. 설·추석 당일 휴무. 전시 무료. 체험비·접수·완성 시각 확인. 레드존은 17시 전까지 나와요.</p>
+    <blockquote><span>이 문장을 보여 주세요</span>오늘 외국인이 바로 할 수 있는 체험이 있나요? 몇 시에 끝나요?</blockquote>
+    <div class="refs"><a href="https://culture.seoul.go.kr/culture/culture/cultureSpace/view.do?facCode=101746&amp;menuNo=200119" rel="noreferrer" target="_blank">체험 안내 ↗</a> <a href="https://news.seoul.go.kr/culture/archives/526017?listPage=3" rel="noreferrer" target="_blank">방문시간 제한 ↗</a></div>
+    <div class="field">
+      <h3>현장 메모</h3><p>비용·난이도·당일 수령이 샘플만 봐도 구분되나요?</p>
+      <div class="print rule">도보 &nbsp; &nbsp; &nbsp; &nbsp; 분 &nbsp; / &nbsp; 대기 &nbsp; &nbsp; &nbsp; &nbsp; 분 &nbsp; / &nbsp; 지출 &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; 원</div>
+      <div class="screen">
+        <div class="times">
+        <label>도보(분)<input name="walk" type="number" inputmode="numeric" min="0" placeholder="미측정"></label>
+        <label>대기(분)<input name="wait" type="number" inputmode="numeric" min="0" placeholder="미측정"></label>
+        <label>지출(원)<input name="spent" type="number" inputmode="numeric" min="0" placeholder="미확인"></label></div>
+        <textarea name="memo" aria-label="답사 메모" rows="3" placeholder="출발점 · 방문일 · 외국인에게 추천할 이유나 걸림돌"></textarea>
+        <div class="mark"><label><input type="checkbox" name="done"> 방문 완료</label><span role="status"></span></div>
+      </div>
+    </div>
+    <footer>
+      <a href="#hanok">← 이전</a>
+      <span>22</span>
+      <a href="#index">동네 목록 →</a>
+    </footer>
+  </article></main>
+<script>
+const pages = Array.from(document.querySelectorAll('article'));
+const count = document.querySelector('#count');
+function values(page) {
+  return Object.fromEntries(Array.from(page.querySelectorAll('[name]'), el =>
+    [el.name, el.type === 'checkbox' ? el.checked : el.value]));
+}
+function progress() {
+  count.textContent = '답사 ' + pages.filter(page => page.querySelector('[name=done]').checked).length + ' / ' + pages.length;
+}
+for (const page of pages) {
+  const key = 'travelers.experiences.v1.' + page.id;
+  const status = page.querySelector('[role=status]');
+  try {
+    const saved = JSON.parse(localStorage.getItem(key) || '{}');
+    for (const input of page.querySelectorAll('[name]')) {
+      if (input.type === 'checkbox') input.checked = saved.done === true;
+      else input.value = saved[input.name] ?? '';
+    }
+  } catch {
+    status.textContent = '저장 불가 · 파일로 내보내세요';
+  }
+  page.addEventListener('input', () => {
+    progress();
+    try {
+      localStorage.setItem(key, JSON.stringify(values(page)));
+      status.textContent = '이 기기에 저장됨';
+    } catch {
+      status.textContent = '저장 불가 · 파일로 내보내세요';
+    }
+  });
+}
+progress();
+document.querySelector('#save').addEventListener('click', () => {
+  const output = pages.map(page => {
+    const v = values(page);
+    return [(v.done ? '✓ ' : '□ ') + page.querySelector('h2').textContent,
+    '도보(분) ' + v.walk + ' / 대기(분) ' + v.wait + ' / 지출(원) ' + v.spent, v.memo].join('\n');
+  }).join('\n\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([output],{type:'text/plain;charset=utf-8'}));
+  a.download = '서울-체험-답사기록.txt';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+});
+</script>
+<script>
+  // 마지막으로 열어 본 장소만 기억하고, 다른 기기로는 전송하지 않는다.
+  const resume = document.querySelector("#resume");
+  const lastPlace = "travelers.experiences.last";
+  function rememberPlace() {
+    try {
+      const active = document.querySelector("article:target");
+      if (active) localStorage.setItem(lastPlace, active.id);
+      const previous = pages.find(p => p.id === localStorage.getItem(lastPlace));
+      if (!previous) return;
+      resume.href = "#" + previous.id;
+      resume.textContent = "이어서 보기 · " + previous.querySelector("h2").textContent + " →";
+      resume.hidden = false;
+    } catch {
+      resume.hidden = true;
+    }
+  }
+  rememberPlace();
+  window.addEventListener("hashchange", rememberPlace);
+
+  const network = document.querySelector("#network");
+  async function prepareOffline() {
+    try {
+      await navigator.serviceWorker.register("./sw.js", { scope: "./", updateViaCache: "none" });
+      await Promise.race([
+        navigator.serviceWorker.ready,
+        new Promise((_, reject) => setTimeout(reject, 20000)),
+      ]);
+      const stored = await caches.match(new URL("./", location.href).href, { cacheName: "travelers-seoul-v1" });
+      if (!stored) throw new Error();
+      network.dataset.ready = "";
+      network.textContent = "오프라인 준비 완료 · 지도는 온라인";
+    } catch {
+      network.textContent = "오프라인 미지원 · PDF를 저장하세요";
+    }
+  }
+  prepareOffline();
+</script></body></html>

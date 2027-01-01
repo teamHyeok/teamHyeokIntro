@@ -1,0 +1,14 @@
+{
+  "name": "골목노트 서울 체험 답사",
+  "short_name": "서울 답사",
+  "lang": "ko",
+  "display": "standalone",
+  "theme_color": "#fffdf7",
+  "background_color": "#fffdf7",
+  "start_url": "./",
+  "scope": "./",
+  "icons": [
+    { "src": "../shoot/192.png", "type": "image/png", "sizes": "192x192" },
+    { "src": "../shoot/512.png", "type": "image/png", "sizes": "512x512" }
+  ]
+}
