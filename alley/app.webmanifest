@@ -1,0 +1,22 @@
+{
+  "name": "골목노트",
+  "short_name": "골목노트",
+  "lang": "ko",
+  "display": "standalone",
+  "start_url": "./ko/",
+  "scope": "./",
+  "theme_color": "#fffdf9",
+  "background_color": "#fffdf9",
+  "icons": [
+    {
+      "src": "../shoot/192.png",
+      "type": "image/png",
+      "sizes": "192x192"
+    },
+    {
+      "src": "../shoot/512.png",
+      "type": "image/png",
+      "sizes": "512x512"
+    }
+  ]
+}

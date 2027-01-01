@@ -1,0 +1,28 @@
+4:"$Sreact.fragment"
+5:"/alley/_next/static/chunks/12zzghlqdi8c5.js"
+6:I[39756,["$5"],"default"]
+7:I[37457,["$5"],"default"]
+e:I[97367,["$5"],"OutletBoundary"]
+f:"$Sreact.suspense"
+12:"ViewportBoundary"
+13:I[97367,["$5"],"$12"]
+14:"MetadataBoundary"
+15:I[97367,["$5"],"$14"]
+16:I[27201,["$5"],"IconMark"]
+9:X
+9:C
+a:X
+d:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$4","c",{"children":[["$","article",null,{"className":"container-page max-w-3xl py-12","children":[["$","p",null,{"className":"eyebrow","children":"Editorial Principles"}],["$","h1",null,{"className":"mt-2 font-heading text-3xl font-bold","children":"編集方針"}],["$","p",null,{"className":"mt-2 text-sm text-ink-muted","children":"最終更新 2026-12-03"}],["$","div",null,{"className":"prose-ko mt-8 grid gap-6 text-base [&_h2]:font-heading [&_h2]:text-xl [&_h2]:font-bold [&_li]:ml-5 [&_li]:list-disc","children":[null,"$undefined",[["$","section","確認済みの少数のコース",{"children":[["$","h2",null,{"children":"確認済みの少数のコース"}],[["$","p","自動で作った100のコースより、編集者がルートと出典を確認した少数のコースを優先します。すべてのコースに確認日を表示し、確認できなかった情報は「要確認」と表示します。",{"children":"自動で作った100のコースより、編集者がルートと出典を確認した少数のコースを優先します。すべてのコースに確認日を表示し、確認できなかった情報は「要確認」と表示します。"}]],null]}],["$","section","出典と確認日",{"children":[["$","h2",null,{"children":"出典と確認日"}],"$undefined",["$","ul",null,{"children":[["$","li","営業時間・休業日・料金は公式情報を優先します。",{"children":"営業時間・休業日・料金は公式情報を優先します。"}],["$","li","移動時間は、承認済みのルート検索サービスまたは編集者が確認した値だけを表示します。直線距離から公共交通の時間を推定することはしません。",{"children":"移動時間は、承認済みのルート検索サービスまたは編集者が確認した値だけを表示します。直線距離から公共交通の時間を推定することはしません。"}],["$","li","季節や曜日で変わる点はコースに書き添えます。",{"children":"季節や曜日で変わる点はコースに書き添えます。"}]]}]]}],["$","section","情報とレビューの区別",{"children":[["$","h2",null,{"children":"情報とレビューの区別"}],[["$","p","体験していない内容を体験レビューのように書きません。編集情報と体験メモは区別して表示します。",{"children":"体験していない内容を体験レビューのように書きません。編集情報と体験メモは区別して表示します。"}]],null]}],["$","section","アフィリエイト商品",{"children":[["$","h2",null,{"children":"アフィリエイト商品"}],[["$","p","コースに本当に必要な予約だけを紹介します。アフィリエイトリンクには必ず表示を付け、価格を確認できなかった場合は「価格は販売サイトでご確認ください」と表示します。「最安値」「リアルタイム」などの表現は、確認できる場合にのみ使います。",{"children":"コースに本当に必要な予約だけを紹介します。アフィリエイトリンクには必ず表示を付け、価格を確認できなかった場合は「価格は販売サイトでご確認ください」と表示します。「最安値」「リアルタイム」などの表現は、確認できる場合にのみ使います。"}]],null]}],["$","section","写真とSNS投稿",{"children":[["$","h2",null,{"children":"写真とSNS投稿"}],[["$","p","写真は自ら撮影したもの、または許可を得てクレジットを付けたものを使います。アフィリエイトリンクを含むSNS投稿には広告であることを表示します。",{"children":"写真は自ら撮影したもの、または許可を得てクレジットを付けたものを使います。アフィリエイトリンクを含むSNS投稿には広告であることを表示します。"}]],null]}]]]}]]}],null,["$","$Le",null,{"children":["$","$f",null,{"name":"Next.MetadataOutlet","children":"$@10"}]}]]}],"p":"$@11","v":null,"s":"$a"}}]]
+b:[["children",{"s":"editorial","h":96,"d":{"r":["$","$4","c",{"children":[null,["$","$L6",null,{"parallelRouterKey":"children","template":["$","$L7",null,{}]}]]}],"p":"$@c","v":"$9","s":"$a"},"c":"$Qd"}]]
+3:[["children",{"s":"about","h":64,"d":{"r":["$","$4","c",{"children":[null,["$","$L6",null,{"parallelRouterKey":"children","template":["$","$L7",null,{}]}]]}],"p":"$@8","v":"$9","s":"$a"},"c":"$Qb"}]]
+2:[["children",{"s":"(site)","c":"$Q3"}]]
+1:[["children",{"s":{"n":"lang","t":"d","k":"ja","s":["pretendard"]},"h":48,"c":"$Q2"}]]
+0:{"t":{"t":{"s":"","h":80,"c":"$Q1"},"h":{"r":["$","$4","h",{"children":[null,["$","$L13",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}],["$","meta","2",{"name":"theme-color","content":"#fffdf9"}]]}],["$","$L15",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$f",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"編集方針 | 路地さんぽ"}],["$","meta","1",{"name":"description","content":"コースの作り方と確認方法、予約商品を紹介する基準について。"}],["$","meta","2",{"name":"application-name","content":"路地さんぽ"}],["$","link","3",{"rel":"manifest","href":"/alley/app.webmanifest"}],["$","meta","4",{"name":"robots","content":"noindex, nofollow"}],["$","link","5",{"rel":"canonical","href":"https://teamhyeok.com/alley/ja/about/editorial/"}],["$","link","6",{"rel":"alternate","hrefLang":"en","href":"https://teamhyeok.com/alley/en/about/editorial/"}],["$","link","7",{"rel":"alternate","hrefLang":"ja","href":"https://teamhyeok.com/alley/ja/about/editorial/"}],["$","link","8",{"rel":"alternate","hrefLang":"x-default","href":"https://teamhyeok.com/alley/en/about/editorial/"}],["$","meta","9",{"name":"format-detection","content":"telephone=no"}],["$","meta","10",{"property":"og:title","content":"編集方針 | 路地さんぽ"}],["$","meta","11",{"property":"og:description","content":"コースの作り方と確認方法、予約商品を紹介する基準について。"}],["$","meta","12",{"property":"og:site_name","content":"路地さんぽ | Alley Notes"}],["$","meta","13",{"property":"og:locale","content":"ja_JP"}],["$","meta","14",{"property":"og:locale:alternate","content":"en_US"}],["$","meta","15",{"property":"og:type","content":"website"}],["$","meta","16",{"name":"twitter:card","content":"summary"}],["$","meta","17",{"name":"twitter:title","content":"編集方針 | 路地さんぽ"}],["$","meta","18",{"name":"twitter:description","content":"コースの作り方と確認方法、予約商品を紹介する基準について。"}],["$","link","19",{"rel":"icon","href":"/alley/icon.svg?icon.1z_6jmiqqeb6u.svg","sizes":"any","type":"image/svg+xml"}],["$","link","20",{"rel":"apple-touch-icon","href":"/alley/apple-icon.png?apple-icon.2prgte_os2pkj.png","sizes":"180x180","type":"image/png"}],["$","$L16","21",{}]]}]}],null]}],["$","meta",null,{"name":"next-size-adjust","content":""}]]}],"p":"$@17","v":null,"s":"$a"}},"u":"$@18","b":"nlgtlI0kDbk6yzlHvH6WW"}
+10:null
+18:true
+a:300
+a:C
+c:"$undefined"
+8:"$undefined"
+17:"$undefined"
+11:"$undefined"

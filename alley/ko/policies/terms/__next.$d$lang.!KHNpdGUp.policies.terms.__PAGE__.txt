@@ -1,0 +1,28 @@
+4:"$Sreact.fragment"
+5:"/alley/_next/static/chunks/12zzghlqdi8c5.js"
+6:I[39756,["$5"],"default"]
+7:I[37457,["$5"],"default"]
+e:I[97367,["$5"],"OutletBoundary"]
+f:"$Sreact.suspense"
+12:"ViewportBoundary"
+13:I[97367,["$5"],"$12"]
+14:"MetadataBoundary"
+15:I[97367,["$5"],"$14"]
+16:I[27201,["$5"],"IconMark"]
+9:X
+9:C
+a:X
+d:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$4","c",{"children":[["$","article",null,{"className":"container-page max-w-3xl py-12","children":[["$","p",null,{"className":"eyebrow","children":"약관"}],["$","h1",null,{"className":"mt-2 font-heading text-3xl font-bold","children":"이용약관·책임 한계 (초안)"}],["$","p",null,{"className":"mt-2 text-sm text-ink-muted","children":"최종 수정 2026-12-03"}],["$","div",null,{"className":"prose-ko mt-8 grid gap-6 text-base [&_h2]:font-heading [&_h2]:text-xl [&_h2]:font-bold [&_li]:ml-5 [&_li]:list-disc","children":[["$","p",null,{"className":"rounded-xl bg-warn-bg p-4 text-warn-ink","children":"이 문서는 초안이며 출시 전 법률 검토 후 확정합니다."}],"$undefined",[["$","section","서비스 성격",{"children":[["$","h2",null,{"children":"서비스 성격"}],[["$","p","여행 코스를 게시하고 제휴 판매처로 연결하는 정보 서비스입니다. 여행 상품을 판매하거나 대신 예약하지 않습니다.",{"children":"여행 코스를 게시하고 제휴 판매처로 연결하는 정보 서비스입니다. 여행 상품을 판매하거나 대신 예약하지 않습니다."}]],null]}],["$","section","정확성",{"children":[["$","h2",null,{"children":"정확성"}],[["$","p","운영 시간·가격·이동 시간은 표시된 확인일 기준이며 바뀔 수 있습니다. 가기 전에 공식 출처를 확인하세요. 휴무·안전 정보는 공식 출처가 우선합니다.",{"children":"운영 시간·가격·이동 시간은 표시된 확인일 기준이며 바뀔 수 있습니다. 가기 전에 공식 출처를 확인하세요. 휴무·안전 정보는 공식 출처가 우선합니다."}]],null]}],["$","section","예약",{"children":[["$","h2",null,{"children":"예약"}],[["$","p","예약·결제·변경·취소·환불은 판매처 정책에 따라 이용자와 판매처 사이에서 이루어집니다.",{"children":"예약·결제·변경·취소·환불은 판매처 정책에 따라 이용자와 판매처 사이에서 이루어집니다."}]],null]}]]]}]]}],null,["$","$Le",null,{"children":["$","$f",null,{"name":"Next.MetadataOutlet","children":"$@10"}]}]]}],"p":"$@11","v":null,"s":"$a"}}]]
+b:[["children",{"s":"terms","h":96,"d":{"r":["$","$4","c",{"children":[null,["$","$L6",null,{"parallelRouterKey":"children","template":["$","$L7",null,{}]}]]}],"p":"$@c","v":"$9","s":"$a"},"c":"$Qd"}]]
+3:[["children",{"s":"policies","h":64,"d":{"r":["$","$4","c",{"children":[null,["$","$L6",null,{"parallelRouterKey":"children","template":["$","$L7",null,{}]}]]}],"p":"$@8","v":"$9","s":"$a"},"c":"$Qb"}]]
+2:[["children",{"s":"(site)","c":"$Q3"}]]
+1:[["children",{"s":{"n":"lang","t":"d","k":"ko","s":["pretendard"]},"h":48,"c":"$Q2"}]]
+0:{"t":{"t":{"s":"","h":80,"c":"$Q1"},"h":{"r":["$","$4","h",{"children":[null,["$","$L13",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}],["$","meta","2",{"name":"theme-color","content":"#fffdf9"}]]}],["$","$L15",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$f",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"이용약관·책임 한계 (초안) | 골목노트"}],["$","meta","1",{"name":"description","content":"이 서비스가 무엇인지, 제공하는 정보의 한계."}],["$","meta","2",{"name":"application-name","content":"골목노트"}],["$","link","3",{"rel":"manifest","href":"/alley/app.webmanifest"}],["$","meta","4",{"name":"robots","content":"noindex, nofollow"}],["$","link","5",{"rel":"canonical","href":"https://teamhyeok.com/alley/ko/policies/terms/"}],["$","link","6",{"rel":"alternate","hrefLang":"en","href":"https://teamhyeok.com/alley/en/policies/terms/"}],["$","link","7",{"rel":"alternate","hrefLang":"ja","href":"https://teamhyeok.com/alley/ja/policies/terms/"}],["$","link","8",{"rel":"alternate","hrefLang":"x-default","href":"https://teamhyeok.com/alley/en/policies/terms/"}],["$","meta","9",{"name":"format-detection","content":"telephone=no"}],["$","meta","10",{"property":"og:title","content":"이용약관·책임 한계 (초안) | 골목노트"}],["$","meta","11",{"property":"og:description","content":"이 서비스가 무엇인지, 제공하는 정보의 한계."}],["$","meta","12",{"property":"og:site_name","content":"골목노트 | Alley Notes"}],["$","meta","13",{"property":"og:locale","content":"ko_KR"}],["$","meta","14",{"property":"og:locale:alternate","content":"en_US"}],["$","meta","15",{"property":"og:locale:alternate","content":"ja_JP"}],["$","meta","16",{"property":"og:type","content":"website"}],["$","meta","17",{"name":"twitter:card","content":"summary"}],["$","meta","18",{"name":"twitter:title","content":"이용약관·책임 한계 (초안) | 골목노트"}],["$","meta","19",{"name":"twitter:description","content":"이 서비스가 무엇인지, 제공하는 정보의 한계."}],["$","link","20",{"rel":"icon","href":"/alley/icon.svg?icon.1z_6jmiqqeb6u.svg","sizes":"any","type":"image/svg+xml"}],["$","link","21",{"rel":"apple-touch-icon","href":"/alley/apple-icon.png?apple-icon.2prgte_os2pkj.png","sizes":"180x180","type":"image/png"}],["$","$L16","22",{}]]}]}],null]}],["$","meta",null,{"name":"next-size-adjust","content":""}]]}],"p":"$@17","v":null,"s":"$a"}},"u":"$@18","b":"nlgtlI0kDbk6yzlHvH6WW"}
+10:null
+18:true
+a:300
+a:C
+c:"$undefined"
+8:"$undefined"
+17:"$undefined"
+11:"$undefined"

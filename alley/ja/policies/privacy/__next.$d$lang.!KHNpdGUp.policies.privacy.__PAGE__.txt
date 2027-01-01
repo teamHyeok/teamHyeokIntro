@@ -1,0 +1,28 @@
+4:"$Sreact.fragment"
+5:"/alley/_next/static/chunks/12zzghlqdi8c5.js"
+6:I[39756,["$5"],"default"]
+7:I[37457,["$5"],"default"]
+e:I[97367,["$5"],"OutletBoundary"]
+f:"$Sreact.suspense"
+12:"ViewportBoundary"
+13:I[97367,["$5"],"$12"]
+14:"MetadataBoundary"
+15:I[97367,["$5"],"$14"]
+16:I[27201,["$5"],"IconMark"]
+9:X
+9:C
+a:X
+d:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$4","c",{"children":[["$","article",null,{"className":"container-page max-w-3xl py-12","children":[["$","p",null,{"className":"eyebrow","children":"Privacy"}],["$","h1",null,{"className":"mt-2 font-heading text-3xl font-bold","children":"プライバシーポリシー（草案）"}],["$","p",null,{"className":"mt-2 text-sm text-ink-muted","children":"最終更新 2026-12-03"}],["$","div",null,{"className":"prose-ko mt-8 grid gap-6 text-base [&_h2]:font-heading [&_h2]:text-xl [&_h2]:font-bold [&_li]:ml-5 [&_li]:list-disc","children":[["$","p",null,{"className":"rounded-xl bg-warn-bg p-4 text-warn-ink","children":"この文書は草案です。公開前に法務確認を経て確定します。"}],"$undefined",[["$","section","収集しない情報",{"children":[["$","h2",null,{"children":"収集しない情報"}],[["$","p","会員登録・ログイン機能はありません。氏名・メールアドレス・電話番号・決済情報は収集しません。「マイプラン」はお使いのブラウザのストレージ（localStorage）にのみ保存され、サーバーには送信されません。 最後に見たコースと立ち寄り先のIDはこのタブだけに記憶します。",{"children":"会員登録・ログイン機能はありません。氏名・メールアドレス・電話番号・決済情報は収集しません。「マイプラン」はお使いのブラウザのストレージ（localStorage）にのみ保存され、サーバーには送信されません。 最後に見たコースと立ち寄り先のIDはこのタブだけに記憶します。"}]],null]}],["$","section","自動的に記録される情報",{"children":[["$","h2",null,{"children":"自動的に記録される情報"}],"$undefined",["$","ul",null,{"children":[["$","li","アフィリエイトリンクをクリックしたとき：ランダムに生成した匿名セッションID（ブラウザのタブを閉じるまで有効）、商品、コース、クリックした位置、ページの言語、時刻、流入経路（開いたリンクに含まれるutm_sourceなどのキャンペーンタグ、または参照元サイトのドメイン）。IPアドレスやブラウザ情報は保存しません。",{"children":"アフィリエイトリンクをクリックしたとき：ランダムに生成した匿名セッションID（ブラウザのタブを閉じるまで有効）、商品、コース、クリックした位置、ページの言語、時刻、流入経路（開いたリンクに含まれるutm_sourceなどのキャンペーンタグ、または参照元サイトのドメイン）。IPアドレスやブラウザ情報は保存しません。"}],["$","li","言語を切り替えると、選択を記憶するためにCookie（NEXT_LOCALE）を保存します。",{"children":"言語を切り替えると、選択を記憶するためにCookie（NEXT_LOCALE）を保存します。"}],["$","li","保存期間：クリック記録は成果分析のため最長13か月保存し、その後削除します（運用ポリシー確定予定）。",{"children":"保存期間：クリック記録は成果分析のため最長13か月保存し、その後削除します（運用ポリシー確定予定）。"}]]}]]}],["$","section","外部サービス",{"children":[["$","h2",null,{"children":"外部サービス"}],[["$","p","アフィリエイトリンクを開くと販売サイトへ移動し、以降の情報の取り扱いはその販売サイトのプライバシーポリシーに従います。分析ツールを導入する場合は、事前にこのページでお知らせします。",{"children":"アフィリエイトリンクを開くと販売サイトへ移動し、以降の情報の取り扱いはその販売サイトのプライバシーポリシーに従います。分析ツールを導入する場合は、事前にこのページでお知らせします。"}]],null]}]]]}]]}],null,["$","$Le",null,{"children":["$","$f",null,{"name":"Next.MetadataOutlet","children":"$@10"}]}]]}],"p":"$@11","v":null,"s":"$a"}}]]
+b:[["children",{"s":"privacy","h":96,"d":{"r":["$","$4","c",{"children":[null,["$","$L6",null,{"parallelRouterKey":"children","template":["$","$L7",null,{}]}]]}],"p":"$@c","v":"$9","s":"$a"},"c":"$Qd"}]]
+3:[["children",{"s":"policies","h":64,"d":{"r":["$","$4","c",{"children":[null,["$","$L6",null,{"parallelRouterKey":"children","template":["$","$L7",null,{}]}]]}],"p":"$@8","v":"$9","s":"$a"},"c":"$Qb"}]]
+2:[["children",{"s":"(site)","c":"$Q3"}]]
+1:[["children",{"s":{"n":"lang","t":"d","k":"ja","s":["pretendard"]},"h":48,"c":"$Q2"}]]
+0:{"t":{"t":{"s":"","h":80,"c":"$Q1"},"h":{"r":["$","$4","h",{"children":[null,["$","$L13",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}],["$","meta","2",{"name":"theme-color","content":"#fffdf9"}]]}],["$","$L15",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$f",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"プライバシーポリシー（草案） | 路地さんぽ"}],["$","meta","1",{"name":"description","content":"当サイトが記録する情報と、記録しない情報について。"}],["$","meta","2",{"name":"application-name","content":"路地さんぽ"}],["$","link","3",{"rel":"manifest","href":"/alley/app.webmanifest"}],["$","meta","4",{"name":"robots","content":"noindex, nofollow"}],["$","link","5",{"rel":"canonical","href":"https://teamhyeok.com/alley/ja/policies/privacy/"}],["$","link","6",{"rel":"alternate","hrefLang":"en","href":"https://teamhyeok.com/alley/en/policies/privacy/"}],["$","link","7",{"rel":"alternate","hrefLang":"ja","href":"https://teamhyeok.com/alley/ja/policies/privacy/"}],["$","link","8",{"rel":"alternate","hrefLang":"x-default","href":"https://teamhyeok.com/alley/en/policies/privacy/"}],["$","meta","9",{"name":"format-detection","content":"telephone=no"}],["$","meta","10",{"property":"og:title","content":"プライバシーポリシー（草案） | 路地さんぽ"}],["$","meta","11",{"property":"og:description","content":"当サイトが記録する情報と、記録しない情報について。"}],["$","meta","12",{"property":"og:site_name","content":"路地さんぽ | Alley Notes"}],["$","meta","13",{"property":"og:locale","content":"ja_JP"}],["$","meta","14",{"property":"og:locale:alternate","content":"en_US"}],["$","meta","15",{"property":"og:type","content":"website"}],["$","meta","16",{"name":"twitter:card","content":"summary"}],["$","meta","17",{"name":"twitter:title","content":"プライバシーポリシー（草案） | 路地さんぽ"}],["$","meta","18",{"name":"twitter:description","content":"当サイトが記録する情報と、記録しない情報について。"}],["$","link","19",{"rel":"icon","href":"/alley/icon.svg?icon.1z_6jmiqqeb6u.svg","sizes":"any","type":"image/svg+xml"}],["$","link","20",{"rel":"apple-touch-icon","href":"/alley/apple-icon.png?apple-icon.2prgte_os2pkj.png","sizes":"180x180","type":"image/png"}],["$","$L16","21",{}]]}]}],null]}],["$","meta",null,{"name":"next-size-adjust","content":""}]]}],"p":"$@17","v":null,"s":"$a"}},"u":"$@18","b":"nlgtlI0kDbk6yzlHvH6WW"}
+10:null
+18:true
+a:300
+a:C
+c:"$undefined"
+8:"$undefined"
+17:"$undefined"
+11:"$undefined"

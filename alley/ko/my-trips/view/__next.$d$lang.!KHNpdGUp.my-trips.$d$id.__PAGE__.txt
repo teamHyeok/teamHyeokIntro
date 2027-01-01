@@ -1,0 +1,35 @@
+4:"$Sreact.fragment"
+5:"/alley/_next/static/chunks/12zzghlqdi8c5.js"
+6:I[39756,["$5"],"default"]
+7:I[37457,["$5"],"default"]
+e:"/alley/_next/static/chunks/10a-a4f61n-y-.js"
+f:"/alley/_next/static/chunks/2ifiixkpj3hu1.js"
+10:"/alley/_next/static/chunks/2-et4idp7z-f4.js"
+11:"/alley/_next/static/chunks/26nvhil-a-t8w.js"
+12:"/alley/_next/static/chunks/3wu5imcg5l52j.js"
+13:I[22016,["$e","$f","$10","$11","$12"],""]
+14:"$Sreact.suspense"
+15:I[35512,["$e","$f","$10","$11","$12"],"TripEditorRoute"]
+16:I[97367,["$5"],"OutletBoundary"]
+19:"ViewportBoundary"
+1a:I[97367,["$5"],"$19"]
+1b:"MetadataBoundary"
+1c:I[97367,["$5"],"$1b"]
+1d:I[27201,["$5"],"IconMark"]
+9:X
+9:C
+a:X
+d:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$4","c",{"children":[["$","div",null,{"className":"container-page pt-2 pb-8","children":[["$","$L13",null,{"href":"/ko/my-trips","className":"btn-ghost -ml-3 text-sm","children":"← 내 여행"}],["$","div",null,{"className":"mt-4","children":["$","$14",null,{"fallback":["$","div",null,{"aria-busy":"true","className":"h-40 animate-pulse rounded-2xl bg-ink/[0.04]"}],"children":["$","$L15",null,{}]}]}]]}],[["$","script","script-0",{"src":"/alley/_next/static/chunks/2-et4idp7z-f4.js","async":true}],["$","script","script-1",{"src":"/alley/_next/static/chunks/26nvhil-a-t8w.js","async":true}],["$","script","script-2",{"src":"/alley/_next/static/chunks/3wu5imcg5l52j.js","async":true}]],["$","$L16",null,{"children":["$","$14",null,{"name":"Next.MetadataOutlet","children":"$@17"}]}]]}],"p":"$@18","v":null,"s":"$a"}}]]
+b:[["children",{"s":{"n":"id","t":"d","k":"view","s":[]},"h":96,"d":{"r":["$","$4","c",{"children":[null,["$","$L6",null,{"parallelRouterKey":"children","template":["$","$L7",null,{}]}]]}],"p":"$@c","v":"$9","s":"$a"},"c":"$Qd"}]]
+3:[["children",{"s":"my-trips","h":64,"d":{"r":["$","$4","c",{"children":[null,["$","$L6",null,{"parallelRouterKey":"children","template":["$","$L7",null,{}]}]]}],"p":"$@8","v":"$9","s":"$a"},"c":"$Qb"}]]
+2:[["children",{"s":"(site)","c":"$Q3"}]]
+1:[["children",{"s":{"n":"lang","t":"d","k":"ko","s":["pretendard"]},"h":48,"c":"$Q2"}]]
+0:{"t":{"t":{"s":"","h":80,"c":"$Q1"},"h":{"r":["$","$4","h",{"children":[null,["$","$L1a",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}],["$","meta","2",{"name":"theme-color","content":"#fffdf9"}]]}],["$","$L1c",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$14",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"내 여행 편집 | 골목노트"}],["$","meta","1",{"name":"description","content":"가고 싶은 장소를 모아 나만의 서울 산책을 만들고, 지도와 한국어 카드를 열어 보세요."}],["$","meta","2",{"name":"application-name","content":"골목노트"}],["$","link","3",{"rel":"manifest","href":"/alley/app.webmanifest"}],["$","meta","4",{"name":"robots","content":"noindex, nofollow"}],["$","meta","5",{"name":"format-detection","content":"telephone=no"}],["$","meta","6",{"property":"og:title","content":"내 여행 편집 | 골목노트"}],["$","meta","7",{"property":"og:description","content":"가고 싶은 장소를 모아 나만의 서울 산책을 만들고, 지도와 한국어 카드를 열어 보세요."}],["$","meta","8",{"property":"og:site_name","content":"골목노트 | Alley Notes"}],["$","meta","9",{"property":"og:locale","content":"ko_KR"}],["$","meta","10",{"property":"og:locale:alternate","content":"en_US"}],["$","meta","11",{"property":"og:locale:alternate","content":"ja_JP"}],["$","meta","12",{"property":"og:type","content":"website"}],["$","meta","13",{"name":"twitter:card","content":"summary"}],["$","meta","14",{"name":"twitter:title","content":"내 여행 편집 | 골목노트"}],["$","meta","15",{"name":"twitter:description","content":"가고 싶은 장소를 모아 나만의 서울 산책을 만들고, 지도와 한국어 카드를 열어 보세요."}],["$","link","16",{"rel":"icon","href":"/alley/icon.svg?icon.1z_6jmiqqeb6u.svg","sizes":"any","type":"image/svg+xml"}],["$","link","17",{"rel":"apple-touch-icon","href":"/alley/apple-icon.png?apple-icon.2prgte_os2pkj.png","sizes":"180x180","type":"image/png"}],["$","$L1d","18",{}]]}]}],null]}],["$","meta",null,{"name":"next-size-adjust","content":""}]]}],"p":"$@1e","v":null,"s":"$a"}},"u":"$@1f","b":"nlgtlI0kDbk6yzlHvH6WW"}
+17:null
+1f:true
+a:300
+a:C
+c:"$undefined"
+8:"$undefined"
+1e:"$undefined"
+18:"$undefined"

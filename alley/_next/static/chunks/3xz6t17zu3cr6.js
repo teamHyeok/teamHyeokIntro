@@ -1,0 +1,1 @@
+(globalThis.TURBOPACK||(globalThis.TURBOPACK=[])).push(["object"==typeof document?document.currentScript:void 0,12316,a=>{a.q("/alley/_next/static/media/maplibre-gl.00_z8_aw3rt8v.css")}]);

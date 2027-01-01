@@ -1,0 +1,28 @@
+4:"$Sreact.fragment"
+5:"/alley/_next/static/chunks/12zzghlqdi8c5.js"
+6:I[39756,["$5"],"default"]
+7:I[37457,["$5"],"default"]
+e:I[97367,["$5"],"OutletBoundary"]
+f:"$Sreact.suspense"
+12:"ViewportBoundary"
+13:I[97367,["$5"],"$12"]
+14:"MetadataBoundary"
+15:I[97367,["$5"],"$14"]
+16:I[27201,["$5"],"IconMark"]
+9:X
+9:C
+a:X
+d:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$4","c",{"children":[["$","article",null,{"className":"container-page max-w-3xl py-12","children":[["$","p",null,{"className":"eyebrow","children":"Terms"}],["$","h1",null,{"className":"mt-2 font-heading text-3xl font-bold","children":"利用規約・免責事項（草案）"}],["$","p",null,{"className":"mt-2 text-sm text-ink-muted","children":"最終更新 2026-12-03"}],["$","div",null,{"className":"prose-ko mt-8 grid gap-6 text-base [&_h2]:font-heading [&_h2]:text-xl [&_h2]:font-bold [&_li]:ml-5 [&_li]:list-disc","children":[["$","p",null,{"className":"rounded-xl bg-warn-bg p-4 text-warn-ink","children":"この文書は草案です。公開前に法務確認を経て確定します。"}],"$undefined",[["$","section","サービスの性質",{"children":[["$","h2",null,{"children":"サービスの性質"}],[["$","p","当サイトは旅行のモデルコースを掲載し、提携する販売サイトへ案内する情報サービスです。旅行商品を販売したり、予約を代行したりはしません。",{"children":"当サイトは旅行のモデルコースを掲載し、提携する販売サイトへ案内する情報サービスです。旅行商品を販売したり、予約を代行したりはしません。"}]],null]}],["$","section","情報の正確性",{"children":[["$","h2",null,{"children":"情報の正確性"}],[["$","p","営業時間・料金・移動時間などは表示された確認日時点のもので、その後変わることがあります。訪問前に公式情報をご確認ください。休業や安全に関する情報は公式情報が優先されます。",{"children":"営業時間・料金・移動時間などは表示された確認日時点のもので、その後変わることがあります。訪問前に公式情報をご確認ください。休業や安全に関する情報は公式情報が優先されます。"}]],null]}],["$","section","予約について",{"children":[["$","h2",null,{"children":"予約について"}],[["$","p","予約・支払い・変更・キャンセル・返金は、お客様と販売サイトとの契約であり、販売サイトの規約に従います。",{"children":"予約・支払い・変更・キャンセル・返金は、お客様と販売サイトとの契約であり、販売サイトの規約に従います。"}]],null]}]]]}]]}],null,["$","$Le",null,{"children":["$","$f",null,{"name":"Next.MetadataOutlet","children":"$@10"}]}]]}],"p":"$@11","v":null,"s":"$a"}}]]
+b:[["children",{"s":"terms","h":96,"d":{"r":["$","$4","c",{"children":[null,["$","$L6",null,{"parallelRouterKey":"children","template":["$","$L7",null,{}]}]]}],"p":"$@c","v":"$9","s":"$a"},"c":"$Qd"}]]
+3:[["children",{"s":"policies","h":64,"d":{"r":["$","$4","c",{"children":[null,["$","$L6",null,{"parallelRouterKey":"children","template":["$","$L7",null,{}]}]]}],"p":"$@8","v":"$9","s":"$a"},"c":"$Qb"}]]
+2:[["children",{"s":"(site)","c":"$Q3"}]]
+1:[["children",{"s":{"n":"lang","t":"d","k":"ja","s":["pretendard"]},"h":48,"c":"$Q2"}]]
+0:{"t":{"t":{"s":"","h":80,"c":"$Q1"},"h":{"r":["$","$4","h",{"children":[null,["$","$L13",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}],["$","meta","2",{"name":"theme-color","content":"#fffdf9"}]]}],["$","$L15",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$f",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"利用規約・免責事項（草案） | 路地さんぽ"}],["$","meta","1",{"name":"description","content":"サービスの性質と、提供する情報の限界について。"}],["$","meta","2",{"name":"application-name","content":"路地さんぽ"}],["$","link","3",{"rel":"manifest","href":"/alley/app.webmanifest"}],["$","meta","4",{"name":"robots","content":"noindex, nofollow"}],["$","link","5",{"rel":"canonical","href":"https://teamhyeok.com/alley/ja/policies/terms/"}],["$","link","6",{"rel":"alternate","hrefLang":"en","href":"https://teamhyeok.com/alley/en/policies/terms/"}],["$","link","7",{"rel":"alternate","hrefLang":"ja","href":"https://teamhyeok.com/alley/ja/policies/terms/"}],["$","link","8",{"rel":"alternate","hrefLang":"x-default","href":"https://teamhyeok.com/alley/en/policies/terms/"}],["$","meta","9",{"name":"format-detection","content":"telephone=no"}],["$","meta","10",{"property":"og:title","content":"利用規約・免責事項（草案） | 路地さんぽ"}],["$","meta","11",{"property":"og:description","content":"サービスの性質と、提供する情報の限界について。"}],["$","meta","12",{"property":"og:site_name","content":"路地さんぽ | Alley Notes"}],["$","meta","13",{"property":"og:locale","content":"ja_JP"}],["$","meta","14",{"property":"og:locale:alternate","content":"en_US"}],["$","meta","15",{"property":"og:type","content":"website"}],["$","meta","16",{"name":"twitter:card","content":"summary"}],["$","meta","17",{"name":"twitter:title","content":"利用規約・免責事項（草案） | 路地さんぽ"}],["$","meta","18",{"name":"twitter:description","content":"サービスの性質と、提供する情報の限界について。"}],["$","link","19",{"rel":"icon","href":"/alley/icon.svg?icon.1z_6jmiqqeb6u.svg","sizes":"any","type":"image/svg+xml"}],["$","link","20",{"rel":"apple-touch-icon","href":"/alley/apple-icon.png?apple-icon.2prgte_os2pkj.png","sizes":"180x180","type":"image/png"}],["$","$L16","21",{}]]}]}],null]}],["$","meta",null,{"name":"next-size-adjust","content":""}]]}],"p":"$@17","v":null,"s":"$a"}},"u":"$@18","b":"nlgtlI0kDbk6yzlHvH6WW"}
+10:null
+18:true
+a:300
+a:C
+c:"$undefined"
+8:"$undefined"
+17:"$undefined"
+11:"$undefined"

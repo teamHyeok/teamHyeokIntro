@@ -1,0 +1,31 @@
+4:"$Sreact.fragment"
+5:"/alley/_next/static/chunks/12zzghlqdi8c5.js"
+6:I[39756,["$5"],"default"]
+7:I[37457,["$5"],"default"]
+c:"/alley/_next/static/chunks/10a-a4f61n-y-.js"
+d:"/alley/_next/static/chunks/2ifiixkpj3hu1.js"
+e:"/alley/_next/static/chunks/0emxzf8u1eob-.js"
+f:I[93251,["$c","$d","$e"],"KoreanCards"]
+10:I[22016,["$c","$d","$e"],""]
+11:I[97367,["$5"],"OutletBoundary"]
+12:"$Sreact.suspense"
+15:"ViewportBoundary"
+16:I[97367,["$5"],"$15"]
+17:"MetadataBoundary"
+18:I[97367,["$5"],"$17"]
+19:I[27201,["$5"],"IconMark"]
+9:X
+9:C
+a:X
+b:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$4","c",{"children":[["$","div",null,{"className":"container-page max-w-2xl py-8","children":[["$","p",null,{"className":"eyebrow","children":["서울"," / ","한국어 카드"]}],["$","h1",null,{"className":"mt-2 text-3xl font-extrabold tracking-tight","children":"보여 주는 한국어"}],["$","p",null,{"className":"intro mt-2 text-sm text-ink-muted","children":"상황과 문장을 선택하세요. 큰 한국어 문구를 보여 주거나 화면을 캡처해 두세요."}],["$","$Lf",null,{}],null,["$","$L10",null,{"href":"/ko#build","className":"btn-ink mt-6 w-full","children":"내 산책 만들기"}]]}],[["$","script","script-0",{"src":"/alley/_next/static/chunks/0emxzf8u1eob-.js","async":true}]],["$","$L11",null,{"children":["$","$12",null,{"name":"Next.MetadataOutlet","children":"$@13"}]}]]}],"p":"$@14","v":null,"s":"$a"}}]]
+3:[["children",{"s":"pocket","h":64,"d":{"r":["$","$4","c",{"children":[null,["$","$L6",null,{"parallelRouterKey":"children","template":["$","$L7",null,{}]}]]}],"p":"$@8","v":"$9","s":"$a"},"c":"$Qb"}]]
+2:[["children",{"s":"(site)","c":"$Q3"}]]
+1:[["children",{"s":{"n":"lang","t":"d","k":"ko","s":["pretendard"]},"h":48,"c":"$Q2"}]]
+0:{"t":{"t":{"s":"","h":80,"c":"$Q1"},"h":{"r":["$","$4","h",{"children":[null,["$","$L16",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}],["$","meta","2",{"name":"theme-color","content":"#fffdf9"}]]}],["$","$L18",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$12",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"보여 주는 한국어 | 골목노트"}],["$","meta","1",{"name":"description","content":"상황과 문장을 선택하세요. 큰 한국어 문구를 보여 주거나 화면을 캡처해 두세요."}],["$","meta","2",{"name":"application-name","content":"골목노트"}],["$","link","3",{"rel":"manifest","href":"/alley/app.webmanifest"}],["$","meta","4",{"name":"robots","content":"noindex, nofollow"}],["$","link","5",{"rel":"canonical","href":"https://teamhyeok.com/alley/ko/pocket/"}],["$","link","6",{"rel":"alternate","hrefLang":"en","href":"https://teamhyeok.com/alley/en/pocket/"}],["$","link","7",{"rel":"alternate","hrefLang":"ja","href":"https://teamhyeok.com/alley/ja/pocket/"}],["$","link","8",{"rel":"alternate","hrefLang":"x-default","href":"https://teamhyeok.com/alley/en/pocket/"}],["$","meta","9",{"name":"format-detection","content":"telephone=no"}],["$","meta","10",{"property":"og:title","content":"보여 주는 한국어 | 골목노트"}],["$","meta","11",{"property":"og:description","content":"상황과 문장을 선택하세요. 큰 한국어 문구를 보여 주거나 화면을 캡처해 두세요."}],["$","meta","12",{"property":"og:site_name","content":"골목노트 | Alley Notes"}],["$","meta","13",{"property":"og:locale","content":"ko_KR"}],["$","meta","14",{"property":"og:locale:alternate","content":"en_US"}],["$","meta","15",{"property":"og:locale:alternate","content":"ja_JP"}],["$","meta","16",{"property":"og:type","content":"website"}],["$","meta","17",{"name":"twitter:card","content":"summary"}],["$","meta","18",{"name":"twitter:title","content":"보여 주는 한국어 | 골목노트"}],["$","meta","19",{"name":"twitter:description","content":"상황과 문장을 선택하세요. 큰 한국어 문구를 보여 주거나 화면을 캡처해 두세요."}],["$","link","20",{"rel":"icon","href":"/alley/icon.svg?icon.1z_6jmiqqeb6u.svg","sizes":"any","type":"image/svg+xml"}],["$","link","21",{"rel":"apple-touch-icon","href":"/alley/apple-icon.png?apple-icon.2prgte_os2pkj.png","sizes":"180x180","type":"image/png"}],["$","$L19","22",{}]]}]}],null]}],["$","meta",null,{"name":"next-size-adjust","content":""}]]}],"p":"$@1a","v":null,"s":"$a"}},"u":"$@1b","b":"nlgtlI0kDbk6yzlHvH6WW"}
+13:null
+1b:true
+a:300
+a:C
+8:"$undefined"
+1a:"$undefined"
+14:"$undefined"
